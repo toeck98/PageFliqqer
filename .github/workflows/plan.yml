@@ -1,0 +1,68 @@
+name: plan
+
+on:
+  # Bewusst ohne Pfadfilter: "plan / validate" ist eine Pflichtprüfung für main und muss bei
+  # jedem Pull Request ein Ergebnis liefern. Die Prüfung dauert nur Sekunden.
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['plan/**', '.github/workflows/plan.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: plan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: plan / validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: plan/tools/package-lock.json
+      - name: Werkzeug installieren
+        run: npm ci
+        working-directory: plan/tools
+      - name: plan.yaml validieren (Schema, Querverweise, Abhängigkeitsgraph)
+        run: node plan.mjs validate
+        working-directory: plan/tools
+      - name: PLAN.md gegen plan.yaml prüfen
+        run: node plan.mjs render --check
+        working-directory: plan/tools
+
+  sync-issues:
+    name: plan / sync-issues
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: plan/tools/package-lock.json
+      - run: npm ci
+        working-directory: plan/tools
+      - name: Labels, Meilensteine und Issues abgleichen (idempotent über die Aufgaben-ID im Titel)
+        run: node sync-issues.mjs
+        working-directory: plan/tools
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}

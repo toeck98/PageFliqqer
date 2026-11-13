@@ -1,0 +1,15 @@
+{
+  "name": "plan-tools",
+  "private": true,
+  "type": "module",
+  "description": "Validierung und Rendering von plan.yaml",
+  "scripts": {
+    "validate": "node plan.mjs validate",
+    "render": "node plan.mjs render",
+    "issues": "node plan.mjs issues"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "yaml": "2.9.1"
+  }
+}

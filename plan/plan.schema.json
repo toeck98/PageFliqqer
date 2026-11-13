@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/kavita-offline-reader/plan.schema.json",
+  "title": "Projektplan Kavita Offline Reader",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "plan", "review", "ecosystem_check", "decisions", "stack",
+    "architecture", "requirements", "phases", "tasks", "github", "deployment",
+    "test_strategy", "risks", "open_questions", "glossary", "sources"
+  ],
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "textList": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "taskId": { "type": "string", "pattern": "^T-[0-9]{3}$" },
+    "taskIdList": { "type": "array", "items": { "$ref": "#/$defs/taskId" }, "uniqueItems": true },
+    "phaseId": { "type": "string", "pattern": "^P[0-9]$" },
+    "requirementId": { "type": "string", "pattern": "^(FR-[0-9]{3}|NFR-[0-9]{2})$" },
+    "level": { "enum": ["low", "medium", "high"] },
+    "priority": { "enum": ["must", "should", "could"] }
+  },
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "primary_goal", "language", "status", "created", "owner", "facts_verified_on", "choices", "id_conventions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "summary": { "$ref": "#/$defs/text" },
+        "primary_goal": { "$ref": "#/$defs/text" },
+        "language": { "$ref": "#/$defs/text" },
+        "status": { "enum": ["draft", "active", "done"] },
+        "created": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "owner": { "$ref": "#/$defs/text" },
+        "facts_verified_on": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "choices": { "type": "object" },
+        "first_target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["release", "phases", "statement"],
+          "properties": {
+            "release": { "$ref": "#/$defs/text" },
+            "phases": { "type": "array", "items": { "$ref": "#/$defs/phaseId" } },
+            "statement": { "$ref": "#/$defs/text" }
+          }
+        },
+        "backlog_priorities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["note", "items"],
+          "properties": {
+            "note": { "$ref": "#/$defs/text" },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item", "priority", "phase", "tasks"],
+                "properties": {
+                  "item": { "$ref": "#/$defs/text" },
+                  "priority": { "enum": ["high", "mid", "low"] },
+                  "phase": { "$ref": "#/$defs/phaseId" },
+                  "tasks": { "$ref": "#/$defs/taskIdList" }
+                }
+              }
+            }
+          }
+        },
+        "id_conventions": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope_note", "overall_verdict", "items"],
+      "properties": {
+        "scope_note": { "$ref": "#/$defs/text" },
+        "overall_verdict": { "$ref": "#/$defs/text" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "claim", "verdict", "finding", "action", "sources"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^R-[0-9]{2}$" },
+              "claim": { "$ref": "#/$defs/text" },
+              "verdict": { "enum": ["confirmed", "corrected", "incomplete", "unverified"] },
+              "finding": { "$ref": "#/$defs/text" },
+              "action": { "$ref": "#/$defs/text" },
+              "sources": { "type": "array", "items": { "type": "string", "pattern": "^https://" } }
+            }
+          }
+        }
+      }
+    },
+    "ecosystem_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "result", "conclusion", "method", "capabilities", "switch_to_react_if"],
+      "properties": {
+        "question": { "$ref": "#/$defs/text" },
+        "result": { "enum": ["no_blocker", "blocker"] },
+        "conclusion": { "$ref": "#/$defs/text" },
+        "method": { "$ref": "#/$defs/text" },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["need", "solution", "framework_specific", "status"],
+            "properties": {
+              "need": { "$ref": "#/$defs/text" },
+              "solution": { "$ref": "#/$defs/text" },
+              "framework_specific": { "type": "boolean" },
+              "status": { "enum": ["ok", "ok_with_note", "gap"] },
+              "note": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "switch_to_react_if": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "status", "decision", "rationale", "alternatives", "consequences", "confirmed_by"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^D-[0-9]{2}$" },
+          "title": { "$ref": "#/$defs/text" },
+          "status": { "enum": ["accepted", "provisional", "superseded"] },
+          "decision": { "$ref": "#/$defs/text" },
+          "rationale": { "$ref": "#/$defs/text" },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["option", "rejected_because"],
+              "properties": {
+                "option": { "$ref": "#/$defs/text" },
+                "rejected_because": { "$ref": "#/$defs/text" }
+              }
+            }
+          },
+          "consequences": { "$ref": "#/$defs/text" },
+          "fallback": { "$ref": "#/$defs/text" },
+          "confirmed_by": { "$ref": "#/$defs/taskIdList" }
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["languages", "runtime", "dependencies", "infrastructure", "repository_layout"],
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version", "where"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "version": { "$ref": "#/$defs/text" },
+              "where": { "$ref": "#/$defs/text" },
+              "note": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "runtime": { "type": "object", "additionalProperties": { "type": "string" } },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version", "scope", "purpose"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "version": { "$ref": "#/$defs/text" },
+              "scope": { "$ref": "#/$defs/text" },
+              "purpose": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "infrastructure": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version", "purpose"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "version": { "$ref": "#/$defs/text" },
+              "purpose": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "repository_layout": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "purpose"],
+            "properties": {
+              "path": { "$ref": "#/$defs/text" },
+              "purpose": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overview", "components", "proxy", "config", "api_contract", "data_model", "flows", "translator_api", "security"],
+      "properties": {
+        "overview": { "$ref": "#/$defs/text" },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "tech", "responsibilities"],
+            "properties": {
+              "id": { "$ref": "#/$defs/text" },
+              "name": { "$ref": "#/$defs/text" },
+              "tech": { "$ref": "#/$defs/text" },
+              "responsibilities": { "$ref": "#/$defs/textList" }
+            }
+          }
+        },
+        "proxy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["routes", "api_allowlist", "cache_rules", "security_headers"],
+          "properties": {
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["match", "target"],
+                "properties": {
+                  "match": { "$ref": "#/$defs/text" },
+                  "target": { "$ref": "#/$defs/text" },
+                  "note": { "$ref": "#/$defs/text" }
+                }
+              }
+            },
+            "api_allowlist_note": { "$ref": "#/$defs/text" },
+            "api_allowlist": { "type": "array", "items": { "type": "string", "pattern": "^/api/" }, "uniqueItems": true },
+            "cache_rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "header"],
+                "properties": { "path": { "$ref": "#/$defs/text" }, "header": { "$ref": "#/$defs/text" } }
+              }
+            },
+            "security_headers": { "$ref": "#/$defs/textList" },
+            "security_headers_note": { "$ref": "#/$defs/text" }
+          }
+        },
+        "config": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "example", "used_by", "description"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+              "example": { "$ref": "#/$defs/text" },
+              "used_by": { "$ref": "#/$defs/text" },
+              "description": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "api_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verified_against", "auth", "endpoints", "enums", "to_confirm_in_spike"],
+          "properties": {
+            "verified_against": { "$ref": "#/$defs/text" },
+            "auth": { "$ref": "#/$defs/text" },
+            "endpoints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "method", "path", "purpose"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^A-[0-9]{2}$" },
+                  "method": { "enum": ["GET", "POST", "PUT", "DELETE"] },
+                  "path": { "type": "string", "pattern": "^/api/" },
+                  "params": { "$ref": "#/$defs/text" },
+                  "purpose": { "$ref": "#/$defs/text" }
+                }
+              }
+            },
+            "enums": { "type": "object" },
+            "to_confirm_in_spike": { "$ref": "#/$defs/textList" }
+          }
+        },
+        "opds_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verified_against", "catalog_format", "link_relations", "to_confirm_in_spike"],
+          "properties": {
+            "verified_against": { "$ref": "#/$defs/text" },
+            "reference_server": { "$ref": "#/$defs/text" },
+            "catalog_format": { "$ref": "#/$defs/text" },
+            "link_relations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rel", "use"],
+                "properties": { "rel": { "$ref": "#/$defs/text" }, "use": { "$ref": "#/$defs/text" } }
+              }
+            },
+            "to_confirm_in_spike": { "$ref": "#/$defs/textList" }
+          }
+        },
+        "data_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["database", "tables", "opfs_layout"],
+          "properties": {
+            "database": { "$ref": "#/$defs/text" },
+            "key_convention": { "$ref": "#/$defs/text" },
+            "tables": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "key", "fields"],
+                "properties": {
+                  "name": { "$ref": "#/$defs/text" },
+                  "key": { "$ref": "#/$defs/text" },
+                  "fields": { "$ref": "#/$defs/text" },
+                  "indexes": { "$ref": "#/$defs/text" }
+                }
+              }
+            },
+            "opfs_layout": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "content"],
+                "properties": { "path": { "$ref": "#/$defs/text" }, "content": { "$ref": "#/$defs/text" } }
+              }
+            }
+          }
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "steps"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^F-[0-9]{2}$" },
+              "name": { "$ref": "#/$defs/text" },
+              "steps": { "$ref": "#/$defs/textList" }
+            }
+          }
+        },
+        "translator_api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base_path", "endpoints"],
+          "properties": {
+            "base_path": { "$ref": "#/$defs/text" },
+            "endpoints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["method", "path", "response"],
+                "properties": {
+                  "method": { "enum": ["GET", "POST"] },
+                  "path": { "$ref": "#/$defs/text" },
+                  "request": { "$ref": "#/$defs/text" },
+                  "response": { "$ref": "#/$defs/text" },
+                  "notes": { "$ref": "#/$defs/text" },
+                  "errors": { "$ref": "#/$defs/textList" }
+                }
+              }
+            }
+          }
+        },
+        "security": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["functional", "non_functional"],
+      "properties": {
+        "functional": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "category", "priority", "title", "description", "acceptance"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^FR-[0-9]{3}$" },
+              "category": { "enum": ["connection", "library", "app", "reader", "offline", "sync", "pdf", "epub", "qol", "translate", "opds"] },
+              "priority": { "$ref": "#/$defs/priority" },
+              "title": { "$ref": "#/$defs/text" },
+              "description": { "$ref": "#/$defs/text" },
+              "acceptance": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+            }
+          }
+        },
+        "non_functional": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "measure"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^NFR-[0-9]{2}$" },
+              "title": { "$ref": "#/$defs/text" },
+              "description": { "$ref": "#/$defs/text" },
+              "measure": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "goal", "release", "exit_criteria"],
+        "properties": {
+          "id": { "$ref": "#/$defs/phaseId" },
+          "title": { "$ref": "#/$defs/text" },
+          "stage": { "enum": ["first_target", "expansion"] },
+          "goal": { "$ref": "#/$defs/text" },
+          "release": { "$ref": "#/$defs/text" },
+          "exit_criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "phase", "title", "type", "depends_on", "requirements", "description", "deliverables", "acceptance_criteria", "estimate_h", "labels"],
+        "properties": {
+          "id": { "$ref": "#/$defs/taskId" },
+          "phase": { "$ref": "#/$defs/phaseId" },
+          "title": { "$ref": "#/$defs/text" },
+          "type": { "enum": ["setup", "spike", "feature", "infra", "test", "docs", "gate"] },
+          "optional": { "type": "boolean" },
+          "depends_on": { "$ref": "#/$defs/taskIdList" },
+          "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirementId" }, "uniqueItems": true },
+          "description": { "$ref": "#/$defs/text" },
+          "deliverables": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+          "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+          "estimate_h": { "type": "number", "exclusiveMinimum": 0 },
+          "labels": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "uniqueItems": true },
+          "note": { "$ref": "#/$defs/text" },
+          "status": { "enum": ["todo", "in_progress", "done", "dropped"] }
+        }
+      }
+    },
+    "github": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "rulesets", "labels", "milestones", "project_board", "workflows", "workflow_conventions", "dependabot", "secrets_and_variables", "other_features"],
+      "properties": {
+        "repository": { "type": "object", "additionalProperties": { "type": "string" } },
+        "rulesets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "rules"],
+            "properties": { "target": { "$ref": "#/$defs/text" }, "rules": { "$ref": "#/$defs/textList" } }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "description"],
+            "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "phase"],
+            "properties": { "title": { "$ref": "#/$defs/text" }, "phase": { "$ref": "#/$defs/phaseId" } }
+          }
+        },
+        "project_board": { "type": "object" },
+        "workflows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "name", "triggers", "introduced_by", "jobs"],
+            "properties": {
+              "file": { "type": "string", "pattern": "^\\.github/workflows/.+\\.yml$" },
+              "name": { "$ref": "#/$defs/text" },
+              "triggers": { "$ref": "#/$defs/textList" },
+              "introduced_by": { "$ref": "#/$defs/taskId" },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "steps"],
+                  "properties": { "id": { "$ref": "#/$defs/text" }, "steps": { "$ref": "#/$defs/text" } }
+                }
+              }
+            }
+          }
+        },
+        "workflow_conventions": { "$ref": "#/$defs/textList" },
+        "dependabot": { "type": "object" },
+        "secrets_and_variables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "scope", "purpose"],
+            "properties": { "name": { "$ref": "#/$defs/text" }, "scope": { "$ref": "#/$defs/text" }, "purpose": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "other_features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["feature", "use"],
+            "properties": { "feature": { "$ref": "#/$defs/text" }, "use": { "$ref": "#/$defs/text" } }
+          }
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prerequisites", "variants"],
+      "properties": {
+        "prerequisites": { "$ref": "#/$defs/textList" },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "recommended", "artifacts", "steps", "update", "tasks"],
+            "properties": {
+              "id": { "enum": ["linux-docker", "windows-docker", "linux-native", "windows-native"] },
+              "title": { "$ref": "#/$defs/text" },
+              "recommended": { "type": "boolean" },
+              "artifacts": { "$ref": "#/$defs/textList" },
+              "steps": { "$ref": "#/$defs/textList" },
+              "update": { "$ref": "#/$defs/text" },
+              "notes": { "$ref": "#/$defs/text" },
+              "tasks": { "$ref": "#/$defs/taskIdList" }
+            }
+          }
+        }
+      }
+    },
+    "test_strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["principle", "levels", "known_gaps"],
+      "properties": {
+        "principle": { "$ref": "#/$defs/text" },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "tool", "scope"],
+            "properties": { "level": { "$ref": "#/$defs/text" }, "tool": { "$ref": "#/$defs/text" }, "scope": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "known_gaps": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "probability", "impact", "description", "mitigation", "related_tasks"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^RISK-[0-9]{2}$" },
+          "title": { "$ref": "#/$defs/text" },
+          "probability": { "$ref": "#/$defs/level" },
+          "impact": { "$ref": "#/$defs/level" },
+          "description": { "$ref": "#/$defs/text" },
+          "mitigation": { "$ref": "#/$defs/text" },
+          "related_tasks": { "$ref": "#/$defs/taskIdList" }
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "question", "default_assumption", "blocks"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^Q-[0-9]{2}$" },
+          "question": { "$ref": "#/$defs/text" },
+          "default_assumption": { "$ref": "#/$defs/text" },
+          "answer": { "$ref": "#/$defs/text" },
+          "blocks": { "$ref": "#/$defs/taskIdList" }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["term", "definition"],
+        "properties": { "term": { "$ref": "#/$defs/text" }, "definition": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "url"],
+        "properties": { "title": { "$ref": "#/$defs/text" }, "url": { "type": "string", "pattern": "^https://" } }
+      }
+    }
+  }
+}
