@@ -14,6 +14,7 @@ import {
 	findChapter,
 	seriesPages,
 	type ChapterRef,
+	type MockChapter,
 	type MockSeries
 } from './data.ts';
 import { renderPage } from './png.ts';
@@ -293,6 +294,27 @@ export function createMockKavita(options: MockOptions = {}) {
 		return flat[i]?.id ?? -1;
 	};
 
+	/** Paarbildung für das Feld doublePairs: breite Seiten stehen allein, die übrigen paarweise. */
+	const doublePairs = (c: MockChapter): Record<string, number> => {
+		const out: Record<string, number> = {};
+		let spread = 0;
+		let open = false;
+		for (let i = 0; i < c.pages; i++) {
+			if (c.widePages.includes(i)) {
+				if (open) spread++;
+				open = false;
+				out[String(i)] = spread++;
+			} else if (open) {
+				out[String(i)] = spread++;
+				open = false;
+			} else {
+				out[String(i)] = spread;
+				open = true;
+			}
+		}
+		return out;
+	};
+
 	const bookPage = (r: ChapterRef, page: number, ctx: Ctx): string => {
 		const base = `//${ctx.host}/api/book/${r.chapter.id}/book-resources?apiKey=${o.imageOnlyKey}&file=`;
 		const body = epubPageBody(r.chapter, page).replace(
@@ -443,7 +465,9 @@ export function createMockKavita(options: MockOptions = {}) {
 							};
 						})
 					: [],
-				doublePairs: {}
+				// Gemessen (T-008): ein Objekt {"0": Zahl, …}, kein Array. Der Wert ist hier die laufende Nummer
+				// der Doppelseite (Annahme; die Bedeutung des Werts ist am echten Server nicht belegt).
+				doublePairs: dims ? doublePairs(r.chapter) : {}
 			}
 		};
 	});
@@ -602,7 +626,8 @@ export function createMockKavita(options: MockOptions = {}) {
 		if (!r) return bad(404, 'Not an epub');
 		const page = num(ctx, 'page') ?? 0;
 		if (page < 0 || page >= r.chapter.pages) return bad(404, 'Page not found');
-		return { json: bookPage(r, page, ctx) };
+		// Gemessen (T-008): rohes HTML als Text, kein JSON-String.
+		return { text: bookPage(r, page, ctx), type: 'text/html; charset=utf-8' };
 	});
 	route('GET', '/api/Book/{chapterId}/book-resources', (ctx, m) => {
 		if (!epub(m)) return bad(404, 'Not an epub');
