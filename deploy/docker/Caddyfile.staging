@@ -1,0 +1,52 @@
+# Staging-Caddyfile (T-009): statische App-Dateien plus Allowlist-Proxy /api/ zu Kavita (D-05).
+#
+# READER_SITE_ADDRESS
+#   ":80"          Klartext-HTTP, wenn ein vorhandener Reverse Proxy das TLS übernimmt (TLS_MODE=off, Q-02).
+#   "<hostname>"   Caddy holt selbst ein Zertifikat (Let's Encrypt, Ports 80 und 443 nötig).
+# KAVITA_UPSTREAM
+#   Interne Adresse von Kavita, z. B. http://host.docker.internal:5000
+#
+# Endgültige Sicherheits-Header (CSP, HSTS) und die Aufteilung zwischen SvelteKit und Caddy folgen in T-103.
+
+{
+	admin off
+}
+
+{$READER_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Allowlist laut plan.yaml (architecture.proxy.api_allowlist). path_regexp vergleicht
+	# unter Beachtung der Groß-/Kleinschreibung (der path-Matcher von Caddy täte das nicht).
+	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Volume(/|$)|Chapter(/|$)|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$)|reading-profile(/|$))
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	handle @kavita_api {
+		# Der Header x-api-key wird unverändert durchgereicht und nicht protokolliert.
+		reverse_proxy {$KAVITA_UPSTREAM}
+	}
+
+	# Alles Übrige unter /api/ gehört nicht zur Allowlist.
+	handle /api/* {
+		respond "Not found" 404
+	}
+
+	handle {
+		root * /srv/www
+
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		# Diese Dateien müssen bei jedem Aufruf neu geprüft werden, damit Updates erkannt werden.
+		@revalidate path /service-worker.js /200.html /manifest.webmanifest /_app/version.json
+		header @revalidate Cache-Control "no-cache"
+
+		# Unbekannte Pfade liefern die SPA-Fallback-Seite; der Client-Router übernimmt.
+		try_files {path} /200.html
+		file_server
+	}
+}

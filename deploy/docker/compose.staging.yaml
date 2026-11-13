@@ -1,0 +1,28 @@
+# Testumgebung für das iPad (T-009): Caddy liefert den Build aus apps/web/build und leitet
+# freigegebene /api/-Pfade an Kavita weiter. Anleitung: deploy/docker/README.md
+name: pagefliqqer-staging
+
+services:
+  reader:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      READER_SITE_ADDRESS: ${READER_SITE_ADDRESS:-:80}
+      KAVITA_UPSTREAM: ${KAVITA_UPSTREAM:-http://host.docker.internal:5000}
+    ports:
+      # Standard: nur lokal erreichbar; der vorhandene Reverse Proxy zeigt auf diesen Port.
+      - '${READER_BIND:-127.0.0.1}:${READER_PORT:-8080}:80'
+      # Nur für READER_SITE_ADDRESS=<hostname> (Caddy-eigenes Zertifikat): zusätzlich 443 freigeben.
+      # - '443:443'
+    extra_hosts:
+      # Kavita läuft nativ auf dem Host (Q-02).
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - ${READER_WEBROOT:-../../apps/web/build}:/srv/www:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
