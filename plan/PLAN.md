@@ -651,10 +651,10 @@ Geprüft gegen: Kavita openapi.json, Branch develop, Version 0.9.1.22, abgerufen
 
 Im Spike T-008 zu bestätigen:
 
-- Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query).
-- pageNum-Semantik: ab welchem Wert Kavita ein Kapitel als gelesen wertet.
-- Struktur des book-page-HTML und Form der Ressourcen-URLs.
-- Format von bookScrollId, wie es die Kavita-Weboberfläche schreibt und liest.
+- Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query). Quelltextbefund (T-008, 2026-11-13): Der Header wird akzeptiert, GetImage deklariert apiKey aber als nicht-nullbaren Parameter; ein leerer apiKey-Parameter übersteuert den Header. Am Server messen; Rückfall wäre das Einsetzen des Schlüssels durch Caddy.
+- pageNum-Semantik: ab welchem Wert Kavita ein Kapitel als gelesen wertet. Quelltextbefund: nullbasierte Seite; gelesen bei pagesRead >= Seitenzahl (Web-Reader meldet auf der letzten Seite Seitenzahl); Server begrenzt auf 0..Seitenzahl; lastModifiedUtc setzt der Server selbst, gleicher Wert erneut gesendet ändert nichts. Am Server bestätigen.
+- Struktur des book-page-HTML und Form der Ressourcen-URLs. Quelltextbefund: JSON-String mit HTML; Ressourcen-URLs protokollrelativ //host/api/book/&lt;chapterId>/book-resources?apiKey=&lt;Image-only-Schlüssel>&file=... (kleingeschriebener Pfad, eingebetteter Schlüssel); beim Speichern entfernen und umschreiben (T-501).
+- Format von bookScrollId, wie es die Kavita-Weboberfläche schreibt und liest. Quelltextbefund: XPath des ersten sichtbaren Elements, vor dem Speichern vom Gerüst-Präfix befreit (descopeBookReaderXpath), beim Laden wieder aufgesetzt; beginnt er mit id( bleibt er unverändert.
 - Bildformate, die /api/Reader/image liefert (JPEG, PNG, WebP, AVIF, JXL) und ob das Zielgerät alle darstellt.
 
 ### OPDS

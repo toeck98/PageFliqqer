@@ -919,10 +919,10 @@ architecture:
       MangaFormat: {0: Image, 1: Archive, 2: Unknown, 3: Epub, 4: Pdf}
       LibraryType: {0: Manga, 1: Comic, 2: Book, 3: Image, 4: LightNovel, 5: ComicVine}
     to_confirm_in_spike:
-      - "Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query)."
-      - "pageNum-Semantik: ab welchem Wert Kavita ein Kapitel als gelesen wertet."
-      - "Struktur des book-page-HTML und Form der Ressourcen-URLs."
-      - "Format von bookScrollId, wie es die Kavita-Weboberfläche schreibt und liest."
+      - "Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query). Quelltextbefund (T-008, 2026-11-13): Der Header wird akzeptiert, GetImage deklariert apiKey aber als nicht-nullbaren Parameter; ein leerer apiKey-Parameter übersteuert den Header. Am Server messen; Rückfall wäre das Einsetzen des Schlüssels durch Caddy."
+      - "pageNum-Semantik: ab welchem Wert Kavita ein Kapitel als gelesen wertet. Quelltextbefund: nullbasierte Seite; gelesen bei pagesRead >= Seitenzahl (Web-Reader meldet auf der letzten Seite Seitenzahl); Server begrenzt auf 0..Seitenzahl; lastModifiedUtc setzt der Server selbst, gleicher Wert erneut gesendet ändert nichts. Am Server bestätigen."
+      - "Struktur des book-page-HTML und Form der Ressourcen-URLs. Quelltextbefund: JSON-String mit HTML; Ressourcen-URLs protokollrelativ //host/api/book/<chapterId>/book-resources?apiKey=<Image-only-Schlüssel>&file=... (kleingeschriebener Pfad, eingebetteter Schlüssel); beim Speichern entfernen und umschreiben (T-501)."
+      - "Format von bookScrollId, wie es die Kavita-Weboberfläche schreibt und liest. Quelltextbefund: XPath des ersten sichtbaren Elements, vor dem Speichern vom Gerüst-Präfix befreit (descopeBookReaderXpath), beim Laden wieder aufgesetzt; beginnt er mit id( bleibt er unverändert."
       - "Bildformate, die /api/Reader/image liefert (JPEG, PNG, WebP, AVIF, JXL) und ob das Zielgerät alle darstellt."
   opds_contract:
     verified_against: "OPDS 1.2, OPDS-PSE 1.2, OPDS Progression 1.0 (Entwurf), Kavita openapi.json 0.9.1.22 (Pfade unter /api/Opds/{apiKey}/) und Kavita-Wiki; abgerufen 2026-11-13"
