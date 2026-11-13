@@ -1,0 +1,19 @@
+# Abhängigkeiten, Build-Ausgaben, Zwischenspeicher
+node_modules/
+build/
+dist/
+.svelte-kit/
+coverage/
+.cache/
+.claude/
+pnpm-lock.yaml
+package-lock.json
+
+# plan.yaml ist handgepflegt, PLAN.md wird daraus erzeugt (node plan/tools/plan.mjs render)
+plan/
+
+# Aufgezeichnete Beispielantworten von Kavita bleiben unverändert
+packages/mock-kavita/fixtures/
+
+# Binärdateien und Erzeugtes
+*.png

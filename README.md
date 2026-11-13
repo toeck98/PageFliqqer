@@ -10,14 +10,14 @@ Apple-Entwicklerkonto, kein Mac.
 
 ## Aufbau
 
-| Pfad                | Inhalt                                                |
-| ------------------- | ----------------------------------------------------- |
-| `apps/web/`         | SvelteKit-App (PWA)                                   |
-| `packages/`         | Kavita-API-Paket, Mock-Server (`mock-kavita`)         |
-| `deploy/`           | Caddy- und Compose-Dateien                            |
-| `docs/`             | Spike-Protokolle, ADRs, Gerätetests                   |
-| `plan/`             | Plan (Quelle der Wahrheit für Aufgaben, Entscheidungen) |
-| `AGENTS.md`         | Verbindliche Regeln für KI-Agenten                    |
+| Pfad        | Inhalt                                                  |
+| ----------- | ------------------------------------------------------- |
+| `apps/web/` | SvelteKit-App (PWA)                                     |
+| `packages/` | Kavita-API-Paket, Mock-Server (`mock-kavita`)           |
+| `deploy/`   | Caddy- und Compose-Dateien                              |
+| `docs/`     | Spike-Protokolle, ADRs, Gerätetests                     |
+| `plan/`     | Plan (Quelle der Wahrheit für Aufgaben, Entscheidungen) |
+| `AGENTS.md` | Verbindliche Regeln für KI-Agenten                      |
 
 ## Entwickeln
 

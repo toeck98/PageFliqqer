@@ -18,5 +18,15 @@
 		"test": "pnpm -r --if-present test",
 		"plan:validate": "node plan/tools/plan.mjs validate",
 		"plan:render": "node plan/tools/plan.mjs render"
+	},
+	"devDependencies": {
+		"@eslint/js": "10.0.1",
+		"eslint": "10.14.0",
+		"eslint-plugin-svelte": "3.24.1",
+		"globals": "17.14.0",
+		"prettier": "3.10.1",
+		"prettier-plugin-svelte": "4.1.1",
+		"typescript": "6.0.3",
+		"typescript-eslint": "8.72.2"
 	}
 }
