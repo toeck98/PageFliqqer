@@ -1,0 +1,22 @@
+{
+	"name": "pagefliqqer",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Offline-fähige PWA fürs iPad: Comics, Manga, PDF und EPUB aus Kavita lesen und den Lesestand zurückmelden.",
+	"license": "MIT",
+	"type": "module",
+	"packageManager": "pnpm@10.34.9",
+	"engines": {
+		"node": ">=22.17"
+	},
+	"scripts": {
+		"dev": "pnpm --filter web dev",
+		"build": "pnpm --filter web build",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"check": "pnpm -r --if-present check",
+		"test": "pnpm -r --if-present test",
+		"plan:validate": "node plan/tools/plan.mjs validate",
+		"plan:render": "node plan/tools/plan.mjs render"
+	}
+}

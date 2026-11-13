@@ -1,0 +1,27 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+.pnpm-store/
+.svelte-kit/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+
+# Umgebung und Geheimnisse (nie einchecken: Auth Keys, Provider-Keys)
+.env
+.env.*
+!.env.example
+
+# Lokale Werkzeug-Konfiguration von Claude Code (Berechtigungen, Sitzungen)
+.claude/
+
+# Betriebssystem und Editoren
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
