@@ -7,6 +7,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# Lokaler Zwischenspeicher (z. B. abgerufene Dokumentation)
+.cache/
+
 # Playwright
 test-results/
 playwright-report/

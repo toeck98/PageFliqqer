@@ -1,0 +1,10 @@
+{
+	"extends": "$app/tsconfig",
+	"include": ["src", "e2e", "*.ts"],
+	"exclude": ["src/service-worker"],
+	"compilerOptions": {
+		"types": ["$app/types", "node"],
+		"strict": true,
+		"noUncheckedIndexedAccess": true
+	}
+}
