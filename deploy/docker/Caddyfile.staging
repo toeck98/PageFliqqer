@@ -25,9 +25,30 @@
 		-Server
 	}
 
+	# Kavita 0.9.1.4 (T-008, gemessen): /api/Reader/image und /api/Reader/thumbnail verlangen den Parameter
+	# apiKey im Query (nur mit Header x-api-key: 400, mit leerem apiKey: 401). Der Browser sendet weiterhin
+	# nur den Header (D-06); Caddy setzt den Wert beim Weiterleiten ein, ersetzt dabei einen vom Client
+	# mitgeschickten apiKey und protokolliert diese Anfragen nicht (der Schlüssel stünde sonst in der URL).
+	# Andere Endpunkte (Image/*-cover, Book/*/book-resources) brauchen den Parameter nicht.
+	@kavita_reader_image path_regexp reader_image ^/api/Reader/(image|thumbnail)$
+	handle @kavita_reader_image {
+		log_skip
+		uri query apiKey {http.request.header.x-api-key}
+		reverse_proxy {$KAVITA_UPSTREAM} {
+			# Erstes Entpacken eines PDFs kann bei kaltem Cache lange dauern (gemessen: nginx-504 nach 60 s).
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
 	handle @kavita_api {
 		# Der Header x-api-key wird unverändert durchgereicht und nicht protokolliert.
-		reverse_proxy {$KAVITA_UPSTREAM}
+		reverse_proxy {$KAVITA_UPSTREAM} {
+			transport http {
+				read_timeout 180s
+			}
+		}
 	}
 
 	# Alles Übrige unter /api/ gehört nicht zur Allowlist.

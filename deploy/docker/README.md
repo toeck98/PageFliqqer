@@ -36,6 +36,12 @@ Die Spalte wird beim ersten Durchlauf ausgefüllt. Die Caddy-Konfiguration wurde
 
 ## Hinweise
 
+- Kavita 0.9.1.4 verlangt für `/api/Reader/image` und `/api/Reader/thumbnail` den Query-Parameter `apiKey`
+  (nur mit Header: 400). Der Browser sendet nur den Header `x-api-key`; Caddy setzt `apiKey` für genau diese beiden
+  Pfade ein und protokolliert sie nicht (T-008). Ein vorgeschalteter Proxy darf den Query nicht protokollieren.
+- Das erste Entpacken eines PDFs dauerte bei Kavita länger als 60 s (nginx lieferte 504). Im nginx vor Kavita
+  `proxy_read_timeout` für `/api/Reader/` auf mindestens 180 s setzen; Caddy ist auf 180 s eingestellt.
+
 - Die Allowlist unterscheidet Groß- und Kleinschreibung (`/api/Health`, nicht `/api/health`).
 - `READER_SITE_ADDRESS=<hostname>` lässt Caddy das Zertifikat selbst holen; dafür Port 443 in
   `compose.staging.yaml` freigeben und Port 80 von außen erreichbar machen.

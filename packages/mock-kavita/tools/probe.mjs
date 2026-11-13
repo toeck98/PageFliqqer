@@ -57,6 +57,11 @@ async function call(method, path, { query, body, withKey = true, raw = false } =
 	return { status: res.status, contentType: res.headers.get('content-type'), json, text };
 }
 
+// Kavita 0.9.1.4 verlangt für /api/Reader/image und /api/Reader/thumbnail den Parameter apiKey im Query
+// (nur Header: 400). C-02 setzt das Kennzeichen; spätere Schritte (C-05, D-01) fügen den Parameter dann ein.
+let imageNeedsQueryKey = false;
+const imageQuery = (q) => (imageNeedsQueryKey ? { ...q, apiKey: key } : q);
+
 /** Bildformat anhand der ersten Bytes. */
 function sniff(b) {
 	const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
@@ -169,11 +174,13 @@ if (imageChapter) {
 			query: { chapterId: imageChapter, page: 0 },
 			raw: true
 		});
+		imageNeedsQueryKey = r.status === 400;
 		return {
 			status: r.status,
 			contentType: r.contentType,
 			format: sniff(r.bytes),
-			bytes: r.bytes.length
+			bytes: r.bytes.length,
+			brauchtApiKeyImQuery: imageNeedsQueryKey
 		};
 	});
 	await step('C-03 Seitenbild mit leerem apiKey-Parameter (Kontrolle)', async () => {
@@ -195,7 +202,7 @@ if (imageChapter) {
 		const counts = {};
 		for (let p = 0; p < 20; p++) {
 			const r = await call('GET', '/api/Reader/image', {
-				query: { chapterId: imageChapter, page: p },
+				query: imageQuery({ chapterId: imageChapter, page: p }),
 				raw: true
 			});
 			if (r.status !== 200) break;
@@ -204,6 +211,22 @@ if (imageChapter) {
 		}
 		return counts;
 	});
+	await step(
+		'C-05b Vorschaubild /api/Reader/thumbnail (nur Header, dann apiKey im Query)',
+		async () => {
+			const q = { chapterId: imageChapter, pageNum: 0 };
+			const h = await call('GET', '/api/Reader/thumbnail', { query: q, raw: true });
+			const k = await call('GET', '/api/Reader/thumbnail', {
+				query: { ...q, apiKey: key },
+				withKey: false,
+				raw: true
+			});
+			return {
+				nurHeader: { status: h.status },
+				mitApiKeyImQuery: { status: k.status, contentType: k.contentType, format: sniff(k.bytes) }
+			};
+		}
+	);
 	await step('C-06 get-progress (nur lesen)', async () => {
 		const r = await call('GET', '/api/Reader/get-progress', { query: { chapterId: imageChapter } });
 		return {
@@ -223,7 +246,7 @@ if (pdfChapter) {
 			query: { chapterId: pdfChapter, extractPdf: true, includeDimensions: true }
 		});
 		const img = await call('GET', '/api/Reader/image', {
-			query: { chapterId: pdfChapter, page: 0, extractPdf: true },
+			query: imageQuery({ chapterId: pdfChapter, page: 0, extractPdf: true }),
 			raw: true
 		});
 		return {
@@ -255,6 +278,7 @@ if (epubChapter) {
 	});
 	await step('E-02 book-page Seite 0: Aufbau und Ressourcen-URLs', async () => {
 		const r = await call('GET', `/api/Book/${epubChapter}/book-page`, { query: { page: 0 } });
+		// Kavita 0.9.1.4 liefert rohes HTML (kein JSON-String); der Mock liefert einen JSON-String.
 		const html = typeof r.json === 'string' ? r.json : r.text;
 		const tags = {};
 		for (const m of html.matchAll(/<([a-zA-Z][a-zA-Z0-9-]*)/g))
@@ -262,6 +286,10 @@ if (epubChapter) {
 		const urls = [...html.matchAll(/(?:src|href)=["']([^"']*book-resources[^"']*)["']/g)].map(
 			(m) => m[1]
 		);
+		// Ressourcen-URLs stehen auch in CSS: @font-face { src: url(...) } innerhalb von <style>.
+		const cssUrls = [
+			...html.matchAll(/url\(\s*["']?([^"')\s]*book-resources[^"')\s]*)["']?\s*\)/gi)
+		].map((m) => m[1]);
 		// Auch der von Kavita selbst eingebettete Image-only-Schlüssel darf nicht im Bericht landen.
 		const redact = (u) =>
 			u
@@ -279,10 +307,14 @@ if (epubChapter) {
 					.slice(0, 15)
 			),
 			ressourcenUrlBeispiele: [...new Set(urls.map(redact))].slice(0, 3),
+			ressourcenUrlsInCss: cssUrls.length,
+			cssUrlBeispiele: [...new Set(cssUrls.map(redact))].slice(0, 2),
+			antwortIstJsonString: typeof r.json === 'string',
 			kavitaPageAttribute: /kavita-page=/.test(html),
 			kavitaPartAttribute: /kavita-part=/.test(html),
 			scriptTags: tags.script ?? 0,
-			stylesScoped: /\.reading-section/.test(html)
+			stylesScopedReadingSection: /\.reading-section/.test(html),
+			stylesScopedBookContent: /\.book-content/.test(html)
 		};
 	});
 	await step('E-03 book-resources nur mit Header', async () => {

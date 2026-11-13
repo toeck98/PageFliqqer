@@ -222,7 +222,7 @@ Wechsel zu React nur, wenn:
 - Benutzername/Passwort mit JWT und Refresh-Token: Funktioniert nicht mit OIDC-Konten, Token-Erneuerung offline fehleranfällig.
 - Proxy setzt den Key serverseitig: Macht die Reader-Seite für jeden mit Netzwerkzugang zur offenen Tür, es sei denn, man baut eine zweite Anmeldung davor.
 
-**Folgen:** Der Key liegt in IndexedDB auf dem Gerät; Schutz über strikte CSP (NFR-04). Bilder müssen per fetch geladen werden, nicht per &lt;img src> auf die API.
+**Folgen:** Der Key liegt in IndexedDB auf dem Gerät; Schutz über strikte CSP (NFR-04). Bilder müssen per fetch geladen werden, nicht per &lt;img src> auf die API. Gemessen an Kavita 0.9.1.4 (T-008, 2026-11-13): GET /api/Reader/image und /api/Reader/thumbnail liefern mit dem Header allein 400, mit leerem apiKey 401 und mit apiKey im Query 200; Cover (/api/Image/*-cover) und book-resources kommen mit dem Header aus. Der Browser sendet weiterhin nur den Header; Caddy setzt für genau diese beiden Pfade apiKey aus dem Header in den Query zum Upstream (ersetzt einen vom Client mitgesendeten Wert, kein Zugriffsprotokoll). Das ist keine Anmeldung durch den Proxy: ohne gültigen Header weist Kavita die Anfrage ab.
 
 ### D-07 Inhalte seitenweise über die Kavita-API, PDF über extractPdf
 
@@ -547,7 +547,8 @@ flowchart LR
 
 | Pfad | Ziel | Hinweis |
 | --- | --- | --- |
-| `/api/*` | KAVITA_UPSTREAM | nur Pfade aus api_allowlist, alles andere 404 |
+| `/api/*` | KAVITA_UPSTREAM | nur Pfade aus api_allowlist, alles andere 404; Zeitlimit für die Antwort mindestens 180 s (Kaltstart beim PDF-Entpacken, gemessen: > 60 s) |
+| `/api/Reader/image und /api/Reader/thumbnail` | KAVITA_UPSTREAM mit zusätzlichem Query-Parameter apiKey=&lt;Wert des Headers x-api-key> | Kavita 0.9.1.4 verlangt den Parameter (T-008); Caddy setzt ihn serverseitig ein, ersetzt einen vom Client gesendeten Wert und schreibt kein Zugriffsprotokoll (log_skip) |
 | `/translate/*` | TRANSLATOR_UPSTREAM | nur wenn der Dienst aktiviert ist |
 | `/opds/index.json` | erzeugte Liste der konfigurierten Quellen | Namen und Anzeigenamen, keine internen Adressen |
 | `/opds/kavita/*` | KAVITA_UPSTREAM/api/Opds/&lt;Auth Key aus Header x-api-key>/ | nur wenn OPDS_KAVITA=on; der Schlüssel wird serverseitig aus dem Header in den Pfad gesetzt |
@@ -651,9 +652,11 @@ Geprüft gegen: Kavita openapi.json, Branch develop, Version 0.9.1.22, abgerufen
 
 Im Spike T-008 zu bestätigen:
 
-- Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query). Quelltextbefund (T-008, 2026-11-13): Der Header wird akzeptiert, GetImage deklariert apiKey aber als nicht-nullbaren Parameter; ein leerer apiKey-Parameter übersteuert den Header. Am Server messen; Rückfall wäre das Einsetzen des Schlüssels durch Caddy.
+- Seitenbild-Abruf funktioniert allein mit Header x-api-key (ohne apiKey-Query). GEMESSEN (T-008, Kavita 0.9.1.4, 2026-11-13): NEIN. /api/Reader/image und /api/Reader/thumbnail liefern nur mit Header 400 (application/problem+json), mit leerem apiKey 401, mit apiKey im Query 200 (image/jpeg bzw. image/png). /api/Image/series-cover, volume-cover, chapter-cover, readinglist-cover und /api/Book/{id}/book-resources kommen mit dem Header aus (200). Lösung: Caddy setzt apiKey für Reader/image und Reader/thumbnail aus dem Header ein (architecture.proxy.routes).
+- Zeitlimit: Der erste Abruf eines PDFs (410 Seiten) lieferte nach 60 s ein 504 des vorgeschalteten nginx (Kavita entpackt serverseitig). Betrieb: proxy_read_timeout für /api/Reader/ mindestens 180 s; die Download-Engine braucht ein passendes Zeitlimit und Wiederholung beim ersten Seitenabruf eines PDFs.
+- Form von chapter-info mit includeDimensions (gemessen, Archiv mit 45 Seiten): pageDimensions mit einem Eintrag je Seite, nullbasiert (pageNumber 0 bis 44; Beispiel 1988x3057, isWide false; 3 Seiten isWide true); doublePairs ist ein Objekt {"0": Zahl, …, "44": Zahl}, kein Array. Weitere gemessene Formen: authkey-expires {expiresAt}, server-info-slim kavitaVersion 0.9.1.4, get-progress {volumeId, chapterId, pageNum, seriesId, libraryId, bookScrollId (null), lastModifiedUtc}.
 - pageNum-Semantik: ab welchem Wert Kavita ein Kapitel als gelesen wertet. Quelltextbefund: nullbasierte Seite; gelesen bei pagesRead >= Seitenzahl (Web-Reader meldet auf der letzten Seite Seitenzahl); Server begrenzt auf 0..Seitenzahl; lastModifiedUtc setzt der Server selbst, gleicher Wert erneut gesendet ändert nichts. Am Server bestätigen.
-- Struktur des book-page-HTML und Form der Ressourcen-URLs. Quelltextbefund: JSON-String mit HTML; Ressourcen-URLs protokollrelativ //host/api/book/&lt;chapterId>/book-resources?apiKey=&lt;Image-only-Schlüssel>&file=... (kleingeschriebener Pfad, eingebetteter Schlüssel); beim Speichern entfernen und umschreiben (T-501).
+- Struktur des book-page-HTML und Form der Ressourcen-URLs. GEMESSEN (T-008, Kavita 0.9.1.4, EPUB mit 19 Seiten): book-page liefert ROHES HTML als Text, nicht als JSON-String (Quelltext von develop sagte JSON-String). Eingebettete Stylesheets sind auf .book-content begrenzt (z. B. .book-content .calibre), nicht auf .reading-section; der Wrapper in T-503 setzt beide Klassen (reading-section book-content). Ressourcen-URLs: //&lt;host>/api/book/&lt;chapterId>/book-resources?apiKey=&lt;Image-only-Schlüssel>&file=... (protokollrelativ, kleingeschriebener Pfad, eingebetteter Schlüssel); sie stehen in src/href und auch in @font-face { src: url(...) } innerhalb von &lt;style>. book-resources mit nur Header: 200. book-info und chapters: 200. Beim Speichern Schlüssel und Host entfernen und alle Ressourcen, auch in CSS, umschreiben (T-501, T-502).
 - Format von bookScrollId, wie es die Kavita-Weboberfläche schreibt und liest. Quelltextbefund: XPath des ersten sichtbaren Elements, vor dem Speichern vom Gerüst-Präfix befreit (descopeBookReaderXpath), beim Laden wieder aufgesetzt; beginnt er mit id( bleibt er unverändert.
 - Bildformate, die /api/Reader/image liefert (JPEG, PNG, WebP, AVIF, JXL) und ob das Zielgerät alle darstellt.
 
@@ -716,7 +719,7 @@ Ab T-113 sind alle Kennungen, die Inhalte bezeichnen (Bibliothek, Serie, Band, K
 | OPFS-Pfad | Inhalt |
 | --- | --- |
 | `/v1/chapters/{chapterId}/p/{page}.bin` | Seitenbild unverändert, wie von Kavita geliefert |
-| `/v1/chapters/{chapterId}/epub/pages/{page}.html` | EPUB-Seite, unbereinigt gespeichert, bei Anzeige bereinigt |
+| `/v1/chapters/{chapterId}/epub/pages/{page}.html` | EPUB-Seite (rohes HTML), ohne eingebetteten Image-only-Schlüssel und Host, Ressourcen auf lokale Pfade umgeschrieben (auch in &lt;style>/@font-face), sonst unbereinigt gespeichert, bei Anzeige bereinigt |
 | `/v1/chapters/{chapterId}/epub/res/{hash}` | EPUB-Ressource; hash = SHA-1 des Ressourcennamens |
 | `/v1/covers/{art}-{id}.bin` | Cover |
 | `/v1/thumbs/{chapterId}/{page}.bin` | Vorschaubilder (optional) |
@@ -1151,7 +1154,7 @@ Abnahme:
 
 #### T-009 Testumgebung mit HTTPS bereitstellen
 
-Einfachste lauffähige Bereitstellung, damit das iPad die App über HTTPS erreicht: Caddy (Container oder nativ, je nach vorhandenem Host) mit Hostname laut Q-03, Zertifikat laut TLS_MODE, statisches Verzeichnis und Durchleitung von /api/ an Kavita. Läuft bereits ein Reverse Proxy vor Kavita (Q-02), wird der Reader dahinter eingehängt und TLS_MODE=off gesetzt.
+Einfachste lauffähige Bereitstellung, damit das iPad die App über HTTPS erreicht: Caddy (Container oder nativ, je nach vorhandenem Host) mit Hostname laut Q-03, Zertifikat laut TLS_MODE, statisches Verzeichnis und Durchleitung von /api/ an Kavita. Läuft bereits ein Reverse Proxy vor Kavita (Q-02), wird der Reader dahinter eingehängt und TLS_MODE=off gesetzt. Nach T-008 gehört dazu: Caddy setzt für /api/Reader/image und /api/Reader/thumbnail den Query-Parameter apiKey aus dem Header x-api-key ein (ohne Protokollierung), und das Zeitlimit für Antworten beträgt mindestens 180 s.
 
 Ergebnisse: `deploy/docker/compose.staging.yaml`, `deploy/docker/Caddyfile.staging`
 
@@ -1233,7 +1236,7 @@ Abnahme:
 
 #### T-103 Caddy-Konfiguration und Container-Variante (Linux und Windows)
 
-Produktionsreifes Caddyfile laut architecture.proxy: Allowlist für /api/, Cache-Regeln, Sicherheits-Header (Aufteilung der CSP zwischen SvelteKit und Caddy laut security_headers_note), SPA-Fallback, optionale Route /translate/. Mehrstufiges Dockerfile (Build mit Node, Auslieferung mit Caddy), compose.yaml mit Variablen aus architecture.config und Profil translate. Dieselbe compose.yaml läuft unter Linux und unter Windows mit Docker Desktop (WSL 2); Windows-Besonderheiten dokumentieren (Autostart, Firewall für 80/443, Pfadangaben).
+Produktionsreifes Caddyfile laut architecture.proxy: Allowlist für /api/, Cache-Regeln, Sicherheits-Header (Aufteilung der CSP zwischen SvelteKit und Caddy laut security_headers_note), SPA-Fallback, optionale Route /translate/. Mehrstufiges Dockerfile (Build mit Node, Auslieferung mit Caddy), compose.yaml mit Variablen aus architecture.config und Profil translate. Dieselbe compose.yaml läuft unter Linux und unter Windows mit Docker Desktop (WSL 2); Windows-Besonderheiten dokumentieren (Autostart, Firewall für 80/443, Pfadangaben). Aus T-008 übernehmen: Einsetzen von apiKey für /api/Reader/image und /api/Reader/thumbnail aus dem Header (log_skip), Antwort-Zeitlimit mindestens 180 s, Hinweis an den Betreiber auf proxy_read_timeout >= 180 s eines vorgeschalteten nginx für /api/Reader/ und darauf, dass dieser den Query nicht protokolliert.
 
 Ergebnisse: `deploy/docker/Dockerfile`, `deploy/docker/Caddyfile`, `deploy/docker/compose.yaml`, `deploy/docker/.env.example`, `docs/deploy/docker.md`
 
@@ -1720,7 +1723,7 @@ Abnahme:
 
 #### T-502 EPUB-Abruf, Bereinigung, Ressourcen
 
-Seiten über A-30 laden, mit DOMPurify nach einer festen Konfiguration bereinigen (keine Skripte, keine Event-Attribute, keine javascript:-Adressen, nur Ressourcen-URLs der Book-API), Ressourcen über A-31 per fetch mit Header laden und als Blob-URLs einsetzen, auch in Stylesheets. Blob-URLs beim Seitenwechsel widerrufen.
+Seiten über A-30 laden, mit DOMPurify nach einer festen Konfiguration bereinigen (keine Skripte, keine Event-Attribute, keine javascript:-Adressen, nur Ressourcen-URLs der Book-API), Ressourcen über A-31 per fetch mit Header laden und als Blob-URLs einsetzen, auch in Stylesheets. Blob-URLs beim Seitenwechsel widerrufen. Nach T-008: book-page liefert rohes HTML (als Text lesen, nicht als JSON); Ressourcen-URLs stehen auch in @font-face { src: url(...) } innerhalb von &lt;style> und werden dort ebenfalls erfasst; der eingebettete Image-only-Schlüssel und der Host werden beim Speichern entfernt.
 
 Ergebnisse: `apps/web/src/lib/epub/fetch.ts`, `apps/web/src/lib/epub/sanitize.ts`, `apps/web/src/lib/epub/resources.ts`
 
@@ -1731,7 +1734,7 @@ Abnahme:
 
 #### T-503 EPUB-Viewer: Scrollen und Blättern
 
-Darstellung im Shadow DOM mit eigenem Basis-Stylesheet. Scroll-Modus pro Buchseite und Blättermodus über CSS-Spalten mit horizontalem Versatz; Wechsel zur nächsten Buchseite am Ende. Gesten aus der vorhandenen Gestenschicht, Textauswahl bleibt möglich. Reaktion auf Drehen und Schriftänderung ohne Verlust der Lesestelle.
+Darstellung im Shadow DOM mit eigenem Basis-Stylesheet. Scroll-Modus pro Buchseite und Blättermodus über CSS-Spalten mit horizontalem Versatz; Wechsel zur nächsten Buchseite am Ende. Gesten aus der vorhandenen Gestenschicht, Textauswahl bleibt möglich. Reaktion auf Drehen und Schriftänderung ohne Verlust der Lesestelle. Der Wrapper des Seiteninhalts trägt beide Klassen reading-section und book-content, weil Kavita 0.9.1.4 die eingebetteten Stylesheets auf .book-content begrenzt (T-008).
 
 Ergebnisse: `apps/web/src/lib/epub/EpubViewer.svelte`, `apps/web/src/routes/book/[chapterId]/`
 
