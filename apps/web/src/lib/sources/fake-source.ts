@@ -80,6 +80,7 @@ export function createFakeSource({
 			pages: 10,
 			title: `Kapitel ${n(key)}`
 		}),
+		estimateSize: async () => null,
 		fetchPage: async (key, pageIndex) => new Blob([`${key}#${pageIndex}`]),
 		getProgress: async (key) => ({
 			chapterKey: key,

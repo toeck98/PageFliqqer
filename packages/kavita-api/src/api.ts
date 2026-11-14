@@ -336,6 +336,39 @@ export function createKavitaApi(options: KavitaClientOptions) {
 			return need(data, 'prev-chapter');
 		},
 
+		/** A-32: geschätzte Größe eines Kapitels in Byte. */
+		async chapterSize(chapterId: number, o: CallOptions = {}): Promise<number> {
+			const { data } = await client.GET('/api/Download/chapter-size', {
+				params: { query: { chapterId } },
+				signal: o.signal
+			});
+			return need(data, 'chapter-size');
+		},
+		/** A-33: geschätzte Größe eines Bandes in Byte. */
+		async volumeSize(volumeId: number, o: CallOptions = {}): Promise<number> {
+			const { data } = await client.GET('/api/Download/volume-size', {
+				params: { query: { volumeId } },
+				signal: o.signal
+			});
+			return need(data, 'volume-size');
+		},
+		/** A-34: geschätzte Größe einer Serie in Byte. */
+		async seriesSize(seriesId: number, o: CallOptions = {}): Promise<number> {
+			const { data } = await client.GET('/api/Download/series-size', {
+				params: { query: { seriesId } },
+				signal: o.signal
+			});
+			return need(data, 'series-size');
+		},
+		/** A-42: geschätzte Größe einer Leseliste in Byte. */
+		async readingListSize(readingListId: number, o: CallOptions = {}): Promise<number> {
+			const { data } = await client.GET('/api/Download/readinglist-size', {
+				params: { query: { readingListId } },
+				signal: o.signal
+			});
+			return need(data, 'readinglist-size');
+		},
+
 		/** A-36: Leselisten des Nutzers, seitenweise */
 		async readingLists(req: PageRequest): Promise<Page<ReadingListDto>> {
 			const { data, response } = await client.POST('/api/ReadingList/lists', {

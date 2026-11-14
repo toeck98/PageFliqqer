@@ -35,6 +35,7 @@ import {
 	type SearchHit,
 	type SeriesDetail,
 	type SeriesInfo,
+	type SizeScope,
 	type SourceCapabilities,
 	type SourceProgress,
 	type SourceStatus,
@@ -311,6 +312,18 @@ export function createKavitaSource(
 
 		async fetchPage(chapterKey, pageIndex, o) {
 			return api.pageImage(numeric(chapterKey), pageIndex, o);
+		},
+
+		async estimateSize(scope: SizeScope, sizeKey, o): Promise<number | null> {
+			const n = numeric(sizeKey);
+			const bytes = await (scope === 'chapter'
+				? api.chapterSize(n, o)
+				: scope === 'volume'
+					? api.volumeSize(n, o)
+					: scope === 'series'
+						? api.seriesSize(n, o)
+						: api.readingListSize(n, o));
+			return Number.isFinite(bytes) && bytes >= 0 ? bytes : null;
 		},
 
 		async getProgress(chapterKey, o): Promise<SourceProgress> {

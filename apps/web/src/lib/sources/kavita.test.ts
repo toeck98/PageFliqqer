@@ -125,6 +125,20 @@ describe('Kavita-Quelle', () => {
 		).toBeNull();
 	});
 
+	it('schätzt Größen für Kapitel, Band, Serie und Leseliste (A-32 bis A-34, A-42)', async () => {
+		const s = source();
+		const chapter = await s.estimateSize('chapter', 'kavita:101');
+		expect(chapter).toBe(3_000_000);
+		const volume = await s.estimateSize('volume', 'kavita:11');
+		const series = await s.estimateSize('series', 'kavita:1');
+		expect(volume).toBeGreaterThanOrEqual(chapter as number);
+		expect(series).toBeGreaterThanOrEqual(volume as number);
+		const list = (await s.readingLists({ pageNumber: 1, pageSize: 20 })).items[0]!.key;
+		expect(await s.estimateSize('readingList', list)).toBeGreaterThan(0);
+		await expect(s.estimateSize('series', 'kavita:9999')).rejects.toBeInstanceOf(NotFoundError);
+		await expect(s.estimateSize('series', 'komga:1')).rejects.toThrow(/gehört nicht zur Quelle/);
+	});
+
 	it('liefert Leselisten in Reihenfolge', async () => {
 		const s = source();
 		const lists = await s.readingLists({ pageNumber: 1, pageSize: 20 });

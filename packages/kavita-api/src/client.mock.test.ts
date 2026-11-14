@@ -90,6 +90,16 @@ describe('Client gegen Mock-Kavita', () => {
 		).toBeLessThanOrEqual(0);
 	});
 
+	it('liefert Größenabschätzungen (A-32 bis A-34, A-42)', async () => {
+		const a = api();
+		expect(await a.chapterSize(101)).toBe(3_000_000);
+		expect(await a.volumeSize(11)).toBeGreaterThanOrEqual(3_000_000);
+		expect(await a.seriesSize(1)).toBeGreaterThanOrEqual(3_000_000);
+		const lists = await a.readingLists({ pageNumber: 1, pageSize: 20 });
+		expect(await a.readingListSize(lists.items[0]?.id as number)).toBeGreaterThan(0);
+		await expect(a.chapterSize(9999)).rejects.toBeInstanceOf(NotFoundError);
+	});
+
 	it('bildet 404 und 401 auf Fehlerklassen ab', async () => {
 		await expect(api().series(9999)).rejects.toBeInstanceOf(NotFoundError);
 		await expect(api('falscher-key').libraries()).rejects.toBeInstanceOf(UnauthorizedError);

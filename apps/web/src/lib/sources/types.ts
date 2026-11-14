@@ -168,6 +168,9 @@ export interface SourceProgress {
 	lastModifiedUtc: string | null;
 }
 
+/** Wofür eine Größenabschätzung gewünscht ist (A-32 bis A-34, A-42). */
+export type SizeScope = 'chapter' | 'volume' | 'series' | 'readingList';
+
 export type StepDirection = 'next' | 'prev';
 
 export interface AdjacentChapterRequest {
@@ -241,6 +244,12 @@ export interface ContentSource {
 	): Promise<ReadableUnit>;
 	/** Holt eine Seite (nullbasiert) unverändert, wie die Quelle sie liefert. */
 	fetchPage(chapterKey: ContentKey, page: number, options?: CallOptions): Promise<Blob>;
+
+	/**
+	 * Geschätzte Größe in Byte (A-32 bis A-34, A-42) oder null, wenn die Quelle keine Schätzung kennt.
+	 * Nur eine Orientierung (FR-308); die tatsächliche Größe kann abweichen.
+	 */
+	estimateSize(scope: SizeScope, key: ContentKey, options?: CallOptions): Promise<number | null>;
 
 	/** Nur wenn capabilities.progressSync. */
 	getProgress(chapterKey: ContentKey, options?: CallOptions): Promise<SourceProgress>;
