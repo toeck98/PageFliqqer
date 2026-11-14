@@ -53,6 +53,7 @@
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/50" />
 		<Dialog.Content
+			onInteractOutside={(e) => e.preventDefault()}
 			class="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-xl border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-foreground shadow-xl"
 		>
 			<Dialog.Title class="text-lg font-semibold">{m.translate_menu_title()}</Dialog.Title>

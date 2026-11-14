@@ -298,7 +298,13 @@
 	$effect(() => {
 		const targetLang = translateService.targetLang;
 		const sourceLang = translateService.sourceLang;
-		untrack(() => translation)?.update({ targetLang, sourceLang });
+		const session = untrack(() => translation);
+		if (session) {
+			session.update({ targetLang, sourceLang });
+			const wanted =
+				view.mode === 'paged' ? visiblePages : [page - 1, page, page + 1].filter((p) => p >= 0);
+			void session.ensureLoaded(wanted);
+		}
 	});
 
 	// Ohne erreichbaren Dienst gibt es keinen Übersetzungsmodus.
@@ -973,13 +979,7 @@
 				}}
 				ontoggleoverlay={() => (session.overlayHidden = !session.overlayHidden)}
 				ontoggleoriginal={() => session.toggleAllOriginal()}
-				onlanguage={() => {
-					session.update({
-						targetLang: translateService.targetLang,
-						sourceLang: translateService.sourceLang
-					});
-					void session.ensureLoaded(visiblePages);
-				}}
+				onlanguage={() => void session.ensureLoaded(visiblePages)}
 			/>
 			<GlossarySheet
 				bind:open={glossaryOpen}

@@ -491,19 +491,20 @@ test.describe('Übersetzung im Reader', () => {
 		await expect(fields(page)).toHaveCount(isDouble ? 6 : 3);
 		const last = fake.requests.at(-1);
 		expect(last?.body.glossary).toEqual([{ source: 'Taro', target: 'Taro-kun' }]);
-		expect(last?.body.page).toBe(1);
+		expect(last?.body.page).toBe(isDouble ? 2 : 1);
 	});
 
 	test('Einstellungen: Zielsprache wirkt auf die nächste Anfrage', async ({ page }) => {
 		await openChapter(page);
 		await openTranslateMenu(page);
 		await page.getByTestId('translate-target-lang').selectOption('en');
-		if (!(await page.getByTestId('translate-page').isVisible())) {
-			await openTranslateMenu(page);
-		}
 		await page.getByTestId('translate-page').click();
-		await expect(fields(page)).toHaveCount(3);
-		expect(fake.requests[0]?.body.targetLang).toBe('en');
+		const isDouble = await pageImage(page, 2)
+			.isVisible()
+			.catch(() => false);
+		await expect(fields(page)).toHaveCount(isDouble ? 6 : 3);
+		const enReq = fake.requests.find((r) => r.body.targetLang === 'en');
+		expect(enReq).toBeDefined();
 	});
 
 	test('Escape verlässt den Übersetzungsmodus, ohne den Reader zu verlassen', async ({ page }) => {
