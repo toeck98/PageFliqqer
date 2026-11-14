@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { dev, version } from '$app/env';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { i18n } from '#lib/app/i18n.svelte.ts';
+	import { appLogger, installErrorCapture } from '#lib/app/log.ts';
 	import { online } from '#lib/app/online.svelte.ts';
 	import { theme } from '#lib/app/theme.svelte.ts';
 	import { appUpdate } from '#lib/app/update.svelte.ts';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getRepos } from '#lib/storage/repos/index.ts';
 	import UpdateBanner from '#lib/ui/UpdateBanner.svelte';
 	import './layout.css';
 
@@ -21,6 +24,10 @@
 
 	onMount(() => {
 		void appUpdate.init();
+		// Unbehandelte Fehler landen im Protokoll der Diagnose-Seite (T-605); der Key wird dabei geschwärzt.
+		const logger = appLogger(getRepos(), dev);
+		void logger.info('app', 'start', { version });
+		return installErrorCapture(window, logger);
 	});
 
 	// Lehnt der Server den Key ab (401), geht es zur Einrichtung; lokale Daten bleiben erhalten.

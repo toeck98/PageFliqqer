@@ -160,3 +160,18 @@ export const EPUB_RESOURCES: Record<string, { type: string; body: string }> = {
 	},
 	'style.css': { type: 'text/css', body: 'p { margin: 0 0 1em; }\nh2 { font-size: 1.4em; }\n' }
 };
+
+export interface MockCollection {
+	id: number;
+	title: string;
+	/** Serien-IDs der Sammlung. */
+	seriesIds: number[];
+}
+
+/** Eine Sammlung über zwei Serien (T-606, FR-107). */
+export const MOCK_COLLECTIONS: MockCollection[] = [
+	{ id: 1, title: 'Mock Sammlung', seriesIds: [1, 4] }
+];
+
+/** Serien der Merkliste "Want to read" (T-606, FR-107). */
+export const MOCK_WANT_TO_READ: number[] = [2];

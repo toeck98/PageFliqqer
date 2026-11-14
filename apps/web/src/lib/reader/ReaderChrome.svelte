@@ -1,9 +1,12 @@
 <script lang="ts">
-	// Einblendbare Kopf- und Fußleiste des Readers (T-206, FR-206, FR-609): Titel, Zurück, Position in der
-	// Leseliste, Seitenregler mit Seitenzahl, Kapitelnavigation, Versatz-Umschalter, Einstellungen.
+	// Einblendbare Kopf- und Fußleiste des Readers (T-206, T-603, FR-206, FR-604, FR-605, FR-609): Titel, Zurück,
+	// Position in der Leseliste, Seitenregler mit Vorschaubild, Lesezeichen, Kapitelnavigation, Versatz-Umschalter,
+	// Einstellungen.
 	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { buttonClass } from '#lib/ui/button.ts';
+	import Scrubber from './Scrubber.svelte';
+	import type { ThumbnailLoader } from './thumbnails.ts';
 
 	interface Props {
 		visible: boolean;
@@ -24,11 +27,21 @@
 		/** Versatz-Umschalter nur in der Doppelansicht. */
 		showOffset: boolean;
 		offset: boolean;
+		/** Vorschaubilder für den Regler (T-603). */
+		thumbnails?: ThumbnailLoader;
+		/** Seiten mit Lesezeichen; leer, wenn die Quelle keine Lesezeichen kennt. */
+		bookmarks?: readonly number[];
+		/** Bietet die Quelle Lesezeichen an? Sonst entfallen die Knöpfe. */
+		canBookmark?: boolean;
+		/** Hat die aktuelle Seite ein Lesezeichen? */
+		bookmarked?: boolean;
 		onseek: (page: number) => void;
 		onprevchapter: () => void;
 		onnextchapter: () => void;
 		ontoggleoffset: () => void;
 		onsettings: () => void;
+		ontogglebookmark?: () => void;
+		onbookmarks?: () => void;
 	}
 
 	let {
@@ -44,11 +57,17 @@
 		hasNextChapter,
 		showOffset,
 		offset,
+		thumbnails,
+		bookmarks = [],
+		canBookmark = false,
+		bookmarked = false,
 		onseek,
 		onprevchapter,
 		onnextchapter,
 		ontoggleoffset,
-		onsettings
+		onsettings,
+		ontogglebookmark,
+		onbookmarks
 	}: Props = $props();
 
 	/** Während des Ziehens zeigt nur die Anzeige den Wert; gesprungen wird beim Loslassen. */
@@ -75,6 +94,25 @@
 					</p>
 				{/if}
 			</div>
+			{#if canBookmark}
+				<button
+					type="button"
+					class="{buttonClass('ghost')} text-white"
+					aria-pressed={bookmarked}
+					data-testid="bookmark-toggle"
+					onclick={ontogglebookmark}
+				>
+					{bookmarked ? m.bookmark_remove() : m.bookmark_add()}
+				</button>
+				<button
+					type="button"
+					class="{buttonClass('ghost')} text-white"
+					data-testid="bookmark-list"
+					onclick={onbookmarks}
+				>
+					{m.bookmark_list({ count: bookmarks.length })}
+				</button>
+			{/if}
 			<button type="button" class="{buttonClass('ghost')} text-white" onclick={onsettings}>
 				{m.reader_settings()}
 			</button>
@@ -86,22 +124,7 @@
 			<span class="w-24 shrink-0 text-sm tabular-nums" aria-live="polite">
 				{m.reader_page_of({ page: shown, total: pageCount })}
 			</span>
-			<input
-				type="range"
-				class="h-touch min-w-0 flex-1 accent-white"
-				dir={rtl ? 'rtl' : 'ltr'}
-				min="1"
-				max={Math.max(1, pageCount)}
-				step="1"
-				value={shown}
-				disabled={pageCount <= 1}
-				aria-label={m.reader_page_slider()}
-				oninput={(event) => (dragging = Number(event.currentTarget.value) - 1)}
-				onchange={(event) => {
-					dragging = null;
-					onseek(Number(event.currentTarget.value) - 1);
-				}}
-			/>
+			<Scrubber {page} {pageCount} {rtl} {thumbnails} {bookmarks} bind:dragging {onseek} />
 		</div>
 		<div class="flex items-center justify-between gap-2">
 			<button

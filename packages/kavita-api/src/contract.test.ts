@@ -16,8 +16,8 @@ const contract = readPlanContract();
 const clone = (): OpenApiSpec => structuredClone(spec);
 
 describe('Vertrag gegen die eingecheckte openapi.json (NFR-12)', () => {
-	it('liest alle 52 Endpunkte aus plan.yaml', () => {
-		expect(contract).toHaveLength(52);
+	it('liest alle 59 Endpunkte aus plan.yaml', () => {
+		expect(contract).toHaveLength(59);
 		expect(contract[0]).toEqual({ id: 'A-01', method: 'GET', path: '/api/Health' });
 	});
 

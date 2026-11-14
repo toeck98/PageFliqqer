@@ -640,6 +640,54 @@ describe('Fehler und Wiederholungen (FR-302)', () => {
 	});
 });
 
+describe('Speicherbudget vor dem Download (FR-616)', () => {
+	it('hält die Warteschlange an und meldet es, wenn das Aufräumen nicht reicht', async () => {
+		const { source, fetched } = makeSource({ pages: { [CH]: 4 } });
+		const { engine } = makeEngine(source, { beforeJob: async () => 'over-budget' });
+		await mirrorChapter(CH, 4);
+		await mirrorChapter(chapter(102), 2);
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.enqueue(chapter(102));
+		await engine.idle();
+		expect(engine.status().halts).toEqual(['quota']);
+		expect(await record()).toMatchObject({ state: 'paused', error: 'quota' });
+		// Nichts wurde geladen, das nächste Kapitel nicht angefangen.
+		expect(fetched).toEqual([]);
+		expect((await record(chapter(102)))?.state).toBe('queued');
+	});
+
+	it('lädt nach "Fortsetzen", sobald das Budget wieder reicht', async () => {
+		const { source } = makeSource({ pages: { [CH]: 3 } });
+		let verdict: 'ok' | 'over-budget' = 'over-budget';
+		const { engine } = makeEngine(source, { beforeJob: async () => verdict });
+		await mirrorChapter(CH, 3);
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.idle();
+		expect((await record())?.state).toBe('paused');
+		verdict = 'ok';
+		await engine.resumeAll();
+		await engine.idle();
+		expect((await record())?.state).toBe('complete');
+		expect(engine.status().halts).toEqual([]);
+	});
+
+	it('ein Fehler der Prüfung verhindert den Download nicht', async () => {
+		const { source } = makeSource({ pages: { [CH]: 2 } });
+		const { engine } = makeEngine(source, {
+			beforeJob: async () => {
+				throw new Error('Schätzung fehlgeschlagen');
+			}
+		});
+		await mirrorChapter(CH, 2);
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.idle();
+		expect((await record())?.state).toBe('complete');
+	});
+});
+
 describe('Offline', () => {
 	it('beginnt ohne Netz nichts und startet, sobald das Netz zurück ist', async () => {
 		const { source, fetched } = makeSource({ pages: { [CH]: 4 } });

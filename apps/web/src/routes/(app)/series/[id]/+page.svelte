@@ -18,6 +18,8 @@
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import CoverImage from '#lib/ui/CoverImage.svelte';
 	import DownloadButton from '#lib/downloads/DownloadButton.svelte';
+	import RuleSheet from '#lib/downloads/RuleSheet.svelte';
+	import MarkReadMenu from '#lib/library/MarkReadMenu.svelte';
 	import DownloadBadge from '#lib/ui/DownloadBadge.svelte';
 	import FormatBadge from '#lib/ui/FormatBadge.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
@@ -110,6 +112,13 @@
 						...view.looseChapters.map((c) => c.id)
 					]}
 				/>
+				<RuleSheet seriesId={view.series.id} />
+				<MarkReadMenu
+					scope="series"
+					targetKey={view.series.id}
+					seriesKey={view.series.id}
+					name={view.series.name}
+				/>
 			</div>
 		</div>
 	</header>
@@ -131,6 +140,12 @@
 			{#if !chapter.download || chapter.download.state === 'error'}
 				<DownloadButton kind="chapter" targetKey={chapter.id} variant="ghost" />
 			{/if}
+			<MarkReadMenu
+				scope="chapter"
+				targetKey={chapter.id}
+				seriesKey={view.series.id}
+				name={chapterTitle(chapter)}
+			/>
 		</li>
 	{/snippet}
 
@@ -143,12 +158,22 @@
 						: m.series_volume({ number: volume.number })}
 					<span class="w-32 text-base font-normal"><ProgressBar progress={volume.progress} /></span>
 				</h2>
-				<DownloadButton
-					kind="volume"
-					targetKey={volume.id}
-					chapterKeys={volume.chapters.map((c) => c.id)}
-					variant="secondary"
-				/>
+				<div class="flex items-center gap-1">
+					<DownloadButton
+						kind="volume"
+						targetKey={volume.id}
+						chapterKeys={volume.chapters.map((c) => c.id)}
+						variant="secondary"
+					/>
+					<MarkReadMenu
+						scope="volume"
+						targetKey={volume.id}
+						seriesKey={view.series.id}
+						name={volume.number === null
+							? volume.name || m.series_volume_special()
+							: m.series_volume({ number: volume.number })}
+					/>
+				</div>
 			</div>
 			<ul class="divide-y divide-border">
 				{#each volume.chapters as chapter (chapter.id)}

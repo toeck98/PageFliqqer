@@ -208,6 +208,65 @@ describe('Kavita-Quelle', () => {
 		expect(items[0]?.readingListKey).toBe(key);
 	});
 
+	it('holt Vorschaubilder einzelner Seiten (A-18)', async () => {
+		const blob = await source().thumbnail!('kavita:101', 3);
+		expect(blob.type).toBe('image/png');
+		expect(blob.size).toBeGreaterThan(50);
+	});
+
+	it('setzt, listet und entfernt Lesezeichen (A-25 bis A-27)', async () => {
+		await mock.reset();
+		const s = source();
+		const ref = {
+			chapterKey: 'kavita:101',
+			seriesKey: 'kavita:1',
+			volumeKey: 'kavita:11',
+			page: 4
+		};
+		await s.bookmark!(ref);
+		await s.bookmark!({ ...ref, page: 9 });
+		expect((await s.chapterBookmarks!('kavita:101')).map((b) => b.page).sort()).toEqual([4, 9]);
+		await s.unbookmark!(ref);
+		const left = await s.chapterBookmarks!('kavita:101');
+		expect(left.map((b) => b.page)).toEqual([9]);
+		expect(left[0]).toMatchObject({ chapterKey: 'kavita:101', seriesKey: 'kavita:1' });
+	});
+
+	it('markiert Kapitel, Bände und Serien als gelesen und ungelesen (A-24, A-53 bis A-57)', async () => {
+		await mock.reset();
+		const s = source();
+		const read = async (chapter: string) => (await s.getProgress(chapter)).pageNum;
+		const pages = (await s.describeUnit('kavita:101')).pages;
+
+		await s.markRead!({ scope: 'chapter', key: 'kavita:101', seriesKey: 'kavita:1', read: true });
+		expect(await read('kavita:101')).toBe(pages);
+		await s.markRead!({ scope: 'chapter', key: 'kavita:101', seriesKey: 'kavita:1', read: false });
+		expect(await read('kavita:101')).toBe(0);
+
+		await s.markRead!({ scope: 'volume', key: 'kavita:11', seriesKey: 'kavita:1', read: true });
+		expect(await read('kavita:101')).toBe(pages);
+		await s.markRead!({ scope: 'volume', key: 'kavita:11', seriesKey: 'kavita:1', read: false });
+		expect(await read('kavita:101')).toBe(0);
+
+		await s.markRead!({ scope: 'series', key: 'kavita:1', seriesKey: 'kavita:1', read: true });
+		expect(await read('kavita:101')).toBe(pages);
+		await s.markRead!({ scope: 'series', key: 'kavita:1', seriesKey: 'kavita:1', read: false });
+		expect(await read('kavita:101')).toBe(0);
+	});
+
+	it('liefert Sammlungen, ihre Serien und die Merkliste (A-35, A-58, A-59)', async () => {
+		const s = source();
+		const collections = await s.collections!();
+		expect(collections).toEqual([
+			expect.objectContaining({ key: 'kavita:1', title: 'Mock Sammlung', itemCount: 2 })
+		]);
+		const inside = await s.collectionSeries!('kavita:1', { pageNumber: 1, pageSize: 10 });
+		expect(inside.items.map((i) => i.key)).toEqual(['kavita:1', 'kavita:4']);
+		const wanted = await s.wantToRead!({ pageNumber: 1, pageSize: 10 });
+		expect(wanted.items.map((i) => i.key)).toEqual(['kavita:2']);
+		expect(wanted.totalItems).toBe(1);
+	});
+
 	it('lehnt Schlüssel anderer Quellen ab, bevor eine Anfrage hinausgeht', async () => {
 		await expect(source().seriesDetail('komga:1')).rejects.toThrow(/gehört nicht zur Quelle/);
 		await expect(source().fetchPage('kavita:abc', 0)).rejects.toThrow(/Ganzzahl/);

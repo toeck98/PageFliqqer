@@ -33,6 +33,7 @@ export function seriesRepo(db: ReaderDb) {
 		getMany: (ids: string[]) => db.series.bulkGet(ids),
 		byLibrary: (libraryId: string) => db.series.where('libraryId').equals(libraryId).sortBy('name'),
 		putMany: (records: SeriesRecord[]) => db.series.bulkPut(records),
+		update: (id: string, changes: Partial<SeriesRecord>) => db.series.update(id, changes),
 		/** Suche über den lokalen Spiegel (FR-105 offline): Teilzeichenfolge, Groß-/Kleinschreibung egal. */
 		async searchByName(text: string, limit = 50): Promise<SeriesRecord[]> {
 			const needle = text.trim().toLocaleLowerCase();
@@ -86,6 +87,10 @@ export function readingListsRepo(db: ReaderDb) {
 		itemsForChapter: (chapterId: string) =>
 			db.readingListItems.where('chapterId').equals(chapterId).toArray(),
 		putLists: (records: ReadingListRecord[]) => db.readingLists.bulkPut(records),
+		/** Setzt die gelesenen Seiten eines Kapitels in allen Listen, in denen es steht (Gelesen-Status, T-606). */
+		async setPagesRead(chapterId: string, pagesRead: number): Promise<void> {
+			await db.readingListItems.where('chapterId').equals(chapterId).modify({ pagesRead });
+		},
 		/** Ersetzt die Einträge einer Liste atomar. */
 		async replaceItems(readingListId: string, items: ReadingListItemRecord[]): Promise<void> {
 			await db.transaction('rw', db.readingListItems, async () => {

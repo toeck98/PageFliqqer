@@ -8,6 +8,8 @@ import {
 	LIBRARIES,
 	LIBRARY_TYPE,
 	MANGA_FORMAT,
+	MOCK_COLLECTIONS,
+	MOCK_WANT_TO_READ,
 	READING_LISTS,
 	SERIES,
 	epubPageBody,
@@ -391,6 +393,12 @@ export function createMockKavita(options: MockOptions = {}) {
 		const s = SERIES.find((x) => x.id === num(ctx, 'seriesId'));
 		return s ? { json: s.volumes.map((v) => volumeDto(s, v)) } : bad(404, 'Series not found');
 	});
+	// Vor "/api/Series/{seriesId}" eintragen: Der Router nimmt die erste passende Route.
+	route('GET', '/api/Series/series-by-collection', (ctx) => {
+		const c = MOCK_COLLECTIONS.find((x) => x.id === num(ctx, 'collectionId'));
+		if (!c) return bad(404, 'Collection not found');
+		return paged(ctx, SERIES.filter((s) => c.seriesIds.includes(s.id)).map(seriesDto));
+	});
 	route('GET', '/api/Series/{seriesId}', (_ctx, m) => {
 		const s = SERIES.find((x) => x.id === Number(m.groups?.seriesId));
 		return s ? { json: seriesDto(s) } : bad(404, 'Series not found');
@@ -560,6 +568,53 @@ export function createMockKavita(options: MockOptions = {}) {
 		});
 		return { text: '' };
 	});
+	// Gelesen-Status (T-606): "gelesen" setzt den Stand auf die Seitenzahl, "ungelesen" löscht ihn.
+	const markChapters = (chapterIds: number[], read: boolean) => {
+		for (const id of chapterIds) {
+			const r = findChapter(id);
+			if (!r) continue;
+			if (read) {
+				progress.set(id, { pageNum: r.chapter.pages, bookScrollId: null, lastModifiedUtc: iso() });
+			} else {
+				progress.delete(id);
+			}
+		}
+	};
+	const chaptersOfSeries = (seriesId: number) =>
+		(SERIES.find((x) => x.id === seriesId)?.volumes ?? []).flatMap((v) =>
+			v.chapters.map((c) => c.id)
+		);
+	const chaptersOfVolume = (volumeId: number) =>
+		SERIES.flatMap((x) => x.volumes)
+			.filter((v) => v.id === volumeId)
+			.flatMap((v) => v.chapters.map((c) => c.id));
+	route('POST', '/api/Reader/mark-read', (ctx) => {
+		const id = Number(bodyOf(ctx).seriesId);
+		if (!SERIES.some((x) => x.id === id)) return bad(400, 'Series not found');
+		markChapters(chaptersOfSeries(id), true);
+		return { text: '' };
+	});
+	route('POST', '/api/Reader/mark-unread', (ctx) => {
+		const id = Number(bodyOf(ctx).seriesId);
+		if (!SERIES.some((x) => x.id === id)) return bad(400, 'Series not found');
+		markChapters(chaptersOfSeries(id), false);
+		return { text: '' };
+	});
+	route('POST', '/api/Reader/mark-volume-read', (ctx) => {
+		markChapters(chaptersOfVolume(Number(bodyOf(ctx).volumeId)), true);
+		return { text: '' };
+	});
+	route('POST', '/api/Reader/mark-volume-unread', (ctx) => {
+		markChapters(chaptersOfVolume(Number(bodyOf(ctx).volumeId)), false);
+		return { text: '' };
+	});
+	route('POST', '/api/Reader/mark-multiple-unread', (ctx) => {
+		const b = bodyOf(ctx);
+		const chapterIds = Array.isArray(b.chapterIds) ? b.chapterIds.map(Number) : [];
+		const volumeIds = Array.isArray(b.volumeIds) ? b.volumeIds.map(Number) : [];
+		markChapters([...chapterIds, ...volumeIds.flatMap(chaptersOfVolume)], false);
+		return { text: '' };
+	});
 	route('POST', '/api/Reader/bookmark', (ctx) => {
 		const b = bodyOf(ctx) as {
 			seriesId: number;
@@ -664,7 +719,20 @@ export function createMockKavita(options: MockOptions = {}) {
 			: bad(404, 'List not found');
 	});
 
-	route('GET', '/api/Collection', () => ({ json: [] }));
+	// Sammlungen und Merkliste (T-606): feste, frei erfundene Zuordnung zu den Mock-Serien
+	route('GET', '/api/Collection', () => ({
+		json: MOCK_COLLECTIONS.map((c) => ({
+			id: c.id,
+			title: c.title,
+			summary: '',
+			promoted: false,
+			itemCount: c.seriesIds.length,
+			owner: 'mock'
+		}))
+	}));
+	route('POST', '/api/want-to-read/v2', (ctx) =>
+		paged(ctx, SERIES.filter((s) => MOCK_WANT_TO_READ.includes(s.id)).map(seriesDto))
+	);
 
 	// Leselisten
 	route('POST', '/api/ReadingList/lists', (ctx) => paged(ctx, lists.map(listDto)));

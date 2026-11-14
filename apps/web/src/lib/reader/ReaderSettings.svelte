@@ -6,16 +6,53 @@
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import { buttonClass } from '#lib/ui/button.ts';
 	import type { TapZones } from './gestures.ts';
-	import type { FitMode, LayoutPref, ReaderPrefs } from './prefs.ts';
+	import {
+		BACKGROUNDS,
+		MAX_SEPIA,
+		MIN_BRIGHTNESS,
+		type BackgroundPref,
+		type FitMode,
+		type LayoutPref,
+		type ReaderPrefs
+	} from './prefs.ts';
 	import type { ReadingDirection } from './spreads.ts';
 
 	interface Props {
 		open?: boolean;
 		prefs: ReaderPrefs;
 		onchange: (changes: Partial<ReaderPrefs>) => void;
+		/** "Als Standard für diese Bibliothek übernehmen" (FR-601); fehlt, entfällt der Knopf. */
+		onpromote?: () => void;
+		/** "Zurücksetzen": die Serie folgt wieder der Bibliothek. */
+		onreset?: () => void;
+		/** Rückmeldung zur letzten Aktion (z. B. "3 Einstellungen übernommen"). */
+		message?: string;
+		/** Gilt die Doppelseitenansicht gerade? Nur dann sind Titelseite und Versatz wirksam. */
+		doublePages?: boolean;
 	}
 
-	let { open = $bindable(false), prefs, onchange }: Props = $props();
+	let {
+		open = $bindable(false),
+		prefs,
+		onchange,
+		onpromote,
+		onreset,
+		message = '',
+		doublePages = true
+	}: Props = $props();
+
+	const backgrounds = $derived<{ value: BackgroundPref; label: string }[]>(
+		BACKGROUNDS.map((value) => ({
+			value,
+			label: {
+				black: m.reader_bg_black(),
+				dark: m.reader_bg_dark(),
+				gray: m.reader_bg_gray(),
+				paper: m.reader_bg_paper(),
+				white: m.reader_bg_white()
+			}[value]
+		}))
+	);
 
 	const directions = $derived<{ value: ReadingDirection; label: string }[]>([
 		{ value: 'ltr', label: m.reader_dir_ltr() },
@@ -92,11 +129,106 @@
 				<input
 					type="checkbox"
 					class="size-6 accent-primary"
+					checked={prefs.offset}
+					disabled={!doublePages}
+					onchange={(event) => onchange({ offset: event.currentTarget.checked })}
+				/>
+				<span>{m.reader_offset_option()}</span>
+			</label>
+
+			<label class="flex min-h-touch items-center gap-3">
+				<input
+					type="checkbox"
+					class="size-6 accent-primary"
+					checked={prefs.splitWide}
+					onchange={(event) => onchange({ splitWide: event.currentTarget.checked })}
+				/>
+				<span>{m.reader_split_wide()}</span>
+			</label>
+
+			<label class="flex min-h-touch items-center gap-3">
+				<input
+					type="checkbox"
+					class="size-6 accent-primary"
 					checked={prefs.readAhead}
 					onchange={(event) => onchange({ readAhead: event.currentTarget.checked })}
 				/>
 				<span>{m.reader_read_ahead()}</span>
 			</label>
+
+			<fieldset class="flex flex-col gap-3 rounded-lg border border-border p-3">
+				<legend class="px-1 text-sm font-medium text-muted-foreground">
+					{m.reader_display()}
+				</legend>
+				<label class="flex flex-col gap-1">
+					<span>{m.reader_brightness()}</span>
+					<input
+						type="range"
+						data-testid="brightness"
+						class="h-touch accent-primary"
+						min={MIN_BRIGHTNESS}
+						max="1"
+						step="0.05"
+						value={prefs.brightness}
+						oninput={(event) => onchange({ brightness: Number(event.currentTarget.value) })}
+					/>
+				</label>
+				<label class="flex flex-col gap-1">
+					<span>{m.reader_sepia()}</span>
+					<input
+						type="range"
+						data-testid="sepia"
+						class="h-touch accent-primary"
+						min="0"
+						max={MAX_SEPIA}
+						step="0.05"
+						value={prefs.sepia}
+						oninput={(event) => onchange({ sepia: Number(event.currentTarget.value) })}
+					/>
+				</label>
+				<SegmentedControl
+					label={m.reader_background()}
+					value={prefs.background}
+					options={backgrounds}
+					onchange={(background) => onchange({ background })}
+				/>
+				<label class="flex min-h-touch items-center gap-3">
+					<input
+						type="checkbox"
+						data-testid="keep-awake"
+						class="size-6 accent-primary"
+						checked={prefs.keepAwake}
+						onchange={(event) => onchange({ keepAwake: event.currentTarget.checked })}
+					/>
+					<span>{m.reader_keep_awake()}</span>
+				</label>
+				<p class="text-sm text-muted-foreground">{m.reader_display_hint()}</p>
+			</fieldset>
+
+			{#if onpromote || onreset}
+				<div class="flex flex-wrap items-center gap-2">
+					{#if onpromote}
+						<button
+							type="button"
+							data-testid="promote-library"
+							class={buttonClass('secondary')}
+							onclick={onpromote}
+						>
+							{m.reader_promote_library()}
+						</button>
+					{/if}
+					{#if onreset}
+						<button type="button" class={buttonClass('ghost')} onclick={onreset}>
+							{m.reader_reset_series()}
+						</button>
+					{/if}
+				</div>
+				{#if message}
+					<p role="status" class="text-sm text-muted-foreground" data-testid="promote-message">
+						{message}
+					</p>
+				{/if}
+			{/if}
 
 			<div class="flex justify-end">
 				<Dialog.Close class={buttonClass('primary')}>{m.close()}</Dialog.Close>

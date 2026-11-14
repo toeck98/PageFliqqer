@@ -99,7 +99,11 @@ describe('auth und sources', () => {
 				pageStreaming: true,
 				fileDownload: false,
 				readingLists: true,
-				epub: false
+				epub: false,
+				thumbnails: false,
+				bookmarks: false,
+				markRead: false,
+				collections: false
 			},
 			addedAt: 1
 		});

@@ -14,11 +14,21 @@ import {
 	createBrowserWakeLock,
 	type WakeLockState
 } from '#lib/app/wake-lock.ts';
+import { appLogger } from '#lib/app/log.ts';
+import type { ContentKey } from '#lib/sources/keys.ts';
 import { registry } from '#lib/sources/registry.ts';
 import { getStorageClient } from '#lib/storage/client.ts';
 import { checkIntegrity } from '#lib/storage/integrity.ts';
 import { getRepos } from '#lib/storage/repos/index.ts';
 import { DownloadEngine, timeoutSleep, type EngineStatus } from './engine.ts';
+import {
+	beforeDownload,
+	createMaintenanceRunner,
+	type MaintenanceDeps,
+	type MaintenanceReason,
+	type MaintenanceRunner
+} from './maintenance.ts';
+import { freeStorageBytes } from './space.ts';
 
 /** Wartezeit nach dem Start, bevor die Integritätsprüfung im Hintergrund läuft. */
 const STARTUP_CHECK_DELAY_MS = 4000;
@@ -32,6 +42,9 @@ class DownloadService {
 	#engine: DownloadEngine | undefined;
 	#wakeLock: ReturnType<typeof createBrowserWakeLock> | undefined;
 	#started = false;
+	#maintenance: MaintenanceRunner | undefined;
+	/** Das Kapitel, das gerade im Reader offen ist: wird nie automatisch gelöscht. */
+	#open: ContentKey | null = null;
 
 	/** Die Engine (wird beim ersten Zugriff angelegt). */
 	get engine(): DownloadEngine {
@@ -41,9 +54,45 @@ class DownloadService {
 			sourceFor: (key) => registry.forKey(key),
 			isOnline: () => online.online,
 			now: () => Date.now(),
-			sleep: timeoutSleep
+			sleep: timeoutSleep,
+			// Speicherbudget (T-611): vor jedem Download Platz schaffen, sonst anhalten und melden.
+			beforeJob: async (record) => {
+				const estimate = await registry
+					.forKey(record.chapterId)
+					.estimateSize('chapter', record.chapterId)
+					.catch(() => null);
+				return beforeDownload(this.#maintenanceDeps(), record, estimate);
+			}
 		});
 		return this.#engine;
+	}
+
+	#maintenanceDeps(): MaintenanceDeps {
+		const repos = getRepos();
+		const logger = appLogger(repos);
+		return {
+			repos,
+			engine: this.engine,
+			isOnline: () => online.online,
+			freeBytes: () => freeStorageBytes(),
+			protectedKeys: () => new Set(this.#open ? [this.#open] : []),
+			log: (level, message, context) => void logger[level]('downloads', message, context)
+		};
+	}
+
+	/**
+	 * Pflege der Downloads: Regeln auswerten (online), Gelesenes löschen, Speicherbudget einhalten
+	 * (T-602, T-611). Nach jedem Abgleich, beim Start und beim Auslesen eines Kapitels; Aufrufe während eines
+	 * Laufs werden zusammengefasst.
+	 */
+	runMaintenance(reason: MaintenanceReason): Promise<void> {
+		this.#maintenance ??= createMaintenanceRunner(this.#maintenanceDeps());
+		return this.#maintenance.run(reason);
+	}
+
+	/** Der Reader meldet, welches Kapitel offen ist (null beim Verlassen). */
+	setOpenChapter(key: ContentKey | null): void {
+		this.#open = key;
 	}
 
 	/** Beim Start der App: Warteschlange fortsetzen, Vordergrund und Netz verfolgen, Wake Lock einrichten. */
@@ -79,6 +128,8 @@ class DownloadService {
 		});
 
 		await engine.start();
+		// Regeln und Speicherbudget beim Start auswerten (online; sonst wartet es auf den Abgleich).
+		void this.runMaintenance('start');
 
 		// Integritätsprüfung im Hintergrund (T-309): erst, wenn die App zur Ruhe gekommen ist.
 		setTimeout(() => {

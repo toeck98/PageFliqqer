@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { appBadge } from '#lib/app/badge.svelte.ts';
 	import { keyExpiry } from '#lib/auth/expiry.ts';
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { downloadService } from '#lib/downloads/service.svelte.ts';
@@ -15,6 +16,11 @@
 	onMount(() => {
 		void downloadService.start();
 		syncService.start();
+	});
+
+	// Zähler am App-Symbol: Zahl der Lesestände, die auf den Abgleich warten (T-612, FR-617).
+	$effect(() => {
+		void appBadge.update(syncService.status.pending);
 	});
 
 	// Ablauf des Auth Keys (FR-102): 14 Tage vorher ein Hinweis. Ein abgelaufener Key führt online zur

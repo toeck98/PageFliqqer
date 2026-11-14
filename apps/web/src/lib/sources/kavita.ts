@@ -20,14 +20,17 @@ import {
 import type { SourceRecord } from '../storage/schema.ts';
 import { localIdOf, makeKey, sourceOf, type ContentKey } from './keys.ts';
 import {
+	type BookmarkRef,
 	type BookTocItem,
 	type CallOptions,
 	type ChapterInfo,
+	type CollectionInfo,
 	type ContentFormat,
 	type ContentSource,
 	type CoverRef,
 	type LibraryInfo,
 	type LibraryKind,
+	type MarkReadRequest,
 	type PageDimension,
 	type PageRequest,
 	type ReadableUnit,
@@ -54,7 +57,11 @@ export const KAVITA_CAPABILITIES: SourceCapabilities = {
 	// Die Schnittstelle kennt noch keinen Dateidownload; die Download-Engine (P3) arbeitet seitenweise.
 	fileDownload: false,
 	readingLists: true,
-	epub: true
+	epub: true,
+	thumbnails: true,
+	bookmarks: true,
+	markRead: true,
+	collections: true
 };
 
 /** Quellen-Datensatz einer Kavita-Quelle, wie ihn die Einrichtung speichert (T-106). */
@@ -431,6 +438,80 @@ export function createKavitaSource(
 			return items
 				.map((item, index) => readingListEntry(item, readingListKey, index))
 				.sort((a, b) => a.order - b.order);
+		},
+
+		thumbnail(chapterKey, pageIndex, o) {
+			return api.thumbnail(numeric(chapterKey), pageIndex, o);
+		},
+
+		async markRead(request: MarkReadRequest, o: CallOptions = {}) {
+			const seriesId = numeric(request.seriesKey);
+			const target = numeric(request.key);
+			const { signal } = o;
+			if (request.scope === 'series') {
+				await (request.read
+					? api.markSeriesRead(target, { signal })
+					: api.markSeriesUnread(target, { signal }));
+			} else if (request.scope === 'volume') {
+				await (request.read
+					? api.markVolumeRead({ seriesId, volumeId: target, signal })
+					: api.markVolumeUnread({ seriesId, volumeId: target, signal }));
+			} else {
+				await (request.read
+					? api.markChapterRead({ seriesId, chapterId: target, signal })
+					: api.markChaptersUnread({ seriesId, chapterIds: [target], signal }));
+			}
+		},
+
+		async bookmark(ref: BookmarkRef, o: CallOptions = {}) {
+			await api.bookmark({
+				seriesId: numeric(ref.seriesKey),
+				volumeId: numeric(ref.volumeKey),
+				chapterId: numeric(ref.chapterKey),
+				page: ref.page,
+				signal: o.signal
+			});
+		},
+
+		async unbookmark(ref: BookmarkRef, o: CallOptions = {}) {
+			await api.unbookmark({
+				seriesId: numeric(ref.seriesKey),
+				volumeId: numeric(ref.volumeKey),
+				chapterId: numeric(ref.chapterKey),
+				page: ref.page,
+				signal: o.signal
+			});
+		},
+
+		async chapterBookmarks(chapterKey, o): Promise<BookmarkRef[]> {
+			const list = await api.chapterBookmarks(numeric(chapterKey), o);
+			return list.map((dto) => ({
+				chapterKey,
+				seriesKey: key(dto.seriesId),
+				volumeKey: key(dto.volumeId),
+				page: dto.page ?? 0
+			}));
+		},
+
+		async collections(o): Promise<CollectionInfo[]> {
+			return (await api.collections(o)).map((dto) => ({
+				key: key(dto.id),
+				title: dto.title ?? '',
+				summary: dto.summary ?? '',
+				itemCount: dto.itemCount ?? 0,
+				promoted: dto.promoted ?? false
+			}));
+		},
+
+		async collectionSeries(collectionKey, req) {
+			return page(
+				await api.seriesByCollection({ ...req, collectionId: numeric(collectionKey) }),
+				series
+			);
+		},
+
+		async wantToRead(req) {
+			return page(await api.wantToRead(req), series);
 		}
 	};
 	return source;

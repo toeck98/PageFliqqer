@@ -6,8 +6,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { online } from '#lib/app/online.svelte.ts';
+	import { createBrowserWakeLock } from '#lib/app/wake-lock.ts';
 	import { createReadAheadTrigger, type ReadAheadTrigger } from '#lib/downloads/read-ahead.ts';
-	import { getDownloadEngine } from '#lib/downloads/service.svelte.ts';
+	import { downloadService, getDownloadEngine } from '#lib/downloads/service.svelte.ts';
 	import { freeStorageBytes } from '#lib/downloads/space.ts';
 	import { activeSource } from '#lib/library/context.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -15,7 +16,9 @@
 	import type { ContentKey } from '#lib/sources/keys.ts';
 	import type { ReadableUnit } from '#lib/sources/types.ts';
 	import { getStorageClient } from '#lib/storage/client.ts';
+	import { liveState } from '#lib/storage/live.svelte.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
+	import { syncService } from '#lib/sync/service.svelte.ts';
 	import {
 		accrueOfflineReading,
 		countOfflineChapter,
@@ -42,12 +45,23 @@
 	} from './context.ts';
 	import { describeForReader, isPagedImageFormat, pdfOptionsFor } from './formats.ts';
 	import { isActivatable, isTypingTarget, keyAction } from './keys.ts';
+	import BookmarkList from './BookmarkList.svelte';
+	import { localBookmarks, refreshBookmarks, setBookmark, toggleBookmark } from './bookmarks.ts';
+	import ChapterEnd from './ChapterEnd.svelte';
+	import { endView } from './chapter-end.ts';
+	import { backgroundColor, foregroundFor } from './display-filters.ts';
+	import DisplayFilters from './DisplayFilters.svelte';
+	import { startKeepAwake, type KeepAwake } from './keep-awake.ts';
 	import { createLocalPageReader, describeLocalUnit, touchDownload } from './offline-unit.ts';
+	import { createPaceRecorder, loadPace, savePace } from './pace.ts';
 	import { createPageLoader, type PageLoader } from './page-loader.ts';
 	import PagedViewer from './PagedViewer.svelte';
 	import {
 		listScope,
 		loadPrefs,
+		promoteSeriesToLibrary,
+		resetSeriesPrefs,
+		saveReaderChanges,
 		savePrefs,
 		seriesScope,
 		spreadOptionsFor,
@@ -58,7 +72,9 @@
 	import ReaderChrome from './ReaderChrome.svelte';
 	import ReaderSettings from './ReaderSettings.svelte';
 	import ScrollViewer from './ScrollViewer.svelte';
+	import { splitActive } from './split.ts';
 	import { createSpreadPlan, type PageShape } from './spreads.ts';
+	import { createThumbnailLoader, shrinkInBrowser, type ThumbnailLoader } from './thumbnails.ts';
 	import type { Size } from './view-math.ts';
 
 	interface Props {
@@ -96,8 +112,35 @@
 	let innerWidth = $state(1024);
 	let innerHeight = $state(768);
 	let retry = $state(0);
+	// Komfortfunktionen (P6)
+	let thumbnails = $state.raw<ThumbnailLoader>();
+	let bookmarkPages = $state<number[]>([]);
+	let bookmarksSupported = $state(false);
+	let bookmarkListOpen = $state(false);
+	let promoteMessage = $state('');
+	let chapterEndOpen = $state(false);
+	let endNext = $state.raw<Neighbor>();
+	let endTitle = $state('');
+	let endSeries = $state('');
+	let awake: KeepAwake | undefined;
+	let maintainedFor: ContentKey | undefined;
+	let maintenanceTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const repos = getRepos();
+	const pace = createPaceRecorder({
+		now: () => Date.now(),
+		load: () => loadPace(repos),
+		save: (state) => savePace(repos, state)
+	});
+	/** Ist das nächste Kapitel der Zwischenseite vollständig heruntergeladen? (aktualisiert sich live) */
+	const endDownloaded = liveState(
+		(key: ContentKey | undefined) => (key ? repos.downloads.isComplete(key) : false),
+		false,
+		() =>
+			endNext?.status === 'found' || endNext?.status === 'unavailable'
+				? endNext.chapterKey
+				: undefined
+	);
 	const offlineClock = createOfflineReadingClock({
 		now: () => Date.now(),
 		isOnline: () => online.online
@@ -118,6 +161,21 @@
 	const landscape = $derived(innerWidth > innerHeight);
 	const view = $derived(viewMode(prefs, landscape));
 	const pageCount = $derived(unit?.pages ?? 0);
+	const widePages = $derived(
+		new Set((unit?.dimensions ?? []).filter((d) => d.isWide).map((d) => d.page))
+	);
+	/** Breite Seiten im Hochformat in Hälften zeigen (FR-609). */
+	const splitting = $derived(
+		view.mode === 'paged' &&
+			splitActive({
+				enabled: prefs.splitWide,
+				landscape,
+				layout: view.layout,
+				direction: view.direction
+			})
+	);
+	const background = $derived(backgroundColor(prefs.background));
+	const foreground = $derived(foregroundFor(prefs.background));
 
 	/** Maße je Seite aus chapter-info (unbekannte Einträge undefined). */
 	const dimensions = $derived.by<(Size | undefined)[]>(() => {
@@ -150,8 +208,14 @@
 		status = 'loading';
 		preparingPdf = false;
 		menuVisible = false;
+		chapterEndOpen = false;
+		bookmarkListOpen = false;
+		pace.reset();
 		prevNeighbor = undefined;
 		nextNeighbor = undefined;
+		let localThumbnails: ThumbnailLoader | undefined;
+		// Das offene Kapitel wird nie automatisch gelöscht (FR-603, FR-616).
+		downloadService.setOpenChapter(key);
 
 		function fail(reason: Failure): void {
 			failure = reason;
@@ -218,6 +282,24 @@
 						);
 						localTracker = createProgressTracker(progressDeps(), target);
 						localTracker.setBaseline(startPage);
+						// Vorschaubilder für den Seitenregler: online von der Quelle, sonst aus der gespeicherten Seite.
+						const readLocal = createLocalPageReader({ repos, storage: getStorageClient() });
+						localThumbnails = createThumbnailLoader(
+							{
+								isOnline: () => online.online,
+								fetchRemote:
+									source.capabilities.thumbnails && source.thumbnail
+										? (chapter, index, thumbSignal) =>
+												source.thumbnail!(chapter, index, { signal: thumbSignal })
+										: undefined,
+								readLocal: async (chapter, index, thumbSignal) =>
+									(await readLocal(chapter, index, { signal: thumbSignal })) ?? null,
+								shrink: shrinkInBrowser,
+								createObjectURL: (blob) => URL.createObjectURL(blob),
+								revokeObjectURL: (url) => URL.revokeObjectURL(url)
+							},
+							{ chapterKey: key }
+						);
 						if (resume.needsSync) void localTracker.flush();
 						void touchDownload(repos, key, Date.now()).catch(() => undefined);
 						offlineClock.reset();
@@ -254,8 +336,17 @@
 						nextNeighbor = after;
 						seriesName = series?.name ?? '';
 						listTitle = list?.title ?? '';
+						thumbnails = localThumbnails;
+						bookmarksSupported = source.capabilities.bookmarks;
+						bookmarkPages = await localBookmarks(repos, key);
 						status = 'ready';
 						void readAhead.onPage(startPage, next.pages).catch(() => undefined);
+						// Lesezeichen der Quelle nachladen (A-27); der lokale Stand steht schon.
+						void refreshBookmarks({ repos, source, isOnline: () => online.online }, key, signal)
+							.then((pages) => {
+								if (!signal.aborted) bookmarkPages = pages;
+							})
+							.catch(() => undefined);
 					} catch (error) {
 						if (signal.aborted) return;
 						fail(isOfflineError(error) ? 'offline' : 'failed');
@@ -268,9 +359,30 @@
 			// Der Stand wird gesendet, bevor das Kapitel verlassen wird.
 			void localTracker?.dispose();
 			localLoader?.dispose();
+			localThumbnails?.dispose();
+			downloadService.setOpenChapter(null);
 			if (loader === localLoader) loader = undefined;
+			if (thumbnails === localThumbnails) thumbnails = undefined;
 			if (tracker === localTracker) tracker = undefined;
 		};
+	});
+
+	// ---- Display wach halten (FR-607) -------------------------------------------------------------
+
+	// Solange der Reader offen ist und die Einstellung an ist; beim Verlassen wird die Sperre freigegeben.
+	$effect(() => {
+		if (status !== 'ready') return;
+		const keep = untrack(() => prefs.keepAwake);
+		const instance = startKeepAwake(createBrowserWakeLock(keep), document, keep);
+		awake = instance;
+		return () => {
+			void instance.dispose();
+			if (awake === instance) awake = undefined;
+		};
+	});
+	$effect(() => {
+		const keep = prefs.keepAwake;
+		void awake?.setEnabled(keep);
 	});
 
 	/** Beschreibt das Kapitel online; ohne Netz aus dem lokalen Spiegel (chapters, downloads, pages). */
@@ -301,9 +413,21 @@
 	function setPage(next: number): void {
 		if (!unit) return;
 		const clamped = Math.min(Math.max(0, Math.trunc(next)), Math.max(0, unit.pages - 1));
+		// Lesetempo (Reisemodus): nur gewöhnliches Blättern zählt, Sprünge über den Regler nicht.
+		if (clamped !== page) {
+			if (Math.abs(clamped - page) <= 2) pace.turn();
+			else pace.reset();
+		}
 		page = clamped;
 		void tracker?.update(clamped);
 		void readAhead?.onPage(clamped, unit.pages).catch(() => undefined);
+		// Kapitel ausgelesen: Download-Regeln auswerten, damit das nächste fehlende eingereiht wird (FR-602).
+		// Kurz warten, bis der Lesestand geschrieben ist.
+		if (clamped >= unit.pages - 1 && maintainedFor !== chapterKey) {
+			maintainedFor = chapterKey;
+			clearTimeout(maintenanceTimer);
+			maintenanceTimer = setTimeout(() => void downloadService.runMaintenance('reader'), 2500);
+		}
 		const deltaMs = offlineClock.touch();
 		const atLastPage = !online.online && unit.pages > 0 && clamped >= unit.pages - 1;
 		if (deltaMs > 0 || atLastPage) {
@@ -360,7 +484,44 @@
 	}
 
 	function onedge(direction: 'next' | 'prev'): void {
-		void changeChapter(direction);
+		// Am Kapitelende erscheint zuerst die Zwischenseite (FR-608); zurück geht es direkt.
+		if (direction === 'next') void showChapterEnd();
+		else void changeChapter('prev');
+	}
+
+	/** Zwischenseite: das nächste Kapitel (in Listen der nächste Eintrag), Verfügbarkeit, Download-Knopf. */
+	async function showChapterEnd(): Promise<void> {
+		if (!unit || !context) return;
+		await tracker?.flush();
+		const neighbor =
+			(await contextService()
+				.neighbor(
+					context,
+					{ chapterKey, seriesKey: unit.seriesKey, volumeKey: unit.volumeKey },
+					'next'
+				)
+				.catch(() => undefined)) ?? nextNeighbor;
+		if (neighbor?.status === 'none') {
+			showNotice(m.reader_notice_end());
+			return;
+		}
+		endNext = neighbor;
+		endTitle = '';
+		endSeries = '';
+		if (neighbor && (neighbor.status === 'found' || neighbor.status === 'unavailable')) {
+			const known = await repos.chapters.get(neighbor.chapterKey);
+			endTitle =
+				known?.title || (known?.number ? m.series_chapter({ number: known.number }) : '') || '';
+			const seriesRecord = known ? await repos.series.get(known.seriesId) : undefined;
+			// Innerhalb einer Serie wiederholt der Serienname nichts; Listen mischen Serien.
+			endSeries = context.kind === 'list' ? (seriesRecord?.name ?? '') : '';
+		}
+		chapterEndOpen = true;
+	}
+
+	function openNextFromEnd(): void {
+		chapterEndOpen = false;
+		void changeChapter('next');
 	}
 
 	function leave(): void {
@@ -377,26 +538,88 @@
 
 	function applyPrefs(changes: Partial<ReaderPrefs>): void {
 		prefs = { ...prefs, ...changes };
+		promoteMessage = '';
 		if (!unit) return;
+		// Geräte-Einstellungen (Helligkeit, Sepia, Hintergrund, Wach halten) gelten überall und werden global
+		// gespeichert, alles andere je Serie (FR-601); "Immer eins voraus" in Listen je Liste (FR-314).
 		if ('readAhead' in changes && context?.kind === 'list') {
 			const { readAhead: listReadAhead, ...rest } = changes;
 			void savePrefs(repos, listScope(context.readingListKey), { readAhead: listReadAhead });
-			if (Object.keys(rest).length > 0) void savePrefs(repos, seriesScope(unit.seriesKey), rest);
+			if (Object.keys(rest).length > 0) {
+				void saveReaderChanges(repos, seriesScope(unit.seriesKey), rest);
+			}
 			return;
 		}
-		void savePrefs(repos, seriesScope(unit.seriesKey), changes);
+		void saveReaderChanges(repos, seriesScope(unit.seriesKey), changes);
+	}
+
+	/** "Als Standard für diese Bibliothek übernehmen" (FR-601). */
+	async function promoteToLibrary(): Promise<void> {
+		if (!unit) return;
+		const promoted = await promoteSeriesToLibrary(repos, unit.seriesKey, unit.libraryKey);
+		promoteMessage =
+			promoted.length > 0 ? m.reader_promoted({ count: promoted.length }) : m.reader_promote_none();
+	}
+
+	/** Die Serie folgt wieder der Bibliothek und den globalen Werten. */
+	async function resetToLibrary(): Promise<void> {
+		if (!unit) return;
+		await resetSeriesPrefs(repos, unit.seriesKey);
+		prefs = await loadPrefs(repos, {
+			libraryKey: unit.libraryKey,
+			seriesKey: unit.seriesKey,
+			listKey: context?.kind === 'list' ? context.readingListKey : undefined,
+			format: unit.format
+		});
+		promoteMessage = m.reader_reset_done();
+	}
+
+	// ---- Lesezeichen (FR-605) ----------------------------------------------------------------------
+
+	const bookmarked = $derived(bookmarkPages.includes(page));
+
+	function bookmarkRef(at: number) {
+		return {
+			chapterKey,
+			seriesKey: unit?.seriesKey ?? '',
+			volumeKey: unit?.volumeKey ?? '',
+			page: at
+		};
+	}
+
+	async function toggleCurrentBookmark(): Promise<void> {
+		if (!unit) return;
+		const on = await toggleBookmark(repos, bookmarkRef(page));
+		bookmarkPages = await localBookmarks(repos, chapterKey);
+		showNotice(on ? m.bookmark_added({ page: page + 1 }) : m.bookmark_removed({ page: page + 1 }));
+		if (online.online) void syncService.syncNow();
+	}
+
+	async function removeBookmark(at: number): Promise<void> {
+		await setBookmark(repos, bookmarkRef(at), false);
+		bookmarkPages = await localBookmarks(repos, chapterKey);
+		if (online.online) void syncService.syncNow();
 	}
 
 	// ---- Tastatur und Lebenszyklus -----------------------------------------------------------------
 
 	function onkeydown(event: KeyboardEvent): void {
 		const target = event.target as HTMLElement | null;
-		if (status !== 'ready' || settingsOpen || isTypingTarget(target)) return;
+		if (status !== 'ready' || settingsOpen || bookmarkListOpen || isTypingTarget(target)) return;
 		// Die Leertaste gehört einer fokussierten Schaltfläche oder einem Link (Bedienung per Tastatur).
 		if (event.key === ' ' && isActivatable(target)) return;
 		const action = keyAction(event, view.direction);
 		if (!action) return;
 		event.preventDefault();
+		// Auf der Zwischenseite am Kapitelende: vor öffnet das nächste Kapitel, zurück und Esc schließen sie.
+		if (chapterEndOpen) {
+			if (action === 'next') {
+				if (endView(endNext, endDownloaded.value, online.online).canOpen) openNextFromEnd();
+			} else if (action === 'prev' || action === 'escape') {
+				chapterEndOpen = false;
+			}
+			return;
+		}
 		switch (action) {
 			case 'next':
 			case 'prev':
@@ -419,7 +642,10 @@
 		void tracker?.flush();
 	}
 
-	$effect(() => () => clearTimeout(noticeTimer));
+	$effect(() => () => {
+		clearTimeout(noticeTimer);
+		clearTimeout(maintenanceTimer);
+	});
 </script>
 
 <svelte:window bind:innerWidth bind:innerHeight {onkeydown} onpagehide={flushProgress} />
@@ -429,7 +655,11 @@
 	}}
 />
 
-<div class="fixed inset-0 overflow-hidden bg-black text-white">
+<div
+	class="fixed inset-0 overflow-hidden"
+	style:background-color={background}
+	style:color={foreground}
+>
 	{#if status === 'ready' && unit && loader && context}
 		{#key chapterKey}
 			{#if view.mode === 'paged'}
@@ -442,6 +672,8 @@
 					direction={view.direction}
 					fit={prefs.fit}
 					tapZones={prefs.tapZones}
+					splitWide={splitting}
+					{widePages}
 					onpagechange={setPage}
 					{onedge}
 					ontogglemenu={() => (menuVisible = !menuVisible)}
@@ -459,6 +691,8 @@
 			{/if}
 		{/key}
 
+		<DisplayFilters brightness={prefs.brightness} sepia={prefs.sepia} />
+
 		<ReaderChrome
 			visible={menuVisible}
 			title={unit.title || m.reader_title()}
@@ -471,11 +705,17 @@
 			hasNextChapter={nextNeighbor?.status !== 'none'}
 			showOffset={view.mode === 'paged' && view.layout === 'double'}
 			offset={prefs.offset}
+			{thumbnails}
+			bookmarks={bookmarkPages}
+			canBookmark={bookmarksSupported}
+			{bookmarked}
 			onseek={setPage}
-			onprevchapter={() => onedge('prev')}
-			onnextchapter={() => onedge('next')}
+			onprevchapter={() => void changeChapter('prev')}
+			onnextchapter={() => void changeChapter('next')}
 			ontoggleoffset={() => applyPrefs({ offset: !prefs.offset })}
 			onsettings={() => (settingsOpen = true)}
+			ontogglebookmark={() => void toggleCurrentBookmark()}
+			onbookmarks={() => (bookmarkListOpen = true)}
 		>
 			{#snippet back()}
 				{#if context?.kind === 'list'}
@@ -490,8 +730,37 @@
 			{/snippet}
 		</ReaderChrome>
 
-		<ReaderSettings bind:open={settingsOpen} {prefs} onchange={applyPrefs} />
+		<ReaderSettings
+			bind:open={settingsOpen}
+			{prefs}
+			onchange={applyPrefs}
+			onpromote={() => void promoteToLibrary()}
+			onreset={() => void resetToLibrary()}
+			message={promoteMessage}
+			doublePages={view.mode === 'paged' && view.layout === 'double'}
+		/>
+		<BookmarkList
+			bind:open={bookmarkListOpen}
+			pages={bookmarkPages}
+			onjump={setPage}
+			onremove={(at) => void removeBookmark(at)}
+		/>
 		<BackupReminder bind:this={reminder} />
+
+		{#if chapterEndOpen}
+			<ChapterEnd
+				next={endNext}
+				nextTitle={endTitle}
+				nextSeries={endSeries}
+				downloaded={endDownloaded.value}
+				online={online.online}
+				isList={context.kind === 'list'}
+				direction={view.direction}
+				onopen={openNextFromEnd}
+				onclose={() => (chapterEndOpen = false)}
+				onleave={leave}
+			/>
+		{/if}
 
 		{#if notice}
 			<div

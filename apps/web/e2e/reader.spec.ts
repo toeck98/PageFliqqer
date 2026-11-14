@@ -253,6 +253,8 @@ test.describe('Lesen in Listenreihenfolge', () => {
 		await page.keyboard.press('End');
 		await expect(pageImage(page, CHAPTER.pages)).toBeVisible();
 		await page.keyboard.press('ArrowRight');
+		await expect(page.getByTestId('chapter-end')).toBeVisible();
+		await page.keyboard.press('ArrowRight');
 		await expect(page).toHaveURL(/\/reader\/kavita:102\?list=/);
 		await expect(pageImage(page, 1)).toBeVisible();
 		await openMenu(page);

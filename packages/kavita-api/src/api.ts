@@ -25,6 +25,8 @@ export type AuthKeyExpiresAtDto = Schemas['AuthKeyExpiresAtDto'];
 export type UserDto = Schemas['UserDto'];
 export type BookInfoDto = Schemas['BookInfoDto'];
 export type BookChapterItem = Schemas['BookChapterItem'];
+export type BookmarkDto = Schemas['BookmarkDto'];
+export type AppUserCollectionDto = Schemas['AppUserCollectionDto'];
 
 export interface CallOptions {
 	signal?: AbortSignal;
@@ -353,6 +355,135 @@ export function createKavitaApi(options: KavitaClientOptions) {
 				signal: req.signal
 			});
 			return need(data, 'prev-chapter');
+		},
+
+		/**
+		 * A-18: Vorschaubild einer Seite (nullbasiert) als Blob. Den Parameter apiKey setzt der Proxy ein
+		 * (wie bei A-17, T-008).
+		 */
+		async thumbnail(chapterId: number, pageNum: number, o: CallOptions = {}): Promise<Blob> {
+			const { data } = await client.GET('/api/Reader/thumbnail', {
+				params: { query: { chapterId, pageNum } },
+				parseAs: 'blob',
+				signal: o.signal
+			});
+			return need(data as Blob | undefined, 'thumbnail');
+		},
+
+		/** A-24: ein Kapitel als gelesen markieren. */
+		async markChapterRead(
+			req: { seriesId: number; chapterId: number } & CallOptions
+		): Promise<void> {
+			await client.POST('/api/Reader/mark-chapter-read', {
+				body: { seriesId: req.seriesId, chapterId: req.chapterId },
+				parseAs: 'text',
+				signal: req.signal
+			});
+		},
+		/** A-53: alle Kapitel einer Serie als gelesen markieren. */
+		async markSeriesRead(seriesId: number, o: CallOptions = {}): Promise<void> {
+			await client.POST('/api/Reader/mark-read', {
+				body: { seriesId },
+				parseAs: 'text',
+				signal: o.signal
+			});
+		},
+		/** A-54: alle Kapitel einer Serie als ungelesen markieren. */
+		async markSeriesUnread(seriesId: number, o: CallOptions = {}): Promise<void> {
+			await client.POST('/api/Reader/mark-unread', {
+				body: { seriesId },
+				parseAs: 'text',
+				signal: o.signal
+			});
+		},
+		/** A-55: alle Kapitel eines Bandes als gelesen markieren. */
+		async markVolumeRead(req: { seriesId: number; volumeId: number } & CallOptions): Promise<void> {
+			await client.POST('/api/Reader/mark-volume-read', {
+				body: { seriesId: req.seriesId, volumeId: req.volumeId },
+				parseAs: 'text',
+				signal: req.signal
+			});
+		},
+		/** A-56: alle Kapitel eines Bandes als ungelesen markieren. */
+		async markVolumeUnread(
+			req: { seriesId: number; volumeId: number } & CallOptions
+		): Promise<void> {
+			await client.POST('/api/Reader/mark-volume-unread', {
+				body: { seriesId: req.seriesId, volumeId: req.volumeId },
+				parseAs: 'text',
+				signal: req.signal
+			});
+		},
+		/** A-57: einzelne Kapitel einer Serie als ungelesen markieren. */
+		async markChaptersUnread(
+			req: { seriesId: number; chapterIds: number[] } & CallOptions
+		): Promise<void> {
+			await client.POST('/api/Reader/mark-multiple-unread', {
+				body: { seriesId: req.seriesId, chapterIds: req.chapterIds, volumeIds: [] },
+				parseAs: 'text',
+				signal: req.signal
+			});
+		},
+
+		/** A-25: Lesezeichen auf einer Seite (nullbasiert) setzen. */
+		async bookmark(
+			req: { seriesId: number; volumeId: number; chapterId: number; page: number } & CallOptions
+		): Promise<void> {
+			const { signal, ...body } = req;
+			await client.POST('/api/Reader/bookmark', { body, parseAs: 'text', signal });
+		},
+		/** A-26: Lesezeichen entfernen. */
+		async unbookmark(
+			req: { seriesId: number; volumeId: number; chapterId: number; page: number } & CallOptions
+		): Promise<void> {
+			const { signal, ...body } = req;
+			await client.POST('/api/Reader/unbookmark', { body, parseAs: 'text', signal });
+		},
+		/** A-27: Lesezeichen eines Kapitels. */
+		async chapterBookmarks(chapterId: number, o: CallOptions = {}): Promise<BookmarkDto[]> {
+			const { data } = await client.GET('/api/Reader/chapter-bookmarks', {
+				params: { query: { chapterId } },
+				signal: o.signal
+			});
+			return need(data, 'chapter-bookmarks');
+		},
+
+		/** A-35: Sammlungen des Nutzers (einschließlich geförderter). */
+		async collections(o: CallOptions = {}): Promise<AppUserCollectionDto[]> {
+			const { data } = await client.GET('/api/Collection', {
+				params: { query: { ownedOnly: false, sortByLastModified: false } },
+				signal: o.signal
+			});
+			return need(data, 'Collection');
+		},
+		/** A-58: Serien einer Sammlung, seitenweise. */
+		seriesByCollection(req: PageRequest & { collectionId: number }): Promise<Page<SeriesDto>> {
+			return pagedSeries(
+				() =>
+					client.GET('/api/Series/series-by-collection', {
+						params: {
+							query: {
+								collectionId: req.collectionId,
+								PageNumber: req.pageNumber,
+								PageSize: req.pageSize
+							}
+						},
+						signal: req.signal
+					}),
+				req
+			);
+		},
+		/** A-59: Serien der Merkliste ("Want to read"), seitenweise. */
+		wantToRead(req: PageRequest): Promise<Page<SeriesDto>> {
+			return pagedSeries(
+				() =>
+					client.POST('/api/want-to-read/v2', {
+						params: { query: { PageNumber: req.pageNumber, PageSize: req.pageSize } },
+						body: { statements: [], combination: FILTER.combination.And, limitTo: 0 },
+						signal: req.signal
+					}),
+				req
+			);
 		},
 
 		/** A-28: EPUB, Titel und Seitenzahl (Seiten sind Abschnitte des Buchs, nicht Druckseiten). */

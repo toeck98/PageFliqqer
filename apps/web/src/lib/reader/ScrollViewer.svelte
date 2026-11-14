@@ -132,7 +132,7 @@
 
 <div
 	bind:this={container}
-	class="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain bg-black select-none"
+	class="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain select-none"
 	role="region"
 	aria-label={m.reader_pages_label()}
 	aria-roledescription={m.reader_scroll_roledescription()}
@@ -140,7 +140,7 @@
 	<div class="flex justify-center py-2">
 		<button
 			type="button"
-			class="min-h-touch min-w-touch rounded-lg border border-white/30 px-4 py-2 text-white"
+			class="min-h-touch min-w-touch rounded-lg border border-current px-4 py-2"
 			onpointerdown={(event) => event.stopPropagation()}
 			onclick={() => onedge('prev')}
 		>
@@ -171,12 +171,12 @@
 				/>
 			{:else if state.status === 'error'}
 				<div
-					class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white"
+					class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
 				>
 					<p>{m.reader_page_error({ page: p + 1 })}</p>
 					<button
 						type="button"
-						class="min-h-touch min-w-touch rounded-lg bg-white px-4 py-2 font-medium text-black"
+						class="min-h-touch min-w-touch rounded-lg border border-current bg-white px-4 py-2 font-medium text-black"
 						onpointerdown={(event) => event.stopPropagation()}
 						onclick={() => loader.request(p).catch(() => undefined)}
 					>
@@ -184,7 +184,7 @@
 					</button>
 				</div>
 			{:else}
-				<div class="absolute inset-0 flex items-center justify-center text-white/50">
+				<div class="absolute inset-0 flex items-center justify-center opacity-50">
 					{m.reader_page_number({ page: p + 1 })}
 				</div>
 			{/if}
@@ -194,7 +194,7 @@
 	<div class="flex justify-center py-6">
 		<button
 			type="button"
-			class="min-h-touch min-w-touch rounded-lg bg-white px-4 py-2 font-medium text-black"
+			class="min-h-touch min-w-touch rounded-lg border border-current bg-white px-4 py-2 font-medium text-black"
 			onpointerdown={(event) => event.stopPropagation()}
 			onclick={() => onedge('next')}
 		>

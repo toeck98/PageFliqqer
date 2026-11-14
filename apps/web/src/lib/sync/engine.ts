@@ -28,6 +28,7 @@ import {
 	summarizeOutbox,
 	syncBackoff
 } from './outbox.ts';
+import { ACTION_KINDS, runAction } from './actions.ts';
 import { serverTimeMs, type ProgressOutboxPayload } from './progress.ts';
 
 export type SyncTrigger = 'start' | 'online' | 'visible' | 'interval' | 'manual';
@@ -233,30 +234,64 @@ export class SyncEngine {
 		const now = this.#deps.now();
 		await consolidateOutbox(repos, now);
 		const force = trigger === 'manual';
-		const entries = (await repos.outbox.byKind('progress')).filter(
-			(entry) => force || entry.nextAttemptAt <= this.#deps.now()
-		);
+		const isDue = (entry: OutboxRecord) => force || entry.nextAttemptAt <= this.#deps.now();
 
+		const progressEntries = (await repos.outbox.byKind('progress')).filter(isDue);
+		const stopped = await this.#process(progressEntries, result, async (entry) => {
+			const outcome = await this.#progress(entry);
+			if (outcome === 'sent') result.sent++;
+			else if (outcome === 'server-wins') result.serverWon++;
+			else result.skipped++;
+		});
+
+		// Lesezeichen und Gelesen-Status (T-603, T-606): in der Reihenfolge, in der sie entstanden sind.
+		if (!stopped) {
+			const actions = (await Promise.all(ACTION_KINDS.map((kind) => repos.outbox.byKind(kind))))
+				.flat()
+				.sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+				.filter(isDue);
+			await this.#process(actions, result, async (entry) => {
+				const outcome = await runAction(this.#deps.sourceFor(entry.chapterId), entry);
+				if (entry.id !== undefined) await repos.outbox.remove(entry.id);
+				if (outcome === 'sent') {
+					result.sent++;
+					await this.#log('sent', { kind: entry.kind, chapterId: entry.chapterId });
+				} else {
+					result.skipped++;
+				}
+			});
+		}
+		await this.#finish(result);
+		if (result.stopped === 'unauthorized') this.#deps.onUnauthorized?.();
+		return result;
+	}
+
+	/**
+	 * Arbeitet Einträge der Reihe nach ab und ordnet Fehler ein: 401 und fehlendes Netz beenden den Lauf,
+	 * andere Fehler merken einen Versuch und den nächsten Termin. Gibt true zurück, wenn der Lauf endet.
+	 */
+	async #process(
+		entries: OutboxRecord[],
+		result: SyncRunResult,
+		handle: (entry: OutboxRecord) => Promise<void>
+	): Promise<boolean> {
 		for (const entry of entries) {
 			try {
-				const outcome = await this.#progress(entry);
-				if (outcome === 'sent') result.sent++;
-				else if (outcome === 'server-wins') result.serverWon++;
-				else result.skipped++;
+				await handle(entry);
 			} catch (error) {
 				if (error instanceof UnauthorizedError) {
 					result.stopped = 'unauthorized';
 					await this.#log('unauthorized', {});
-					break;
+					return true;
 				}
 				if (error instanceof OfflineError || isAbortError(error)) {
 					result.stopped = 'offline';
-					break;
+					return true;
 				}
 				result.failed++;
 				const name = error instanceof Error ? error.name : 'Error';
 				if (entry.id !== undefined) {
-					await repos.outbox.recordFailure(
+					await this.#deps.repos.outbox.recordFailure(
 						entry.id,
 						name,
 						this.#deps.now() + syncBackoff(entry.attempts + 1)
@@ -265,9 +300,7 @@ export class SyncEngine {
 				await this.#log('error', { chapterId: entry.chapterId, error: name });
 			}
 		}
-		await this.#finish(result);
-		if (result.stopped === 'unauthorized') this.#deps.onUnauthorized?.();
-		return result;
+		return false;
 	}
 
 	async #finish(result: SyncRunResult): Promise<void> {
