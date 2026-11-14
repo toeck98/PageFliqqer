@@ -1,0 +1,31 @@
+{
+	"name": "translator",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Übersetzungsdienst (optional): holt Seitenbilder von Kavita und übersetzt Sprechblasen mit einem bildfähigen Modell",
+	"license": "MIT",
+	"type": "module",
+	"files": [
+		"src",
+		"prompts"
+	],
+	"engines": {
+		"node": ">=22.18"
+	},
+	"scripts": {
+		"start": "node src/main.ts",
+		"check": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@hono/node-server": "2.1.8",
+		"hono": "4.13.18",
+		"sharp": "0.35.5",
+		"valibot": "1.5.0"
+	},
+	"devDependencies": {
+		"@types/node": "24.19.2",
+		"typescript": "~6.0.3",
+		"vitest": "5.1.0"
+	}
+}

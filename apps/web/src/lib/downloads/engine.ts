@@ -68,7 +68,8 @@ export function backoffDelay(
 }
 
 export interface EngineDeps {
-	repos: Pick<Repos, 'downloads' | 'pages' | 'chapters' | 'log' | 'epubResources'>;
+	repos: Pick<Repos, 'downloads' | 'pages' | 'chapters' | 'log' | 'epubResources'> &
+		Partial<Pick<Repos, 'translations'>>;
 	storage: StorageClient;
 	/** Die Quelle, die diesen Schlüssel vergeben hat (registry.forKey). */
 	sourceFor(key: ContentKey): ContentSource;
@@ -346,6 +347,8 @@ export class DownloadEngine {
 		await this.#deps.storage.remove(chapterPrefix(chapterKey));
 		await this.#deps.storage.remove(thumbsPrefix(chapterKey));
 		await this.#deps.repos.downloads.remove(chapterKey);
+		// Übersetzungen gehören zum Kapitel und gehen mit ihm (T-705, FR-803).
+		await this.#deps.repos.translations?.removeChapter(chapterKey);
 		this.#notify();
 	}
 

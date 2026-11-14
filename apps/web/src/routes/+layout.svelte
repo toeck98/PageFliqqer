@@ -12,6 +12,7 @@
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getRepos } from '#lib/storage/repos/index.ts';
+	import { translateService } from '#lib/translate/service.svelte.ts';
 	import UpdateBanner from '#lib/ui/UpdateBanner.svelte';
 	import './layout.css';
 
@@ -28,6 +29,15 @@
 		const logger = appLogger(getRepos(), dev);
 		void logger.info('app', 'start', { version });
 		return installErrorCapture(window, logger);
+	});
+
+	// Übersetzungsdienst beim Start abfragen (T-704, FR-801): nur mit Key und Netz, ein Aufruf an den eigenen
+	// Ursprung. Ist der Dienst nicht eingerichtet (404), bleibt die Funktion unsichtbar (NFR-09).
+	$effect(() => {
+		if (session.hasKey && online.browserOnline) {
+			void translateService.loadPrefs();
+			void translateService.probe();
+		}
 	});
 
 	// Lehnt der Server den Key ab (401), geht es zur Einrichtung; lokale Daten bleiben erhalten.

@@ -13,6 +13,11 @@
 //    Rand in Wischrichtung stand; sonst verschiebt es den Inhalt (pan).
 //  - Pinch (zwei Zeiger) zoomt um den Mittelpunkt und verschiebt mit ihm.
 //  - Im Webtoon-Modus bleibt das Scrollen beim Browser (touch-action: pan-y): nur Tippen gibt ein Ereignis.
+//  - Übersetzung (T-704, FR-801): Mit `longPress` löst langes Drücken (kaum Bewegung, `longPressMs`) das Ereignis
+//    translate aus; danach folgt weder Tippen noch Wischen. Im Übersetzungsmodus (`translateMode`) ersetzt
+//    jedes Tippen die Tippzonen und den Doppeltipp-Zoom durch translate (sofort, ohne Wartezeit); Wischen
+//    blättert weiter wie sonst. Außerhalb des Modus meldet ein Tipp translate nur, wenn `hitsField` ihn einem
+//    Übersetzungsfeld zuordnet (Umschalten Original/Übersetzung, FR-802).
 //
 // Koordinaten sind Pixel relativ zum Anzeigebereich des Viewers.
 
@@ -27,7 +32,9 @@ export type GestureEvent =
 	/** Absolute Zoomstufe (1 = eingepasst) um den Punkt (x, y). */
 	| { type: 'zoom'; scale: number; x: number; y: number; source: 'pinch' | 'doubleTap' }
 	/** Verschiebung des Inhalts in Pixeln seit dem letzten Ereignis. */
-	| { type: 'pan'; dx: number; dy: number };
+	| { type: 'pan'; dx: number; dy: number }
+	/** Übersetzen oder Umschalten an der Stelle (x, y); `source` unterscheidet Tippen und langes Drücken. */
+	| { type: 'translate'; x: number; y: number; source: 'tap' | 'longPress' };
 
 export interface PointerSample {
 	/** pointerId */
@@ -75,6 +82,12 @@ export interface GestureConfig {
 	swipeMinDistance: number;
 	/** Wie viel länger die Hauptachse als die Nebenachse sein muss. */
 	swipeAxisRatio: number;
+	/** Langes Drücken meldet translate (nur wenn die Übersetzung verfügbar ist, T-704). */
+	longPress: boolean;
+	/** Dauer (ms), ab der ein Drücken als langes Drücken zählt. */
+	longPressMs: number;
+	/** Übersetzungsmodus: Tippen meldet translate statt zu blättern oder das Menü zu zeigen. */
+	translateMode: boolean;
 }
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
@@ -90,7 +103,10 @@ export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
 	doubleTapSlop: 40,
 	overflow: false,
 	swipeMinDistance: 40,
-	swipeAxisRatio: 1.5
+	swipeAxisRatio: 1.5,
+	longPress: false,
+	longPressMs: 500,
+	translateMode: false
 };
 
 export interface Scheduler {
@@ -170,6 +186,8 @@ export interface GestureDeps {
 	/** Ränder des Inhalts im gezoomten Zustand; ohne Angabe gelten alle als erreicht. */
 	edges?: () => Edges;
 	scheduler?: Scheduler;
+	/** Trifft ein Tipp an (x, y) ein Übersetzungsfeld? Dann meldet er translate statt der Tippzone. */
+	hitsField?: (x: number, y: number) => boolean;
 }
 
 interface Tracked {
@@ -204,6 +222,9 @@ export function createGestureRecognizer(
 	let moved = false;
 	let pinch: { distance: number; scale: number; mid: Tracked } | undefined;
 	let pending: PendingTap | undefined;
+	/** Zeitgeber des langen Drückens und ob er ausgelöst hat (dann zählt das Loslassen nicht mehr). */
+	let longHandle: unknown;
+	let longFired = false;
 
 	const webtoon = (): boolean => config.direction === 'webtoon';
 	const doubleTapEnabled = (): boolean => config.doubleTapZoom && !webtoon();
@@ -212,7 +233,16 @@ export function createGestureRecognizer(
 		return Math.min(Math.max(value, 1), config.maxScale);
 	}
 
+	function clearLong(): void {
+		if (longHandle !== undefined) scheduler.clearTimeout(longHandle);
+		longHandle = undefined;
+	}
+
 	function runTap(x: number, y: number): void {
+		if (config.translateMode || deps.hitsField?.(x, y)) {
+			deps.emit({ type: 'translate', x, y, source: 'tap' });
+			return;
+		}
 		const action = tapAction(config, x, y, isZoomed(scale));
 		if (action === 'next') deps.emit({ type: 'next' });
 		else if (action === 'prev') deps.emit({ type: 'prev' });
@@ -232,7 +262,8 @@ export function createGestureRecognizer(
 	}
 
 	function onTap(x: number, y: number, time: number): void {
-		if (!doubleTapEnabled()) {
+		// Im Übersetzungsmodus gibt es keinen Doppeltipp-Zoom: Der Tipp wirkt sofort.
+		if (!doubleTapEnabled() || config.translateMode) {
 			runTap(x, y);
 			return;
 		}
@@ -307,8 +338,23 @@ export function createGestureRecognizer(
 				down = { x: sample.x, y: sample.y, time: sample.time, edges: deps.edges?.() ?? ALL_EDGES };
 				last = { x: sample.x, y: sample.y };
 				moved = false;
+				longFired = false;
+				clearLong();
+				if (config.longPress) {
+					const handle = scheduler.setTimeout(() => {
+						if (longHandle !== handle) return;
+						longHandle = undefined;
+						if (phase !== 'single' || !down || moved || pointers.size !== 1) return;
+						longFired = true;
+						// Ein noch offener früherer Tipp zählt zuerst, dann folgt das lange Drücken.
+						flush();
+						deps.emit({ type: 'translate', x: down.x, y: down.y, source: 'longPress' });
+					}, config.longPressMs);
+					longHandle = handle;
+				}
 			} else if (pointers.size === 2 && phase !== 'ignore') {
 				// Eine zweite Hand beendet jede Einzelgeste und verwirft einen ausstehenden Tipp.
+				clearLong();
 				clearPending();
 				phase = 'pinch';
 				const pair = twoPointers();
@@ -327,6 +373,7 @@ export function createGestureRecognizer(
 			if (phase === 'single' && down) {
 				if (!moved && Math.hypot(sample.x - down.x, sample.y - down.y) > config.tapSlop) {
 					moved = true;
+					clearLong();
 				}
 				const dx = sample.x - last.x;
 				const dy = sample.y - last.y;
@@ -356,7 +403,13 @@ export function createGestureRecognizer(
 			const wasPhase = phase;
 			pointers.delete(sample.id);
 
-			if (wasPhase === 'single' && down) {
+			clearLong();
+			if (wasPhase === 'single' && down && longFired) {
+				// Das lange Drücken hat die Geste schon beantwortet: kein Tippen, kein Wischen.
+				longFired = false;
+				down = undefined;
+				phase = 'idle';
+			} else if (wasPhase === 'single' && down) {
 				const start = down;
 				down = undefined;
 				phase = 'idle';
@@ -380,6 +433,8 @@ export function createGestureRecognizer(
 		},
 
 		pointerCancel(id) {
+			clearLong();
+			longFired = false;
 			if (id === undefined) pointers.clear();
 			else pointers.delete(id);
 			if (phase === 'pinch') endPinch();
@@ -404,6 +459,8 @@ export function createGestureRecognizer(
 		flush,
 
 		dispose() {
+			clearLong();
+			longFired = false;
 			clearPending();
 			pointers.clear();
 			phase = 'idle';

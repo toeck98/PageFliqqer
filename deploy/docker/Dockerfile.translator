@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+#
+# Übersetzungsdienst (T-706): Node.js, Hono, sharp. Build-Kontext ist die Wurzel des Repositories:
+#
+#   docker build -f deploy/docker/Dockerfile.translator -t pagefliqqer-translator .
+#
+# Läuft auf linux/amd64 und linux/arm64. sharp bringt für Alpine (musl) fertige Binärpakete mit
+# (@img/sharp-linuxmusl-*); es wird nichts kompiliert.
+
+ARG NODE_VERSION=24.22.3
+
+# ---- Stufe 1: Abhängigkeiten nach der Lock-Datei, nur für den Dienst -------------------------
+FROM node:${NODE_VERSION}-alpine AS build
+
+# Die pnpm-Version steht im Feld packageManager der package.json.
+RUN corepack enable
+
+WORKDIR /repo
+COPY . .
+
+# Nur Produktionsabhängigkeiten des Pakets translator, samt src/ und prompts/ (Feld "files" der package.json).
+# pnpm 10 verlangt für "deploy" in diesem Workspace das Flag --legacy (sonst ERR_PNPM_DEPLOY_NONINJECTED_WORKSPACE).
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm --filter translator deploy --prod --legacy /out
+
+# ---- Stufe 2: Laufzeit ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8787 \
+    TRANSLATOR_CACHE_DIR=/data/cache
+
+WORKDIR /app
+COPY --from=build /out/ /app/
+
+# Der Ergebnis-Cache liegt in einem Volume; der Dienst läuft ohne Root-Rechte.
+RUN mkdir -p /data/cache && chown -R node:node /data
+USER node
+VOLUME /data/cache
+
+EXPOSE 8787
+
+# Prüft den Gesundheits-Endpunkt (ohne Anmeldung, nur Statuscode).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8787/translate/healthz || exit 1
+
+# Node führt TypeScript ohne Zwischenschritt aus (Type-Stripping, wie bei mock-kavita).
+CMD ["node", "src/main.ts"]

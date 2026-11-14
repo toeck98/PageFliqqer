@@ -34,6 +34,18 @@
 		type ProgressTracker
 	} from '#lib/sync/progress.ts';
 	import { buttonClass } from '#lib/ui/button.ts';
+	import { i18n } from '#lib/app/i18n.svelte.ts';
+	import { chapterIdOf } from '#lib/translate/client.ts';
+	import { loadGlossary, saveGlossary } from '#lib/translate/glossary.ts';
+	import GlossarySheet from '#lib/translate/GlossarySheet.svelte';
+	import ListSheet from '#lib/translate/ListSheet.svelte';
+	import { languageName } from '#lib/translate/prefs.ts';
+	import { translateService } from '#lib/translate/service.svelte.ts';
+	import { TranslateSession, type TranslateNotice } from '#lib/translate/session.svelte.ts';
+	import type { TranslatedPages } from '#lib/translate/store.ts';
+	import TranslateBar from '#lib/translate/TranslateBar.svelte';
+	import TranslateMenu from '#lib/translate/TranslateMenu.svelte';
+	import type { Block, GlossaryEntry } from '#lib/translate/types.ts';
 	import {
 		contextFromSearch,
 		readerParams,
@@ -122,6 +134,14 @@
 	let endNext = $state.raw<Neighbor>();
 	let endTitle = $state('');
 	let endSeries = $state('');
+	// Übersetzung (P7)
+	let translation = $state.raw<TranslateSession>();
+	let translateMenuOpen = $state(false);
+	let listOpen = $state(false);
+	let glossaryOpen = $state(false);
+	let glossaryEntries = $state<GlossaryEntry[]>([]);
+	let glossaryDraft = $state<GlossaryEntry>();
+	let translatedInfo = $state<TranslatedPages>();
 	let awake: KeepAwake | undefined;
 	let maintainedFor: ContentKey | undefined;
 	let maintenanceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -193,6 +213,149 @@
 		}));
 		return createSpreadPlan(shapes, spreadOptionsFor(prefs, landscape));
 	});
+
+	/** Seiten der aktuellen Ansicht (im Doppelseitenmodus zwei) für "ganze Seite übersetzen". */
+	const visiblePages = $derived(
+		view.mode === 'paged' ? [...(plan.spreads[plan.spreadOf(page)]?.pages ?? [page])] : [page]
+	);
+
+	// ---- Übersetzung (P7) -------------------------------------------------------------------------
+
+	function noticeText(notice: TranslateNotice): string {
+		if (notice.kind === 'empty') return m.translate_empty();
+		switch (notice.error) {
+			case 'offline':
+				return m.translate_error_offline();
+			case 'limit':
+				return m.translate_error_limit();
+			case 'unauthorized':
+				return m.translate_error_unauthorized();
+			case 'unusable':
+				return m.translate_error_unusable();
+			case 'not-found':
+				return m.translate_error_not_found();
+			case 'disabled':
+				return m.translate_error_disabled();
+			default:
+				return m.translate_error_unavailable();
+		}
+	}
+
+	// Eine Sitzung je Kapitel; ohne Dienst bleibt sie ohne Wirkung (enabled = false).
+	$effect(() => {
+		if (status !== 'ready' || !unit) return;
+		const current = unit;
+		const key = chapterKey;
+		const session = untrack(
+			() =>
+				new TranslateSession({
+					chapterKey: key,
+					seriesKey: current.seriesKey,
+					chapterId: chapterIdOf(key),
+					extractPdf: current.format === 'pdf',
+					glossary: glossaryEntries,
+					onnotice: (notice) => showNotice(noticeText(notice)),
+					onlist: () => (listOpen = true)
+				})
+		);
+		translation = session;
+		return () => {
+			session.dispose();
+			if (translation === session) translation = undefined;
+			listOpen = false;
+			translateMenuOpen = false;
+			glossaryOpen = false;
+		};
+	});
+
+	// Namensliste der Serie in der Zielsprache laden und jeder Anfrage mitgeben (FR-809).
+	$effect(() => {
+		const series = unit?.seriesKey;
+		const lang = translateService.targetLang;
+		const session = translation;
+		if (!series) return;
+		let current = true;
+		void loadGlossary(repos, series, lang).then((entries) => {
+			if (!current) return;
+			glossaryEntries = entries;
+			session?.update({ glossary: entries });
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	// Gespeicherte Übersetzungen der sichtbaren Seiten (und im Webtoon der Nachbarn) einlesen.
+	$effect(() => {
+		const session = translation;
+		if (!session) return;
+		const wanted =
+			view.mode === 'paged' ? visiblePages : [page - 1, page, page + 1].filter((p) => p >= 0);
+		void session.ensureLoaded(wanted);
+	});
+
+	// Wechselt die Zielsprache oder Quellsprache, gilt sie für folgende Anfragen.
+	$effect(() => {
+		const targetLang = translateService.targetLang;
+		const sourceLang = translateService.sourceLang;
+		untrack(() => translation)?.update({ targetLang, sourceLang });
+	});
+
+	// Ohne erreichbaren Dienst gibt es keinen Übersetzungsmodus.
+	$effect(() => {
+		if (translation && !translation.enabled && (translation.mode || translation.regionActive)) {
+			translation.mode = false;
+			translation.cancelRegion();
+		}
+	});
+
+	// Übersetzte Seiten für das Übersetzungsmenü (T-705).
+	$effect(() => {
+		const session = translation;
+		if (!translateMenuOpen || !session) return;
+		let current = true;
+		translatedInfo = undefined;
+		void session
+			.translatedPages()
+			.then((info) => {
+				if (current) translatedInfo = info;
+			})
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	});
+
+	function toggleTranslateMode(): void {
+		if (!translation) return;
+		translation.mode = !translation.mode;
+		if (translation.mode) menuVisible = false;
+	}
+
+	function startRegion(): void {
+		translation?.startRegion();
+		menuVisible = false;
+	}
+
+	/** Aus der Liste in die Namensliste übernehmen: Blatt öffnen, Felder vorbelegt. */
+	function takeIntoGlossary(block: Block): void {
+		glossaryDraft = { source: block.original, target: block.translated };
+		glossaryOpen = true;
+	}
+
+	async function changeGlossary(entries: GlossaryEntry[]): Promise<void> {
+		if (!unit) return;
+		glossaryDraft = undefined;
+		const saved = await saveGlossary(
+			repos,
+			unit.seriesKey,
+			translateService.targetLang,
+			entries,
+			Date.now()
+		);
+		glossaryEntries = saved;
+		translation?.update({ glossary: saved });
+	}
 
 	// ---- Kapitel öffnen ---------------------------------------------------------------------------
 
@@ -417,6 +580,9 @@
 		if (clamped !== page) {
 			if (Math.abs(clamped - page) <= 2) pace.turn();
 			else pace.reset();
+			// Blättern bricht laufende Übersetzungen ab (FR-801) und verwirft eine Bereichsmarkierung.
+			translation?.cancel();
+			translation?.cancelRegion();
 		}
 		page = clamped;
 		void tracker?.update(clamped);
@@ -605,7 +771,16 @@
 
 	function onkeydown(event: KeyboardEvent): void {
 		const target = event.target as HTMLElement | null;
-		if (status !== 'ready' || settingsOpen || bookmarkListOpen || isTypingTarget(target)) return;
+		if (
+			status !== 'ready' ||
+			settingsOpen ||
+			bookmarkListOpen ||
+			translateMenuOpen ||
+			glossaryOpen ||
+			isTypingTarget(target)
+		) {
+			return;
+		}
 		// Die Leertaste gehört einer fokussierten Schaltfläche oder einem Link (Bedienung per Tastatur).
 		if (event.key === ' ' && isActivatable(target)) return;
 		const action = keyAction(event, view.direction);
@@ -632,7 +807,11 @@
 				setPage(pageCount - 1);
 				break;
 			case 'escape':
-				if (menuVisible) menuVisible = false;
+				// Zuerst die Übersetzung verlassen (Bereich, dann Modus), erst danach Menü und Reader.
+				if (listOpen) listOpen = false;
+				else if (translation?.regionActive) translation.cancelRegion();
+				else if (translation?.mode) translation.mode = false;
+				else if (menuVisible) menuVisible = false;
 				else leave();
 				break;
 		}
@@ -677,6 +856,7 @@
 					onpagechange={setPage}
 					{onedge}
 					ontogglemenu={() => (menuVisible = !menuVisible)}
+					translate={translation}
 				/>
 			{:else}
 				<ScrollViewer
@@ -687,6 +867,7 @@
 					onpagechange={setPage}
 					{onedge}
 					ontogglemenu={() => (menuVisible = !menuVisible)}
+					translate={translation}
 				/>
 			{/if}
 		{/key}
@@ -709,6 +890,10 @@
 			bookmarks={bookmarkPages}
 			canBookmark={bookmarksSupported}
 			{bookmarked}
+			canTranslate={translation?.enabled ?? false}
+			translateMode={translation?.mode ?? false}
+			ontoggletranslate={toggleTranslateMode}
+			ontranslatemenu={() => (translateMenuOpen = true)}
 			onseek={setPage}
 			onprevchapter={() => void changeChapter('prev')}
 			onnextchapter={() => void changeChapter('next')}
@@ -746,6 +931,60 @@
 			onremove={(at) => void removeBookmark(at)}
 		/>
 		<BackupReminder bind:this={reminder} />
+
+		{#if translation}
+			{@const session = translation}
+			{#if session.regionActive}
+				<TranslateBar
+					state="region"
+					busy={session.busy}
+					canConfirm={session.canConfirmRegion}
+					onconfirm={() => void session.confirmRegion()}
+					oncancel={() => session.cancelRegion()}
+				/>
+			{:else if session.mode && session.enabled}
+				<TranslateBar
+					state="mode"
+					busy={session.busy}
+					overlayHidden={session.overlayHidden}
+					onexit={() => (session.mode = false)}
+					onmenu={() => (translateMenuOpen = true)}
+					ontoggleoverlay={() => (session.overlayHidden = !session.overlayHidden)}
+				/>
+			{/if}
+			<ListSheet
+				bind:open={listOpen}
+				groups={session.listGroups(visiblePages, view.direction === 'rtl')}
+				onglossary={takeIntoGlossary}
+			/>
+			<TranslateMenu
+				bind:open={translateMenuOpen}
+				doublePages={visiblePages.length > 1}
+				overlayHidden={session.overlayHidden}
+				allOriginal={session.allOriginal}
+				busy={session.busy}
+				translated={translatedInfo}
+				onpage={() => void session.translatePages(visiblePages)}
+				onregion={startRegion}
+				onlist={() => (listOpen = true)}
+				onglossary={() => {
+					glossaryDraft = undefined;
+					glossaryOpen = true;
+				}}
+				ontoggleoverlay={() => (session.overlayHidden = !session.overlayHidden)}
+				ontoggleoriginal={() => session.toggleAllOriginal()}
+				onlanguage={() => void session.ensureLoaded(visiblePages)}
+			/>
+			<GlossarySheet
+				bind:open={glossaryOpen}
+				{seriesName}
+				language={languageName(translateService.targetLang, i18n.locale)}
+				entries={glossaryEntries}
+				candidates={visiblePages.flatMap((p) => [...session.blocksOf(p)])}
+				draft={glossaryDraft}
+				onchange={(entries) => void changeGlossary(entries)}
+			/>
+		{/if}
 
 		{#if chapterEndOpen}
 			<ChapterEnd

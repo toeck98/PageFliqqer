@@ -457,6 +457,7 @@ Wechsel zu React nur, wenn:
 | openapi-typescript | 7.13.0 | kavita-api-dev | Typgenerierung aus openapi.json |
 | openapi-fetch | 0.17.0 | kavita-api | Typisierter fetch-Client |
 | hono | 4.13.18 | translator | HTTP-Framework des Übersetzungsdienstes |
+| @hono/node-server | 2.1.8 | translator | Node-Adapter für Hono im Übersetzungsdienst |
 | sharp | 0.35.5 | translator | Seitenbilder zuschneiden und verkleinern, bevor sie an das Modell gehen |
 | vitest | 5.1.0 | dev | Unit- und Komponententests |
 | @testing-library/svelte | 5.4.2 | dev | Komponententests |

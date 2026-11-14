@@ -84,7 +84,8 @@ Für Anbieter, deren Modul nicht die Form `dns <anbieter> <token>` kennt, `deplo
   Protokoll (`log_skip`).
 - **Zeitlimit:** Caddy wartet bis zu 180 s auf Kavita (erstes Entpacken eines PDFs bei kaltem Cache).
 - **Zugriffsprotokolle** sind ausgeschaltet.
-- **`/translate/`:** Nur mit gesetztem `TRANSLATOR_UPSTREAM`, sonst 404. Der Dienst selbst kommt in Phase P7.
+- **`/translate/`:** Nur mit gesetztem `TRANSLATOR_UPSTREAM`, sonst 404. Caddy wartet bis zu 240 s auf den Dienst.
+  Der Dienst ist in [translator.md](translator.md) beschrieben.
 
 ### Sicherheits-Header und CSP
 
@@ -129,8 +130,9 @@ Steht vor Kavita oder vor dieser App ein nginx, gilt:
 docker compose --profile translate up -d
 ```
 
-Dazu `TRANSLATOR_UPSTREAM=http://translator:8787` und die Werte `TRANSLATOR_*` in `.env` setzen. Das Image des
-Dienstes erscheint mit der zugehörigen Aufgabe in Phase P7; ohne Profil startet er nicht.
+Dazu `TRANSLATOR_UPSTREAM=http://translator:8787` und die Werte `TRANSLATOR_*` in `.env` setzen; ohne Profil startet
+der Dienst nicht. Einzelheiten, Beispiele für lokale und Cloud-Anbieter und den Datenschutzhinweis nennt
+[translator.md](translator.md).
 
 ## Windows (Docker Desktop, WSL 2)
 

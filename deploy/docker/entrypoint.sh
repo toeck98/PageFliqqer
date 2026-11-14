@@ -42,11 +42,13 @@ fi
 
 # Übersetzungsdienst: nur mit TRANSLATOR_UPSTREAM; sonst meldet /translate/ 404 ("Funktion aus").
 if [ -n "${TRANSLATOR_UPSTREAM:-}" ]; then
+	# Der Dienst holt erst die Seite von Kavita (bis 60 s) und wartet dann auf das Modell (bis 100 s je
+	# Versuch, ein Versuch mehr bei ungültiger Antwort); lokale Modelle brauchen oft über eine Minute.
 	cat >/tmp/caddy/translate.caddy <<EOF
 handle /translate/* {
 	reverse_proxy ${TRANSLATOR_UPSTREAM} {
 		transport http {
-			read_timeout 120s
+			read_timeout 240s
 		}
 	}
 }

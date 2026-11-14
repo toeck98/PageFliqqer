@@ -7,6 +7,10 @@
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { m } from '#lib/paraglide/messages.js';
+	import { locateOnPage, type PageRect } from '#lib/translate/blocks.ts';
+	import Overlay from '#lib/translate/Overlay.svelte';
+	import RegionSelect from '#lib/translate/RegionSelect.svelte';
+	import type { TranslateSession } from '#lib/translate/session.svelte.ts';
 	import { attachGestures, createGestureRecognizer, type GestureEvent } from './gestures.ts';
 	import type { PageLoader } from './page-loader.ts';
 	import { FALLBACK_RATIO, type Size } from './view-math.ts';
@@ -21,9 +25,20 @@
 		/** Über Anfang oder Ende hinaus: Kapitelwechsel. */
 		onedge: (direction: 'next' | 'prev') => void;
 		ontogglemenu: () => void;
+		/** Übersetzung des Kapitels (T-704); fehlt sie, gibt es kein Overlay. */
+		translate?: TranslateSession;
 	}
 
-	let { pageCount, loader, dimensions, page, onpagechange, onedge, ontogglemenu }: Props = $props();
+	let {
+		pageCount,
+		loader,
+		dimensions,
+		page,
+		onpagechange,
+		onedge,
+		ontogglemenu,
+		translate
+	}: Props = $props();
 
 	/** Nach einem Sprung per Regler meldet die Mitte noch nicht die Zielseite; so lange ruhen Meldungen. */
 	const JUMP_QUIET_MS = 400;
@@ -50,14 +65,52 @@
 		return loader.state(p);
 	}
 
+	/** Seite und Punkt auf der Seite für eine Position im Anzeigebereich. */
+	function locate(x: number, y: number) {
+		if (!container) return undefined;
+		const box = container.getBoundingClientRect();
+		const rects: PageRect[] = [...container.querySelectorAll<HTMLElement>('[data-page]')].map(
+			(element) => {
+				const r = element.getBoundingClientRect();
+				return {
+					page: Number(element.dataset.page),
+					left: r.left,
+					top: r.top,
+					width: r.width,
+					height: r.height
+				};
+			}
+		);
+		return locateOnPage(rects, box.left + x, box.top + y);
+	}
+
 	const recognizer = createGestureRecognizer(
 		{
 			emit(event: GestureEvent) {
 				if (event.type === 'toggleMenu') ontogglemenu();
+				else if (event.type === 'translate') {
+					const hit = locate(event.x, event.y);
+					if (hit) void translate?.activate(hit.page, hit.point, event.source);
+				}
+			},
+			hitsField: (x, y) => {
+				const hit = locate(x, y);
+				return hit !== undefined && translate?.hitsField(hit.page, hit.point) === true;
 			}
 		},
 		{ direction: 'webtoon', doubleTapZoom: false }
 	);
+
+	$effect(() => {
+		recognizer.configure({
+			longPress: translate?.enabled ?? false,
+			translateMode: (translate?.enabled ?? false) && translate?.mode === true
+		});
+	});
+
+	/** Breite der Seiten in Pixeln (Container, höchstens die Spaltenbreite max-w-3xl) für die Schriftgröße. */
+	let containerWidth = $state(0);
+	const pageWidth = $derived(Math.min(containerWidth, 768));
 
 	$effect(() => {
 		if (!container) return;
@@ -132,6 +185,7 @@
 
 <div
 	bind:this={container}
+	bind:clientWidth={containerWidth}
 	class="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain select-none"
 	role="region"
 	aria-label={m.reader_pages_label()}
@@ -169,6 +223,21 @@
 						}
 					}}
 				/>
+				{#if translate}
+					<Overlay
+						blocks={translate.overlayBlocks(p)}
+						width={pageWidth}
+						height={pageWidth / ratioOf(p)}
+						showsOriginal={(id) => translate.showsOriginal(id)}
+						pending={translate.pendingMarks(p)}
+					/>
+					{#if translate.regionActive}
+						<RegionSelect
+							rect={translate.region?.page === p ? translate.region.rect : undefined}
+							onchange={(rect) => translate.setRegion(p, rect)}
+						/>
+					{/if}
+				{/if}
 			{:else if state.status === 'error'}
 				<div
 					class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"

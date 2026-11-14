@@ -721,6 +721,7 @@ stack:
     - {name: openapi-typescript, version: "7.13.0", scope: kavita-api-dev, purpose: "Typgenerierung aus openapi.json"}
     - {name: openapi-fetch, version: "0.17.0", scope: kavita-api, purpose: "Typisierter fetch-Client"}
     - {name: hono, version: "4.13.18", scope: translator, purpose: "HTTP-Framework des Übersetzungsdienstes"}
+    - {name: "@hono/node-server", version: "2.1.8", scope: translator, purpose: "Node-Adapter für Hono im Übersetzungsdienst"}
     - {name: sharp, version: "0.35.5", scope: translator, purpose: "Seitenbilder zuschneiden und verkleinern, bevor sie an das Modell gehen"}
     - {name: vitest, version: "5.1.0", scope: dev, purpose: "Unit- und Komponententests"}
     - {name: "@testing-library/svelte", version: "5.4.2", scope: dev, purpose: "Komponententests"}

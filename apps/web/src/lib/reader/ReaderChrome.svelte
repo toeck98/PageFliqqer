@@ -35,6 +35,12 @@
 		canBookmark?: boolean;
 		/** Hat die aktuelle Seite ein Lesezeichen? */
 		bookmarked?: boolean;
+		/** Der Übersetzungsdienst ist erreichbar und aktiviert: nur dann erscheinen die Knöpfe (FR-801). */
+		canTranslate?: boolean;
+		/** Übersetzungsmodus an? */
+		translateMode?: boolean;
+		ontoggletranslate?: () => void;
+		ontranslatemenu?: () => void;
 		onseek: (page: number) => void;
 		onprevchapter: () => void;
 		onnextchapter: () => void;
@@ -61,6 +67,10 @@
 		bookmarks = [],
 		canBookmark = false,
 		bookmarked = false,
+		canTranslate = false,
+		translateMode = false,
+		ontoggletranslate,
+		ontranslatemenu,
 		onseek,
 		onprevchapter,
 		onnextchapter,
@@ -111,6 +121,25 @@
 					onclick={onbookmarks}
 				>
 					{m.bookmark_list({ count: bookmarks.length })}
+				</button>
+			{/if}
+			{#if canTranslate}
+				<button
+					type="button"
+					class="{buttonClass('ghost')} text-white"
+					aria-pressed={translateMode}
+					data-testid="translate-toggle"
+					onclick={ontoggletranslate}
+				>
+					{m.translate_button()}
+				</button>
+				<button
+					type="button"
+					class="{buttonClass('ghost')} text-white"
+					data-testid="translate-menu"
+					onclick={ontranslatemenu}
+				>
+					{m.translate_menu_button()}
 				</button>
 			{/if}
 			<button type="button" class="{buttonClass('ghost')} text-white" onclick={onsettings}>

@@ -1,4 +1,4 @@
-// Übersetzungen und Glossare (Phase P4); die Tabellen entstehen schon in Schema 1.
+// Übersetzungen und Glossare (Phase P7); die Tabellen entstehen schon in Schema 1.
 
 import type { ReaderDb } from '../db.ts';
 import type { GlossaryRecord, TranslationRecord } from '../schema.ts';
@@ -18,6 +18,8 @@ export function translationsRepo(db: ReaderDb) {
 export function glossariesRepo(db: ReaderDb) {
 	return {
 		get: (seriesId: string, targetLang: string) => db.glossaries.get([seriesId, targetLang]),
-		put: (record: GlossaryRecord) => db.glossaries.put(record)
+		put: (record: GlossaryRecord) => db.glossaries.put(record),
+		list: () => db.glossaries.toArray(),
+		remove: (seriesId: string, targetLang: string) => db.glossaries.delete([seriesId, targetLang])
 	};
 }

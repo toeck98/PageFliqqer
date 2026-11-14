@@ -38,12 +38,25 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Übersetzungsdienst (ab Phase P7). Das Image erscheint mit der Aufgabe des Dienstes; ohne Profil
-  # translate startet er nicht und der Reader meldet unter /translate/ "nicht gefunden".
+  # Übersetzungsdienst (Phase P7, T-706). Ohne Profil translate startet er nicht und der Reader meldet
+  # unter /translate/ "nicht gefunden". Mit dem Profil zusätzlich TRANSLATOR_UPSTREAM=http://translator:8787
+  # in .env setzen, damit Caddy die Route freischaltet. Ohne TRANSLATOR_BASE_URL und TRANSLATOR_MODEL
+  # läuft der Dienst, meldet aber "aus" und verschickt nichts.
   translator:
     profiles: [translate]
     image: ${TRANSLATOR_IMAGE:-ghcr.io/toeck98/pagefliqqer-translator:latest}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.translator
     restart: unless-stopped
+    # Kein Port nach außen: Der Dienst ist nur über Caddy (reader) unter /translate/ erreichbar.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       KAVITA_UPSTREAM: ${KAVITA_UPSTREAM:?KAVITA_UPSTREAM fehlt, siehe .env.example}
       TRANSLATOR_PROVIDER: ${TRANSLATOR_PROVIDER:-openai-compatible}
@@ -52,6 +65,8 @@ services:
       TRANSLATOR_API_KEY: ${TRANSLATOR_API_KEY:-}
       TRANSLATOR_DAILY_LIMIT: ${TRANSLATOR_DAILY_LIMIT:-300}
       TRANSLATOR_CACHE_DIR: /data/cache
+      # Leer = Standard (35 % der kürzeren Seite); nur zum Abstimmen, siehe docs/deploy/translator.md.
+      TRANSLATOR_POINT_CROP: ${TRANSLATOR_POINT_CROP:-}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     volumes:
