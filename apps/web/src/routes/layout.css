@@ -1,101 +1,111 @@
+@import 'tailwindcss';
+
+/* Dunkles Design über das Attribut data-theme am <html>-Element (app/theme.svelte.ts setzt es immer
+   auf "light" oder "dark"; "Wie das System" wird dort aufgelöst). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Farbwerte als Variablen, damit Komponenten nur Rollen kennen (shadcn-Konvention). */
 :root {
-	color-scheme: dark light;
-	font-family:
-		system-ui,
-		-apple-system,
-		sans-serif;
-	--bg: #111827;
-	--fg: #f3f4f6;
-	--muted: #9ca3af;
-	--card: #1f2937;
-	--accent: #60a5fa;
-	--ok: #34d399;
-	--bad: #f87171;
+	color-scheme: light;
+	--background: oklch(0.99 0.002 250);
+	--foreground: oklch(0.2 0.02 255);
+	--card: oklch(1 0 0);
+	--muted: oklch(0.955 0.006 250);
+	--muted-foreground: oklch(0.45 0.02 255);
+	--border: oklch(0.88 0.01 250);
+	--primary: oklch(0.45 0.16 255);
+	--primary-foreground: oklch(0.99 0 0);
+	--accent: oklch(0.94 0.02 255);
+	--accent-foreground: oklch(0.25 0.04 255);
+	--destructive: oklch(0.5 0.2 27);
+	--destructive-foreground: oklch(0.99 0 0);
+	--warning: oklch(0.95 0.08 90);
+	--warning-foreground: oklch(0.35 0.08 70);
+	--ring: oklch(0.55 0.18 255);
 }
 
-body {
-	margin: 0;
-	background: var(--bg);
-	color: var(--fg);
-	padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-		env(safe-area-inset-left);
+/* Vor dem Start des Skripts gilt die Systemeinstellung. */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		color-scheme: dark;
+		--background: oklch(0.18 0.015 255);
+		--foreground: oklch(0.96 0.005 250);
+		--card: oklch(0.23 0.018 255);
+		--muted: oklch(0.27 0.02 255);
+		--muted-foreground: oklch(0.72 0.02 255);
+		--border: oklch(0.35 0.02 255);
+		--primary: oklch(0.72 0.14 255);
+		--primary-foreground: oklch(0.18 0.02 255);
+		--accent: oklch(0.3 0.03 255);
+		--accent-foreground: oklch(0.96 0.005 250);
+		--destructive: oklch(0.7 0.19 25);
+		--destructive-foreground: oklch(0.18 0.02 255);
+		--warning: oklch(0.32 0.07 80);
+		--warning-foreground: oklch(0.93 0.07 90);
+		--ring: oklch(0.72 0.14 255);
+	}
 }
 
-a {
-	color: var(--accent);
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--background: oklch(0.18 0.015 255);
+	--foreground: oklch(0.96 0.005 250);
+	--card: oklch(0.23 0.018 255);
+	--muted: oklch(0.27 0.02 255);
+	--muted-foreground: oklch(0.72 0.02 255);
+	--border: oklch(0.35 0.02 255);
+	--primary: oklch(0.72 0.14 255);
+	--primary-foreground: oklch(0.18 0.02 255);
+	--accent: oklch(0.3 0.03 255);
+	--accent-foreground: oklch(0.96 0.005 250);
+	--destructive: oklch(0.7 0.19 25);
+	--destructive-foreground: oklch(0.18 0.02 255);
+	--warning: oklch(0.32 0.07 80);
+	--warning-foreground: oklch(0.93 0.07 90);
+	--ring: oklch(0.72 0.14 255);
 }
 
-header {
-	display: flex;
-	gap: 1rem;
-	align-items: baseline;
-	justify-content: space-between;
-	padding: 0.75rem 1rem;
-	background: var(--card);
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-border: var(--border);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-ring: var(--ring);
+	--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--spacing-touch: 2.75rem; /* 44 pt: kleinste Touch-Fläche (NFR-10) */
 }
 
-header nav {
-	display: flex;
-	gap: 1rem;
-}
+@layer base {
+	html {
+		background: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		-webkit-text-size-adjust: 100%;
+		/* Kein Doppeltipp-Zoom auf Bedienelementen */
+		touch-action: manipulation;
+	}
 
-main {
-	padding: 1rem;
-	max-width: 60rem;
-	margin: 0 auto;
-}
+	body {
+		margin: 0;
+		min-height: 100dvh;
+	}
 
-.update {
-	display: flex;
-	gap: 1rem;
-	align-items: center;
-	padding: 0.75rem 1rem;
-	background: #854d0e;
-}
+	:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
 
-button {
-	font: inherit;
-	padding: 0.6rem 1rem;
-	border-radius: 0.5rem;
-	border: 1px solid var(--muted);
-	background: var(--card);
-	color: var(--fg);
-}
-
-button:disabled {
-	opacity: 0.5;
-}
-
-table {
-	border-collapse: collapse;
-	width: 100%;
-}
-
-th,
-td {
-	text-align: left;
-	padding: 0.35rem 0.5rem;
-	border-bottom: 1px solid #374151;
-	vertical-align: top;
-}
-
-.ok {
-	color: var(--ok);
-}
-
-.bad {
-	color: var(--bad);
-}
-
-textarea {
-	width: 100%;
-	min-height: 14rem;
-	font:
-		0.8rem ui-monospace,
-		monospace;
-	background: var(--card);
-	color: var(--fg);
-	border: 1px solid #374151;
-	border-radius: 0.5rem;
-	box-sizing: border-box;
+	a {
+		color: var(--primary);
+	}
 }

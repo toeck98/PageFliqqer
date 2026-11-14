@@ -21,3 +21,7 @@ packages/mock-kavita/fixtures/
 # Von Kavita übernommene Spezifikation und daraus erzeugte Typen (D-14)
 packages/kavita-api/openapi.json
 packages/kavita-api/src/generated/
+
+# Von Paraglide erzeugte Nachrichtenfunktionen (nicht eingecheckt)
+apps/web/src/lib/paraglide/
+apps/web/project.inlang/cache/

@@ -11,11 +11,12 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"prepare": "svelte-kit sync",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker/tsconfig.json",
+		"prepare": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --silent && svelte-kit sync",
+		"check": "pnpm prepare && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker/tsconfig.json",
 		"test": "vitest run"
 	},
 	"devDependencies": {
+		"@inlang/plugin-message-format": "4.6.0",
 		"@sveltejs/adapter-static": "4.0.1",
 		"@sveltejs/kit": "3.2.0",
 		"@sveltejs/vite-plugin-svelte": "7.3.1",
@@ -28,7 +29,12 @@
 		"vitest": "5.1.0"
 	},
 	"dependencies": {
+		"@inlang/paraglide-js": "3.2.2",
 		"@pagefliqqer/kavita-api": "workspace:*",
-		"dexie": "4.4.7"
+		"@tailwindcss/vite": "4.3.5",
+		"bits-ui": "2.21.0",
+		"dexie": "4.4.7",
+		"tailwindcss": "4.3.5",
+		"valibot": "1.5.0"
 	}
 }

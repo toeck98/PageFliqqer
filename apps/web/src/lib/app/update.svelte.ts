@@ -1,5 +1,16 @@
-// Update-Ablauf der App-Shell (F-05, D-04): neue Version erkennen, Nutzer fragen, aktivieren.
-// Spike-Fassung für T-003; die vollständige Fassung folgt in T-102.
+// Update-Ablauf der App-Shell (F-05, D-04, FR-701): neue Version erkennen, Nutzer fragen, aktivieren.
+//
+//  1. Ein neuer Service Worker wird installiert und wartet (kein skipWaiting, siehe service-worker).
+//  2. Die App zeigt "Neue Version verfügbar". Läuft ein Download, fragt sie vor dem Aktualisieren nach.
+//  3. Nach Bestätigung übernimmt der Service Worker, die Seite lädt neu; Dexie-Migrationen laufen beim Start.
+//
+// Ohne Service Worker (Entwicklung, Browser ohne Unterstützung) genügt ein Neuladen, sobald SvelteKit
+// über version.json eine neue Version meldet.
+
+import { updated } from '$app/state';
+import { decideApply, updateAvailable, type ApplyDecision } from './update.ts';
+
+type DownloadProbe = () => number | Promise<number>;
 
 class AppUpdate {
 	/** Ein neuer Service Worker ist installiert und wartet auf Bestätigung. */
@@ -8,8 +19,22 @@ class AppUpdate {
 	controlled = $state(false);
 	/** Version des aktiven Service Workers (Cache-Name), sobald bekannt. */
 	activeCache = $state<string | null>(null);
+	/** Die letzte Prüfung (manuell) hat nichts Neues gefunden. */
+	upToDate = $state(false);
+
+	/** Gibt es etwas zu aktualisieren? */
+	get available(): boolean {
+		return updateAvailable({ workerWaiting: this.waiting, serverHasNewVersion: updated.current });
+	}
 
 	#registration: ServiceWorkerRegistration | undefined;
+	#applying = false;
+	#activeDownloads: DownloadProbe = () => 0;
+
+	/** Die Download-Engine meldet hier die Zahl laufender Downloads (ab P3); bis dahin immer 0. */
+	setDownloadProbe(probe: DownloadProbe): void {
+		this.#activeDownloads = probe;
+	}
 
 	async init(): Promise<void> {
 		if (!('serviceWorker' in navigator)) return;
@@ -37,22 +62,32 @@ class AppUpdate {
 
 	/** Sucht aktiv nach einer neuen Version (schlägt offline still fehl). */
 	async check(): Promise<void> {
+		this.upToDate = false;
 		try {
 			await this.#registration?.update();
+			await updated.check();
+			this.upToDate = !this.available;
 		} catch {
 			// offline: nichts zu tun
 		}
 	}
 
+	/** Entscheidet, ob sofort aktualisiert werden darf oder erst nachgefragt werden muss. */
+	async decide(): Promise<ApplyDecision> {
+		return decideApply(await this.#activeDownloads());
+	}
+
 	/** Aktiviert die wartende Version; die Seite lädt danach neu. */
 	apply(): void {
 		const waiting = this.#registration?.waiting;
-		if (!waiting) return;
+		if (!waiting) {
+			// Kein wartender Worker (z. B. ohne Service Worker): neu laden holt die neue Version.
+			location.reload();
+			return;
+		}
 		this.#applying = true;
 		waiting.postMessage({ type: 'SKIP_WAITING' });
 	}
-
-	#applying = false;
 
 	#track(reg: ServiceWorkerRegistration): void {
 		const sync = () => {

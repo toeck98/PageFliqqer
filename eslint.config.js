@@ -15,7 +15,8 @@ export default ts.config(
 			'plan/tools/node_modules/',
 			'packages/mock-kavita/fixtures/',
 			'packages/kavita-api/openapi.json',
-			'packages/kavita-api/src/generated/'
+			'packages/kavita-api/src/generated/',
+			'apps/web/src/lib/paraglide/'
 		]
 	},
 	js.configs.recommended,
