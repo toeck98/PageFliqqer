@@ -40,6 +40,7 @@
 		type ReadingContext,
 		type SearchParams
 	} from './context.ts';
+	import { describeForReader, isPagedImageFormat, pdfOptionsFor } from './formats.ts';
 	import { isActivatable, isTypingTarget, keyAction } from './keys.ts';
 	import { createLocalPageReader, describeLocalUnit, touchDownload } from './offline-unit.ts';
 	import { createPageLoader, type PageLoader } from './page-loader.ts';
@@ -71,6 +72,8 @@
 	type Failure = 'offline' | 'failed' | 'unsupported' | 'nosource';
 
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
+	/** Das Kapitel ist ein PDF, das Kavita beim Öffnen serverseitig zerlegt (Ladehinweis, T-401). */
+	let preparingPdf = $state(false);
 	let failure = $state<Failure>('failed');
 	let unit = $state.raw<ReadableUnit>();
 	let context = $state.raw<ReadingContext>();
@@ -145,6 +148,7 @@
 		let localTracker: ProgressTracker | undefined;
 
 		status = 'loading';
+		preparingPdf = false;
 		menuVisible = false;
 		prevNeighbor = undefined;
 		nextNeighbor = undefined;
@@ -164,14 +168,17 @@
 						const next = await describe(key, signal);
 						if (signal.aborted) return;
 						if (!next) return fail(online.online ? 'failed' : 'offline');
-						if (next.format !== 'image') return fail('unsupported');
+						if (!isPagedImageFormat(next.format)) return fail('unsupported');
 
 						const ctx = contextFromSearch(params, next.seriesKey);
 						const loaded = await loadPrefs(repos, {
 							libraryKey: next.libraryKey,
 							seriesKey: next.seriesKey,
-							listKey: ctx.kind === 'list' ? ctx.readingListKey : undefined
+							listKey: ctx.kind === 'list' ? ctx.readingListKey : undefined,
+							format: next.format
 						});
+						// PDF-Seiten gibt Kavita nur mit extractPdf=true als Bild heraus (D-07).
+						const pageOptions = pdfOptionsFor(next.format);
 						const target = {
 							chapterKey: key,
 							seriesKey: next.seriesKey,
@@ -187,7 +194,8 @@
 						const dims = new Map(next.dimensions?.map((d) => [d.page, d]));
 						localLoader = createPageLoader(
 							{
-								fetchPage: (chapter, index, o) => source.fetchPage(chapter, index, o),
+								fetchPage: (chapter, index, o) =>
+									source.fetchPage(chapter, index, { ...o, ...pageOptions }),
 								readLocal: createLocalPageReader({ repos, storage: getStorageClient() }),
 								createObjectURL: (blob) => URL.createObjectURL(blob),
 								revokeObjectURL: (url) => URL.revokeObjectURL(url)
@@ -260,9 +268,15 @@
 		const source = activeSource();
 		if (source && online.online) {
 			try {
-				return await source.describeUnit(key, {
+				// Ist das Format aus dem lokalen Katalog schon als PDF bekannt, geht extractPdf gleich mit.
+				const known = await repos.chapters.get(key);
+				return await describeForReader(source, key, {
 					signal,
-					includeDimensions: source.capabilities.pageDimensions
+					includeDimensions: source.capabilities.pageDimensions,
+					knownFormat: known?.format,
+					onPdf: () => {
+						if (!signal.aborted) preparingPdf = true;
+					}
 				});
 			} catch (error) {
 				if (signal.aborted) return undefined;
@@ -478,9 +492,15 @@
 			</div>
 		{/if}
 	{:else if status === 'loading'}
-		<p role="status" class="flex h-full items-center justify-center text-white/70">
-			{m.reader_loading()}
-		</p>
+		<div
+			role="status"
+			class="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-white/70"
+		>
+			<p>{m.reader_loading()}</p>
+			{#if preparingPdf}
+				<p class="max-w-sm text-sm text-white/60">{m.reader_loading_pdf()}</p>
+			{/if}
+		</div>
 	{:else}
 		<div class="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
 			<p role="alert">

@@ -74,12 +74,16 @@ interface Behaviour {
 
 function makeSource(behaviour: Behaviour = {}) {
 	const fetched: { key: string; page: number }[] = [];
+	/** Wert von extractPdf je Aufruf (undefined, wenn nicht gesetzt). */
+	const describeExtractPdf: (boolean | undefined)[] = [];
+	const fetchExtractPdf: (boolean | undefined)[] = [];
 	let inFlight = 0;
 	let maxInFlight = 0;
 	const base = createFakeSource({ id: 'kavita', capabilities: { pageDimensions: true } });
 	const source: ContentSource = {
 		...base,
 		describeUnit: async (key, options) => {
+			describeExtractPdf.push(options?.extractPdf);
 			options?.signal?.throwIfAborted();
 			const pages = behaviour.pages?.[key] ?? 30;
 			return {
@@ -101,6 +105,7 @@ function makeSource(behaviour: Behaviour = {}) {
 			};
 		},
 		fetchPage: async (key, page, options) => {
+			fetchExtractPdf.push(options?.extractPdf);
 			inFlight++;
 			maxInFlight = Math.max(maxInFlight, inFlight);
 			try {
@@ -113,7 +118,13 @@ function makeSource(behaviour: Behaviour = {}) {
 			}
 		}
 	};
-	return { source, fetched, maxInFlight: () => maxInFlight };
+	return {
+		source,
+		fetched,
+		describeExtractPdf,
+		fetchExtractPdf,
+		maxInFlight: () => maxInFlight
+	};
 }
 
 function makeEngine(
@@ -280,11 +291,11 @@ describe('Warteschlange und Download eines Kapitels', () => {
 	it('meldet nicht unterstützte Inhaltsarten als Fehler, bis ein Handler dafür existiert', async () => {
 		const { source, fetched } = makeSource();
 		const { engine } = makeEngine(source);
-		await mirrorChapter(CH, 3, 'pdf');
+		await mirrorChapter(CH, 3, 'epub');
 		await engine.start();
 		await engine.enqueue(CH);
 		await engine.idle();
-		expect(await record()).toMatchObject({ state: 'error', error: 'unsupported:pdf' });
+		expect(await record()).toMatchObject({ state: 'error', error: 'unsupported:epub' });
 		expect(fetched).toEqual([]);
 	});
 
@@ -310,6 +321,74 @@ describe('Warteschlange und Download eines Kapitels', () => {
 		await engine.idle();
 		expect(run.sort()).toEqual([0, 1, 2]);
 		expect(await record()).toMatchObject({ state: 'complete', bytes: 30, kind: 'pdf' });
+	});
+});
+
+describe('PDF-Kapitel (FR-401, D-07)', () => {
+	it('lädt ein PDF seitenweise mit extractPdf und speichert es als Inhaltsart pdf', async () => {
+		const { source, fetched, describeExtractPdf, fetchExtractPdf } = makeSource({
+			pages: { [CH]: 5 },
+			format: 'pdf'
+		});
+		const { engine } = makeEngine(source);
+		await mirrorChapter(CH, 5, 'pdf');
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.idle();
+
+		expect(await record()).toMatchObject({
+			state: 'complete',
+			kind: 'pdf',
+			unitsTotal: 5,
+			unitsDone: 5,
+			error: null
+		});
+		expect(fetched.map((f) => f.page).sort()).toEqual([0, 1, 2, 3, 4]);
+		// Beschreibung und jede Seite gehen mit extractPdf=true an die Quelle.
+		expect(describeExtractPdf).toEqual([true]);
+		expect(fetchExtractPdf).toEqual([true, true, true, true, true]);
+		expect((await repos.chapters.get(CH))?.format).toBe('pdf');
+		const pages = await repos.pages.byChapter(CH);
+		expect(pages).toHaveLength(5);
+		expect(await storage.list(chapterPrefix(CH))).toHaveLength(5);
+	});
+
+	it('setzt einen unterbrochenen PDF-Download an der fehlenden Seite fort', async () => {
+		const { source, fetched, fetchExtractPdf } = makeSource({ pages: { [CH]: 4 }, format: 'pdf' });
+		const { engine } = makeEngine(source);
+		await mirrorChapter(CH, 4, 'pdf');
+		// Seiten 0 und 1 liegen schon vor.
+		for (const page of [0, 1]) {
+			const path = pagePath(CH, page);
+			const bytes = await storage.write(path, new Blob(['x']));
+			await repos.pages.put({
+				chapterId: CH,
+				page,
+				path,
+				bytes,
+				mime: 'image/png',
+				width: null,
+				height: null,
+				isWide: false
+			});
+		}
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.idle();
+		expect(fetched.map((f) => f.page).sort()).toEqual([2, 3]);
+		expect(fetchExtractPdf).toEqual([true, true]);
+		expect(await record()).toMatchObject({ state: 'complete', unitsDone: 4 });
+	});
+
+	it('Bild-Kapitel gehen ohne extractPdf an die Quelle', async () => {
+		const { source, describeExtractPdf, fetchExtractPdf } = makeSource({ pages: { [CH]: 2 } });
+		const { engine } = makeEngine(source);
+		await mirrorChapter(CH, 2);
+		await engine.start();
+		await engine.enqueue(CH);
+		await engine.idle();
+		expect(describeExtractPdf).toEqual([undefined]);
+		expect(fetchExtractPdf).toEqual([undefined, undefined]);
 	});
 });
 

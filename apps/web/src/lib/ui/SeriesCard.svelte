@@ -4,6 +4,7 @@
 	import { chapterProgress } from '#lib/library/progress.ts';
 	import type { SeriesRecord } from '#lib/storage/schema.ts';
 	import CoverImage from './CoverImage.svelte';
+	import FormatBadge from './FormatBadge.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 
 	interface Props {
@@ -23,6 +24,7 @@
 >
 	<div class="relative">
 		<CoverImage cover={{ art: 'series', key: series.id }} alt="" />
+		<FormatBadge format={series.format} class="absolute top-1.5 left-1.5 shadow-sm" />
 		{#if downloaded}
 			<span
 				class="absolute top-1.5 right-1.5 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
