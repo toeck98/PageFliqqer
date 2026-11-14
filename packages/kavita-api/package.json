@@ -1,0 +1,26 @@
+{
+	"name": "@pagefliqqer/kavita-api",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Typisierter Kavita-Client (openapi-fetch) aus der eingecheckten openapi.json (D-14)",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"generate": "openapi-typescript openapi.json -o src/generated/schema.d.ts",
+		"drift": "node scripts/drift.ts",
+		"check": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"openapi-fetch": "0.17.0"
+	},
+	"devDependencies": {
+		"@types/node": "24.19.2",
+		"openapi-typescript": "7.13.0",
+		"typescript": "5.9.3",
+		"vitest": "5.1.0",
+		"yaml": "2.9.1"
+	}
+}

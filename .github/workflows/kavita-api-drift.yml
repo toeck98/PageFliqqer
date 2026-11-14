@@ -1,0 +1,106 @@
+name: kavita-api-drift
+
+# D-14: Wöchentlicher Vergleich der eingecheckten Kavita-openapi.json mit der aktuellen Fassung.
+# Ändert sich die Spezifikation, öffnet der Workflow einen Pull Request mit neuer openapi.json und
+# neu erzeugten Typen. Betrifft die Änderung einen Endpunkt aus plan.yaml (architecture.api_contract),
+# wird zusätzlich ein Issue angelegt.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # montags, 05:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: kavita-api-drift
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SPEC_URL: https://raw.githubusercontent.com/Kareadita/Kavita/develop/openapi.json
+  BRANCH: chore/kavita-api-drift
+
+jobs:
+  drift:
+    name: kavita-api-drift / drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: true # nötig, um den Branch zu pushen
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Aktuelle Spezifikation holen
+        run: curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/openapi.new.json" "$SPEC_URL"
+
+      - name: Mit eingecheckter Fassung vergleichen
+        id: drift
+        run: pnpm --filter @pagefliqqer/kavita-api exec node scripts/drift.ts "$RUNNER_TEMP/openapi.new.json"
+        env:
+          DRIFT_REPORT: ${{ runner.temp }}/drift-report.md
+
+      - name: Spezifikation übernehmen, Typen erzeugen, Contract-Test ausführen
+        if: steps.drift.outputs.spec_changed == 'true'
+        id: update
+        run: |
+          cp "$RUNNER_TEMP/openapi.new.json" packages/kavita-api/openapi.json
+          pnpm --filter @pagefliqqer/kavita-api generate
+          # Ein Bruch genutzter Endpunkte lässt den Contract-Test scheitern; der Workflow soll
+          # trotzdem den Pull Request öffnen, damit der Bruch sichtbar wird.
+          if pnpm --filter @pagefliqqer/kavita-api test; then
+            echo "tests_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tests_ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pull Request öffnen oder aktualisieren
+        if: steps.drift.outputs.spec_changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ steps.drift.outputs.new_version }}
+          USED_CHANGED: ${{ steps.drift.outputs.used_changed }}
+          TESTS_OK: ${{ steps.update.outputs.tests_ok }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add packages/kavita-api/openapi.json packages/kavita-api/src/generated/schema.d.ts
+          git commit -m "chore(kavita-api): openapi.json auf Kavita ${NEW_VERSION} aktualisieren"
+          git push --force origin "$BRANCH"
+          {
+            echo "Automatischer Abgleich mit \`$SPEC_URL\` (D-14)."
+            echo
+            echo "- Genutzte Endpunkte betroffen: **${USED_CHANGED}**"
+            echo "- Contract- und Unit-Tests: **$([ "$TESTS_OK" = true ] && echo grün || echo ROT)**"
+            echo
+            cat "$RUNNER_TEMP/drift-report.md"
+          } > "$RUNNER_TEMP/pr-body.md"
+          if gh pr view "$BRANCH" --json number >/dev/null 2>&1; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "chore(kavita-api): openapi.json auf Kavita ${NEW_VERSION} aktualisieren" \
+              --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+
+      - name: Issue bei Änderung genutzter Endpunkte
+        if: steps.drift.outputs.used_changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ steps.drift.outputs.new_version }}
+        run: |
+          title="Kavita-API-Drift: genutzte Endpunkte geändert (${NEW_VERSION})"
+          if [ -z "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/drift-report.md"
+          fi

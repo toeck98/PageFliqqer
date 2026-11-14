@@ -1,0 +1,3 @@
+# TLS_MODE=acme-http: Caddy beschafft das Zertifikat selbst über die HTTP-Challenge (Let's Encrypt).
+# Voraussetzung: Port 80 und 443 sind von außen erreichbar, READER_DOMAIN zeigt auf diesen Server.
+# Das ist Caddys Standardverhalten; hier ist nichts einzustellen.

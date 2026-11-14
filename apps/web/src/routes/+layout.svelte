@@ -1,33 +1,53 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { appUpdate } from '#lib/pwa/update.svelte.ts';
+	import { i18n } from '#lib/app/i18n.svelte.ts';
+	import { online } from '#lib/app/online.svelte.ts';
+	import { theme } from '#lib/app/theme.svelte.ts';
+	import { appUpdate } from '#lib/app/update.svelte.ts';
+	import { session } from '#lib/auth/session.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import UpdateBanner from '#lib/ui/UpdateBanner.svelte';
 	import './layout.css';
 
 	let { children } = $props();
 
+	// Die App ist eine reine Client-App (ssr = false): Der Browser steht beim Erzeugen schon bereit.
+	online.init();
+	theme.init();
+	i18n.init();
+
 	onMount(() => {
 		void appUpdate.init();
 	});
+
+	// Lehnt der Server den Key ab (401), geht es zur Einrichtung; lokale Daten bleiben erhalten.
+	$effect(() => {
+		if (session.rejected && page.url.pathname !== resolve('/setup')) {
+			void goto(resolve('/setup'));
+		}
+	});
 </script>
 
-<header>
-	<a href={resolve('/')}>PageFliqqer</a>
-	<nav>
-		<a href={resolve('/items/[id]', { id: '1' })}>Route 1</a>
-		<a href={resolve('/items/[id]', { id: '42' })}>Route 42</a>
-		<a href={resolve('/spike/platform')}>T-006</a>
-		<a href={resolve('/spike/opfs')}>T-007</a>
-	</nav>
-</header>
+<svelte:head>
+	<title>{m.app_name()}</title>
+</svelte:head>
 
-{#if appUpdate.waiting}
-	<div class="update" role="status">
-		<span>Neue Version verfügbar.</span>
-		<button onclick={() => appUpdate.apply()}>Jetzt aktualisieren</button>
-	</div>
-{/if}
-
-<main>
-	{@render children()}
-</main>
+<!-- Safe-Area-Abstände für den Standalone-Modus (Notch, Home-Indikator). -->
+<div
+	class="min-h-dvh pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+>
+	<a
+		href="#main"
+		class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-card focus:p-3"
+	>
+		{m.skip_to_content()}
+	</a>
+	<UpdateBanner />
+	<!-- Ein Sprachwechsel baut den Baum neu auf, damit alle Texte sofort die neue Sprache zeigen. -->
+	{#key i18n.locale}
+		{@render children()}
+	{/key}
+</div>

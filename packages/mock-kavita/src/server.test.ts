@@ -122,6 +122,18 @@ describe('Reader', () => {
 		expect(info.pageDimensions[14]?.width).toBe(240);
 	});
 
+	it('liefert doublePairs als Objekt (nicht als Array), breite Seite allein', async () => {
+		const info = (await (
+			await get('/api/Reader/chapter-info?chapterId=101&includeDimensions=true')
+		).json()) as { doublePairs: Record<string, number> };
+		expect(Array.isArray(info.doublePairs)).toBe(false);
+		expect(Object.keys(info.doublePairs)).toHaveLength(30);
+		const v = info.doublePairs;
+		expect(v['0']).toBe(v['1']); // erstes Paar
+		expect(v['13']).not.toBe(v['14']); // breite Seite steht allein
+		expect(v['14']).not.toBe(v['15']);
+	});
+
 	it('liefert Seitenbilder als PNG in den angegebenen Maßen', async () => {
 		const res = await get('/api/Reader/image?chapterId=101&page=14');
 		expect(res.headers.get('content-type')).toBe('image/png');
@@ -243,7 +255,10 @@ describe('EPUB', () => {
 		const info = (await (await get('/api/Book/401/book-info')).json()) as { pages: number };
 		expect(info.pages).toBe(5);
 		expect(((await (await get('/api/Book/401/chapters')).json()) as unknown[]).length).toBe(5);
-		const html = (await (await get('/api/Book/401/book-page?page=1')).json()) as string;
+		const res = await get('/api/Book/401/book-page?page=1');
+		// Gemessen (T-008): rohes HTML als Text, kein JSON-String.
+		expect(res.headers.get('content-type')).toContain('text/html');
+		const html = await res.text();
 		// Kavita bettet einen eigenen Schlüssel und kleingeschriebene Pfade in die URLs ein.
 		expect(html).toMatch(
 			/src="\/\/127\.0\.0\.1:\d+\/api\/book\/401\/book-resources\?apiKey=[^&]+&file=cover\.svg"/

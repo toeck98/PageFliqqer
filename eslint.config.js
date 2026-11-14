@@ -13,7 +13,10 @@ export default ts.config(
 			'**/node_modules/',
 			'.cache/',
 			'plan/tools/node_modules/',
-			'packages/mock-kavita/fixtures/'
+			'packages/mock-kavita/fixtures/',
+			'packages/kavita-api/openapi.json',
+			'packages/kavita-api/src/generated/',
+			'apps/web/src/lib/paraglide/'
 		]
 	},
 	js.configs.recommended,
@@ -33,6 +36,26 @@ export default ts.config(
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: { parser: ts.parser }
+		}
+	},
+	{
+		// NFR-13 / D-20: Die App spricht nur über die Schnittstelle ContentSource mit Quellen. Das Paket
+		// kavita-api darf deshalb nur unter apps/web/src/lib/sources/ importiert werden.
+		files: ['apps/web/**/*.{ts,js,svelte}'],
+		ignores: ['apps/web/src/lib/sources/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['@pagefliqqer/kavita-api', '@pagefliqqer/kavita-api/*', '**/kavita-api/**'],
+							message:
+								'kavita-api nur unter apps/web/src/lib/sources/ importieren; sonst über #lib/sources (ContentSource, NFR-13).'
+						}
+					]
+				}
+			]
 		}
 	},
 	{

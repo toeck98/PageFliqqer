@@ -8,7 +8,7 @@ Workflows existieren. Reihenfolge:
 
 1. Erstes Mal nach `main` bringen (Pull Request aus `agent/p0-foundation` oder einmaliger Push durch
    den Repository-Eigentümer).
-2. Prüfen, dass `ci / lint`, `ci / check`, `ci / unit`, `ci / build` und `plan / validate` einmal
+2. Prüfen, dass `ci / lint`, `ci / check`, `ci / unit`, `ci / build`, `ci / e2e` und `plan / validate` einmal
    gelaufen sind.
 3. Ruleset anlegen (Administratorrechte nötig):
 
@@ -16,4 +16,4 @@ Workflows existieren. Reihenfolge:
    gh api repos/toeck98/PageFliqqer/rulesets --method POST --input .github/rulesets/main.json
    ```
 
-`ci / e2e` kommt in die Liste, sobald T-112 den Job liefert.
+`ci / e2e` (T-112) ist Teil der Liste; er muss vor dem Anlegen des Rulesets einmal gelaufen sein.

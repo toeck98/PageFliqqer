@@ -1,0 +1,5 @@
+# TLS_MODE=internal: Caddy stellt ein Zertifikat seiner eigenen, internen Zertifizierungsstelle aus.
+# Nur für Tests im lokalen Netz: Das iPad akzeptiert dieses Zertifikat nicht, solange das Stammzertifikat
+# (im Volume caddy_data unter pki/authorities/local/root.crt) nicht auf dem Gerät installiert und
+# als vertrauenswürdig markiert ist (NFR-05).
+tls internal

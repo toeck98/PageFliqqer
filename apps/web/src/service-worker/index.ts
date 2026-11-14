@@ -1,12 +1,14 @@
-// Service Worker der App-Shell (D-04): cacht ausschließlich die Build-Dateien und beantwortet
-// Navigationen offline mit der SPA-Fallback-Seite. Keine Laufzeit-Caches für API-Daten.
+// Service Worker der App-Shell (D-04, T-102): cacht ausschließlich die Build-Dateien und beantwortet
+// Navigationen offline mit der SPA-Fallback-Seite. Keine Laufzeit-Caches für API-Daten; /api/,
+// /translate/ und /opds/ gehen nie durch den Service Worker (routing.ts).
 import { self } from '$app/service-worker';
 import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
 import { probeOpfs } from './opfs-probe';
+import { cacheName, classifyRequest, staleCaches } from './routing';
 
-const CACHE_PREFIX = 'shell-';
-const CACHE = `${CACHE_PREFIX}${version}`;
+/** Versionierter Cache: jede Version der App hat ihren eigenen, so mischen sich Dateien nie. */
+const CACHE = cacheName(version);
 /** Die Fallback-Seite aus adapter-static (siehe vite.config.ts). Die App liegt im Wurzelpfad. */
 const FALLBACK = '/200.html';
 
@@ -19,22 +21,18 @@ const SHELL = [
 	...prerendered.map((f) => absolute(f.path)),
 	FALLBACK
 ];
-const SHELL_SET = new Set<string>(SHELL);
-
-/** Pfade, die der Service Worker nie anfasst: sie gehen immer direkt ans Netz. */
-const BYPASS_PREFIXES = ['/api/', '/translate/', '/opds/'];
+const SHELL_SET: ReadonlySet<string> = new Set(SHELL);
 
 self.addEventListener('install', (event) => {
-	// Bewusst kein skipWaiting(): eine neue Version wartet, bis der Nutzer bestätigt (F-05).
+	// Bewusst kein skipWaiting(): eine neue Version wartet, bis der Nutzer bestätigt (F-05, FR-701).
 	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
 });
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {
-			for (const key of await caches.keys()) {
-				if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key);
-			}
+			// Alte Shell-Caches aufräumen; Fremdes (z. B. künftige Daten-Caches) bleibt unberührt.
+			for (const key of staleCaches(await caches.keys(), CACHE)) await caches.delete(key);
 			await self.clients.claim();
 		})()
 	);
@@ -60,24 +58,33 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
 	const request = event.request;
-	if (request.method !== 'GET') return;
-	const url = new URL(request.url);
-	if (url.origin !== self.location.origin) return;
-	if (BYPASS_PREFIXES.some((p) => url.pathname.startsWith(p))) return;
+	const action = classifyRequest(
+		{
+			method: request.method,
+			url: new URL(request.url),
+			origin: self.location.origin,
+			mode: request.mode
+		},
+		SHELL_SET
+	);
 
-	// Build-Dateien: immer aus dem Cache dieser Version (die Namen enthalten einen Hash).
-	if (SHELL_SET.has(url.pathname)) {
-		event.respondWith(
-			caches.open(CACHE).then(async (cache) => (await cache.match(url.pathname)) ?? fetch(request))
-		);
-		return;
+	switch (action) {
+		case 'shell': {
+			// Build-Dateien: immer aus dem Cache dieser Version (die Namen enthalten einen Hash).
+			const { pathname } = new URL(request.url);
+			event.respondWith(
+				caches.open(CACHE).then(async (cache) => (await cache.match(pathname)) ?? fetch(request))
+			);
+			break;
+		}
+		case 'navigate':
+			// Seitenaufrufe: die Fallback-Seite derselben Version; der Client-Router übernimmt die Route.
+			event.respondWith(
+				caches.open(CACHE).then(async (cache) => (await cache.match(FALLBACK)) ?? fetch(request))
+			);
+			break;
+		case 'ignore':
+			// Nicht abfangen: /api/ und alles Übrige geht unverändert ans Netz.
+			break;
 	}
-
-	// Navigationen: die Fallback-Seite derselben Version; der Client-Router übernimmt die Route.
-	if (request.mode === 'navigate') {
-		event.respondWith(
-			caches.open(CACHE).then(async (cache) => (await cache.match(FALLBACK)) ?? fetch(request))
-		);
-	}
-	// Alles andere (z. B. /_app/version.json) geht unverändert ans Netz.
 });
