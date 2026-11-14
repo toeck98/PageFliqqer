@@ -3,7 +3,7 @@
 // Die Logik steckt in host.ts, opfs-backend.ts und idb-backend.ts; hier ist nur die Verdrahtung.
 
 import { createIdbBackend } from './idb-backend.ts';
-import { createStorageHost, type StorageEnvelope } from './host.ts';
+import { createStorageHost, replyTransferables, type StorageEnvelope } from './host.ts';
 import { createOpfsBackend, type DirectoryHandleLike } from './opfs-backend.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -21,5 +21,5 @@ const host = createStorageHost({
 });
 
 self.onmessage = (event: MessageEvent<StorageEnvelope>) => {
-	void host.reply(event.data).then((reply) => self.postMessage(reply));
+	void host.reply(event.data).then((reply) => self.postMessage(reply, replyTransferables(reply)));
 };

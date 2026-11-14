@@ -12,9 +12,19 @@ import {
 	type StorageEntry
 } from './backend.ts';
 
+/**
+ * Über die Worker-Grenze gehen nur Bytes (ArrayBuffer, per Transfer), nie Blob oder File: WebKit klont
+ * Blobs aus dem Netz und Dateien aus OPFS zwischen Seite und Worker unzuverlässig und lehnt Blobs
+ * fremden Ursprungs in IndexedDB-Transaktionen teils mit "Error preparing Blob/File data" ab.
+ */
+export interface StoredBytes {
+	data: ArrayBuffer;
+	type: string;
+}
+
 export type StorageRequest =
 	| { op: 'info' }
-	| { op: 'write'; path: string; data: Blob }
+	| { op: 'write'; path: string; data: ArrayBuffer; type: string }
 	| { op: 'read'; path: string; type?: string }
 	| { op: 'remove'; path: string }
 	| { op: 'list'; prefix: string }
@@ -30,7 +40,7 @@ export interface StorageInfo {
 export interface StorageResultMap {
 	info: StorageInfo;
 	write: number;
-	read: Blob | null;
+	read: StoredBytes | null;
 	remove: number;
 	list: StorageEntry[];
 	usage: number;
@@ -47,6 +57,18 @@ export interface SerializedError {
 export type StorageEnvelope = { id: number; request: StorageRequest };
 export type StorageReply =
 	{ id: number; ok: true; value: unknown } | { id: number; ok: false; error: SerializedError };
+
+/** Zu übertragende Puffer einer Anfrage (sie werden dabei im Absender leer). */
+export function requestTransferables(request: StorageRequest): Transferable[] {
+	return request.op === 'write' ? [request.data] : [];
+}
+
+/** Zu übertragende Puffer einer Antwort. */
+export function replyTransferables(reply: StorageReply): Transferable[] {
+	if (!reply.ok) return [];
+	const value = reply.value as Partial<StoredBytes> | null;
+	return value && value.data instanceof ArrayBuffer ? [value.data] : [];
+}
 
 export function serializeError(error: unknown): SerializedError {
 	if (error instanceof Error) return { name: error.name, message: error.message };
@@ -66,11 +88,37 @@ export interface BackendFactories {
 	idb: () => Promise<StorageBackend> | StorageBackend;
 }
 
-const PROBE_PATH = '/v1/.probe/probe.bin';
+const PROBE_DIR = '/v1/.probe';
+const PROBE_SIZE = 128 * 1024;
+
+/** Prüfbytes mit Muster, damit auch verschobene oder abgeschnittene Daten auffallen. */
+function probeBytes(seed: number): Uint8Array<ArrayBuffer> {
+	const bytes = new Uint8Array(PROBE_SIZE);
+	for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31 + seed) & 0xff;
+	return bytes;
+}
+
+async function probeFile(backend: StorageBackend, path: string, seed: number): Promise<void> {
+	const bytes = probeBytes(seed);
+	const written = await backend.write(
+		path,
+		new Blob([bytes], { type: 'application/octet-stream' })
+	);
+	if (written !== bytes.byteLength) throw new Error('Probe: Schreiben meldete falsche Größe');
+	const back = await backend.read(path);
+	if (!back || back.size !== bytes.byteLength)
+		throw new Error('Probe: Lesen lieferte falsche Daten');
+	const got = new Uint8Array(await back.arrayBuffer());
+	for (let i = 0; i < bytes.length; i += 4099) {
+		if (got[i] !== bytes[i]) throw new Error('Probe: Lesen lieferte andere Daten');
+	}
+}
 
 /**
- * Wählt das Backend: zuerst OPFS, mit einer Probe (schreiben, lesen, löschen), damit auch ein Browser,
- * der OPFS nur vorgibt, auf den Rückfall wechselt. Jeder Fehler führt zu IndexedDB.
+ * Wählt das Backend: zuerst OPFS, mit einer Probe, die dem echten Gebrauch gleicht (verschachtelte
+ * Ordner wie bei Seiten, zwei Dateien gleichzeitig im selben Ordner, Größe eines kleinen Bildes, Daten
+ * zurücklesen und vergleichen), damit auch ein Browser, der OPFS nur eingeschränkt kann, auf den
+ * Rückfall wechselt. Jeder Fehler führt zu IndexedDB.
  */
 export async function chooseBackend(
 	factories: BackendFactories
@@ -78,12 +126,14 @@ export async function chooseBackend(
 	if (factories.opfs) {
 		try {
 			const backend = await factories.opfs();
-			const sample = new Blob(['probe']);
-			await backend.write(PROBE_PATH, sample);
-			const back = await backend.read(PROBE_PATH);
-			await backend.remove('/v1/.probe');
-			if (!back || back.size !== sample.size)
-				throw new Error('Probe: Lesen lieferte falsche Daten');
+			try {
+				await Promise.all([
+					probeFile(backend, `${PROBE_DIR}/chapters/probe/p/0.bin`, 1),
+					probeFile(backend, `${PROBE_DIR}/chapters/probe/p/1.bin`, 2)
+				]);
+			} finally {
+				await backend.remove(PROBE_DIR).catch(() => undefined);
+			}
 			return { backend, info: { kind: 'opfs', fallbackReason: null } };
 		} catch (error) {
 			return {
@@ -119,12 +169,15 @@ export function createStorageHost(factories: BackendFactories): StorageHost {
 				return info;
 			case 'write':
 				try {
-					return await b.write(request.path, request.data);
+					return await b.write(request.path, new Blob([request.data], { type: request.type }));
 				} catch (error) {
 					throw toStorageError(error);
 				}
-			case 'read':
-				return b.read(request.path, request.type);
+			case 'read': {
+				const blob = await b.read(request.path, request.type);
+				if (!blob) return null;
+				return { data: await blob.arrayBuffer(), type: blob.type } satisfies StoredBytes;
+			}
 			case 'remove':
 				return b.remove(request.path);
 			case 'list':

@@ -41,8 +41,30 @@ export interface DirectoryHandleLike {
 	entries(): AsyncIterable<[string, FileHandleLike | DirectoryHandleLike]>;
 }
 
-const isMissing = (error: unknown): boolean =>
-	error instanceof Error && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError');
+/** DOMException.NOT_FOUND_ERR und TYPE_MISMATCH_ERR; manche WebKit-Fassungen setzen nur den Code. */
+const NOT_FOUND_CODE = 8;
+const TYPE_MISMATCH_CODE = 17;
+
+// Absichtlich ohne instanceof: DOMException stammt nicht in jeder Engine und jedem Thread von Error ab.
+const isMissing = (error: unknown): boolean => {
+	if (typeof error !== 'object' || error === null) return false;
+	const { name, code } = error as { name?: unknown; code?: unknown };
+	return (
+		name === 'NotFoundError' ||
+		name === 'TypeMismatchError' ||
+		code === NOT_FOUND_CODE ||
+		code === TYPE_MISMATCH_CODE
+	);
+};
+
+const isLocked = (error: unknown): boolean =>
+	typeof error === 'object' &&
+	error !== null &&
+	(error as { name?: unknown }).name === 'NoModificationAllowedError';
+
+/** Wartezeiten vor erneuten Versuchen, wenn eine Datei noch gesperrt ist (Millisekunden). */
+const LOCK_RETRY_DELAYS = [15, 40, 100, 250];
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type Location =
 	| { kind: 'dir'; dir: DirectoryHandleLike; parent: DirectoryHandleLike | null; name: string }
@@ -55,8 +77,32 @@ function prefixSegments(prefix: string): string[] {
 	return normalized === '/v1' ? ['v1'] : splitPath(normalized);
 }
 
+/** Öffnet den Schreib-Handle; eine noch gesperrte Datei wird kurz abgewartet statt sofort abgelehnt. */
+async function openSyncHandle(file: FileHandleLike): Promise<SyncAccessHandleLike> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await file.createSyncAccessHandle();
+		} catch (error) {
+			const wait = LOCK_RETRY_DELAYS[attempt];
+			if (!isLocked(error) || wait === undefined) throw error;
+			await delay(wait);
+		}
+	}
+}
+
 export function createOpfsBackend(root: DirectoryHandleLike): StorageBackend {
 	const kind: BackendKind = 'opfs';
+
+	// Verändernde Vorgänge laufen nacheinander. Parallele getDirectoryHandle({create}), removeEntry und
+	// createSyncAccessHandle im selben Ordner (die Download-Engine lädt mehrere Seiten gleichzeitig)
+	// verhalten sich in WebKit nicht verlässlich; die Netzwerkanfragen bleiben parallel, nur das kurze
+	// Schreiben auf die Platte wird gereiht. Lesen und Auflisten sind davon nicht betroffen.
+	let tail: Promise<unknown> = Promise.resolve();
+	function serialized<T>(task: () => Promise<T>): Promise<T> {
+		const run = tail.then(task, task);
+		tail = run.catch(() => undefined);
+		return run;
+	}
 
 	async function dirFor(segments: string[], create: boolean): Promise<DirectoryHandleLike | null> {
 		let dir = root;
@@ -165,40 +211,47 @@ export function createOpfsBackend(root: DirectoryHandleLike): StorageBackend {
 		return (await (await item.dir.getFileHandle(item.name)).getFile()).size;
 	}
 
+	async function writeFile(
+		segments: string[],
+		name: string,
+		bytes: Uint8Array<ArrayBuffer>
+	): Promise<number> {
+		const dir = await dirFor(segments, true);
+		if (!dir) throw new Error('Verzeichnis nicht anlegbar');
+		// Marke zuerst weg: Ab jetzt gilt die Datei nicht mehr, bis alles geschrieben ist.
+		await removeQuiet(dir, name + MARKER_SUFFIX);
+		try {
+			const handle = await openSyncHandle(await dir.getFileHandle(name, { create: true }));
+			try {
+				handle.truncate(0);
+				let at = 0;
+				while (at < bytes.byteLength) {
+					const written = handle.write(bytes.subarray(at), { at });
+					if (written <= 0) throw new Error('OPFS schrieb 0 Byte');
+					at += written;
+				}
+				handle.flush();
+			} finally {
+				handle.close();
+			}
+			await dir.getFileHandle(name + MARKER_SUFFIX, { create: true });
+			return bytes.byteLength;
+		} catch (error) {
+			// Bestmöglich aufräumen; ohne Marke gilt die Datei ohnehin nicht.
+			await removeQuiet(dir, name).catch(() => undefined);
+			throw toStorageError(error);
+		}
+	}
+
 	return {
 		kind,
 
 		async write(path, data) {
 			const segments = splitPath(path);
 			const name = segments.pop() as string;
-			const dir = await dirFor(segments, true);
-			if (!dir) throw new Error('Verzeichnis nicht anlegbar');
-			// Marke zuerst weg: Ab jetzt gilt die Datei nicht mehr, bis alles geschrieben ist.
-			await removeQuiet(dir, name + MARKER_SUFFIX);
-			try {
-				const bytes = new Uint8Array(await data.arrayBuffer());
-				const handle = await (
-					await dir.getFileHandle(name, { create: true })
-				).createSyncAccessHandle();
-				try {
-					handle.truncate(0);
-					let at = 0;
-					while (at < bytes.byteLength) {
-						const written = handle.write(bytes.subarray(at), { at });
-						if (written <= 0) throw new Error('OPFS schrieb 0 Byte');
-						at += written;
-					}
-					handle.flush();
-				} finally {
-					handle.close();
-				}
-				await dir.getFileHandle(name + MARKER_SUFFIX, { create: true });
-				return bytes.byteLength;
-			} catch (error) {
-				// Bestmöglich aufräumen; ohne Marke gilt die Datei ohnehin nicht.
-				await removeQuiet(dir, name).catch(() => undefined);
-				throw toStorageError(error);
-			}
+			// Die Bytes vor dem Einreihen lesen: Der Platz in der Reihe gilt nur dem kurzen Schreiben.
+			const bytes = new Uint8Array(await data.arrayBuffer());
+			return serialized(() => writeFile(segments, name, bytes));
 		},
 
 		async read(path, type) {
@@ -216,24 +269,25 @@ export function createOpfsBackend(root: DirectoryHandleLike): StorageBackend {
 			return type === undefined ? file : file.slice(0, file.size, type);
 		},
 
-		async remove(pathOrPrefix) {
-			const where = await locate(pathOrPrefix);
-			if (!where) return 0;
-			if (where.kind === 'file') {
-				const valid = await exists(where.parent, where.name + MARKER_SUFFIX);
-				await removeQuiet(where.parent, where.name + MARKER_SUFFIX);
-				await removeQuiet(where.parent, where.name);
-				return valid ? 1 : 0;
-			}
-			const { found } = await scan(pathOrPrefix);
-			const count = found.filter((f) => f.valid).length;
-			if (where.parent) await removeQuiet(where.parent, where.name, true);
-			else {
-				// Wurzel: alles unterhalb entfernen, sie selbst bleibt.
-				for await (const [name] of root.entries()) await removeQuiet(root, name, true);
-			}
-			return count;
-		},
+		remove: (pathOrPrefix) =>
+			serialized(async () => {
+				const where = await locate(pathOrPrefix);
+				if (!where) return 0;
+				if (where.kind === 'file') {
+					const valid = await exists(where.parent, where.name + MARKER_SUFFIX);
+					await removeQuiet(where.parent, where.name + MARKER_SUFFIX);
+					await removeQuiet(where.parent, where.name);
+					return valid ? 1 : 0;
+				}
+				const { found } = await scan(pathOrPrefix);
+				const count = found.filter((f) => f.valid).length;
+				if (where.parent) await removeQuiet(where.parent, where.name, true);
+				else {
+					// Wurzel: alles unterhalb entfernen, sie selbst bleibt.
+					for await (const [name] of root.entries()) await removeQuiet(root, name, true);
+				}
+				return count;
+			}),
 
 		async list(prefix): Promise<StorageEntry[]> {
 			const { found } = await scan(prefix);
@@ -251,16 +305,17 @@ export function createOpfsBackend(root: DirectoryHandleLike): StorageBackend {
 			return sum;
 		},
 
-		async sweep(prefix) {
-			const { found, orphanMarkers } = await scan(prefix);
-			let removed = 0;
-			for (const item of found) {
-				if (!item.valid && (await removeQuiet(item.dir, item.name))) removed++;
-			}
-			for (const marker of orphanMarkers) {
-				if (await removeQuiet(marker.dir, marker.name)) removed++;
-			}
-			return removed;
-		}
+		sweep: (prefix) =>
+			serialized(async () => {
+				const { found, orphanMarkers } = await scan(prefix);
+				let removed = 0;
+				for (const item of found) {
+					if (!item.valid && (await removeQuiet(item.dir, item.name))) removed++;
+				}
+				for (const marker of orphanMarkers) {
+					if (await removeQuiet(marker.dir, marker.name)) removed++;
+				}
+				return removed;
+			})
 	};
 }

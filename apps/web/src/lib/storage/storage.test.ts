@@ -10,11 +10,12 @@ import {
 import {
 	chooseBackend,
 	createStorageHost,
+	replyTransferables,
 	type StorageEnvelope,
 	type StorageReply
 } from './host.ts';
 import { FilesDb, createIdbBackend } from './idb-backend.ts';
-import { createOpfsBackend } from './opfs-backend.ts';
+import { createOpfsBackend, type DirectoryHandleLike } from './opfs-backend.ts';
 import {
 	InvalidPathError,
 	chapterPrefix,
@@ -300,6 +301,98 @@ describe('OPFS: Zustandsmarke', () => {
 		await backend.write('/v1/chapters/kavita_1/p/0.bin', blobOf('neu'));
 		expect(await text(await backend.read('/v1/chapters/kavita_1/p/0.bin'))).toBe('neu');
 	});
+
+	it('schreibt viele Seiten gleichzeitig in denselben Ordner (Download-Engine) ohne Verlust', async () => {
+		const sim = createOpfsSimulation();
+		const backend = createOpfsBackend(sim.root);
+		const paths = Array.from({ length: 12 }, (_, i) => `/v1/chapters/kavita_1/p/${i}.bin`);
+		await Promise.all(paths.map((p, i) => backend.write(p, blobOf(`seite-${i}`))));
+		expect((await backend.list('/v1/chapters/kavita_1')).map((e) => e.path)).toEqual(
+			[...paths].sort()
+		);
+		for (const [i, p] of paths.entries())
+			expect(await text(await backend.read(p))).toBe(`seite-${i}`);
+	});
+
+	it('reiht verändernde Vorgänge: nie zwei zugleich im Ordner', async () => {
+		const sim = createOpfsSimulation();
+		let active = 0;
+		let peak = 0;
+		const tracked = new Proxy(sim.root, {
+			get(target, prop, receiver) {
+				const value = Reflect.get(target, prop, receiver);
+				if (prop !== 'getDirectoryHandle' || typeof value !== 'function') return value;
+				return async (...args: unknown[]) => {
+					active++;
+					peak = Math.max(peak, active);
+					try {
+						await new Promise((r) => setTimeout(r, 1));
+						return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
+					} finally {
+						active--;
+					}
+				};
+			}
+		});
+		const backend = createOpfsBackend(tracked);
+		await Promise.all(
+			[0, 1, 2, 3].map((i) => backend.write(`/v1/chapters/kavita_1/p/${i}.bin`, blobOf('x')))
+		);
+		expect(peak).toBe(1);
+	});
+
+	it('wartet kurz, wenn die Datei noch von einem Schreib-Handle gesperrt ist', async () => {
+		const sim = createOpfsSimulation();
+		const backend = createOpfsBackend(sim.root);
+		const path = '/v1/chapters/kavita_1/p/0.bin';
+		await backend.write(path, blobOf('alt'));
+		const dir = await (
+			await (
+				await (await sim.root.getDirectoryHandle('v1')).getDirectoryHandle('chapters')
+			).getDirectoryHandle('kavita_1')
+		).getDirectoryHandle('p');
+		const held = await (await dir.getFileHandle('0.bin')).createSyncAccessHandle();
+		setTimeout(() => held.close(), 30);
+		expect(await backend.write(path, blobOf('neu'))).toBe(3);
+		expect(await text(await backend.read(path))).toBe('neu');
+	});
+
+	it('erkennt "nicht gefunden" auch, wenn der Browser nur den DOMException-Code setzt', async () => {
+		const sim = createOpfsSimulation();
+		const codeOnly = (error: unknown): unknown => {
+			const e = error as { name?: string };
+			return e.name === 'NotFoundError' || e.name === 'TypeMismatchError'
+				? Object.assign(new Error('weg'), {
+						name: 'Error',
+						code: e.name === 'NotFoundError' ? 8 : 17
+					})
+				: error;
+		};
+		const quirkyDir = (dir: DirectoryHandleLike): DirectoryHandleLike =>
+			new Proxy(dir, {
+				get(target, prop, receiver) {
+					const value = Reflect.get(target, prop, receiver);
+					if (typeof value !== 'function') return value;
+					const call = value as (...a: unknown[]) => Promise<unknown>;
+					if (prop === 'getDirectoryHandle') {
+						return async (...args: unknown[]) =>
+							quirkyDir((await call.apply(target, args)) as DirectoryHandleLike);
+					}
+					if (prop !== 'removeEntry' && prop !== 'getFileHandle') return value.bind(target);
+					return async (...args: unknown[]) => {
+						try {
+							return await call.apply(target, args);
+						} catch (error) {
+							throw codeOnly(error);
+						}
+					};
+				}
+			});
+		const backend = createOpfsBackend(quirkyDir(sim.root));
+		// Die Marke fehlt beim ersten Schreiben: removeEntry wirft "nicht gefunden" nur mit Code.
+		await backend.write('/v1/chapters/kavita_1/p/0.bin', blobOf('x'));
+		expect(await backend.read('/v1/chapters/kavita_1/p/9.bin')).toBeNull();
+	});
 });
 
 // ---- Auswahl des Backends, Nachrichtenschnittstelle, Client -----------------------------------
@@ -336,18 +429,77 @@ describe('Backend-Auswahl', () => {
 		const broken = await chooseBackend({ opfs: async () => createOpfsBackend(sim.root), idb });
 		expect(broken.info.kind).toBe('idb');
 	});
+
+	it('erkennt mit der Probe ein OPFS, das erst bei größeren Dateien scheitert', async () => {
+		// Eine Probe mit wenigen Byte hätte das nicht bemerkt; echte Seiten sind Hunderte KB groß.
+		const sim = createOpfsSimulation();
+		sim.faults.failAfterBytes = 50_000;
+		const { backend, info } = await chooseBackend({
+			opfs: async () => createOpfsBackend(sim.root),
+			idb: () => createIdbBackend(new FilesDb(`files-test-${dbCounter++}`))
+		});
+		expect(backend.kind).toBe('idb');
+		expect(info.fallbackReason).toBeTruthy();
+		expect(sim.allFiles()).toEqual([]);
+	});
 });
 
+describe('IndexedDB-Rückfall: Bytes statt Blobs', () => {
+	it('legt neue Dateien als ArrayBuffer ab, nicht als Blob', async () => {
+		const db = new FilesDb(`files-test-${dbCounter++}`);
+		const backend = createIdbBackend(db);
+		const path = '/v1/chapters/kavita_1/p/0.bin';
+		await backend.write(path, new Blob([Uint8Array.from([1, 2, 3])], { type: 'image/png' }));
+		const row = await db.blobs.get(path);
+		expect(row?.data instanceof Blob).toBe(false);
+		expect((row?.data as ArrayBuffer).byteLength).toBe(3);
+		const back = await backend.read(path);
+		expect(back?.type).toBe('image/png');
+		expect([...new Uint8Array(await back!.arrayBuffer())]).toEqual([1, 2, 3]);
+		db.close();
+		await db.delete();
+	});
+
+	it('liest ältere Zeilen, die noch einen Blob enthalten', async () => {
+		const db = new FilesDb(`files-test-${dbCounter++}`);
+		const backend = createIdbBackend(db);
+		const path = '/v1/chapters/kavita_1/p/0.bin';
+		await db.blobs.put({ path, data: new Blob(['alt'], { type: 'image/jpeg' }) });
+		await db.meta.put({ path, bytes: 3, type: 'image/jpeg' });
+		const back = await backend.read(path);
+		expect(await back?.text()).toBe('alt');
+		expect(back?.type).toBe('image/jpeg');
+		expect((await backend.read(path, 'image/webp'))?.type).toBe('image/webp');
+		db.close();
+		await db.delete();
+	});
+});
+
+/** Wirft, wenn eine Nachricht Blob oder File enthält: Sie sollen die Worker-Grenze nie überqueren. */
+function assertBytesOnly(value: unknown, where: string): void {
+	if (value instanceof Blob) throw new Error(`${where}: Blob/File über die Worker-Grenze`);
+	if (typeof value === 'object' && value !== null && !(value instanceof ArrayBuffer)) {
+		for (const inner of Object.values(value)) assertBytesOnly(inner, where);
+	}
+}
+
 function fakeWorker(
-	host: ReturnType<typeof createStorageHost>
+	host: ReturnType<typeof createStorageHost>,
+	sent: StorageEnvelope[] = []
 ): WorkerLike & { terminated: boolean } {
 	const listeners: ((e: MessageEvent<StorageReply>) => void)[] = [];
 	const worker = {
 		terminated: false,
-		postMessage(message: StorageEnvelope) {
-			// Wie postMessage: Der Umschlag wird kopiert, die Antwort kommt asynchron.
-			void host.reply(structuredClone(message)).then((reply) => {
-				for (const l of listeners) l({ data: reply } as MessageEvent<StorageReply>);
+		postMessage(message: StorageEnvelope, transfer: Transferable[]) {
+			assertBytesOnly(message, 'Anfrage');
+			// Wie postMessage: Der Umschlag wird kopiert (Puffer der Transferliste wandern), die Antwort
+			// kommt asynchron.
+			const received = structuredClone(message, { transfer });
+			sent.push(message);
+			void host.reply(received).then((reply) => {
+				assertBytesOnly(reply, 'Antwort');
+				const copy = structuredClone(reply, { transfer: replyTransferables(reply) });
+				for (const l of listeners) l({ data: copy } as MessageEvent<StorageReply>);
 			});
 		},
 		addEventListener(type: string, listener: unknown) {
@@ -385,6 +537,52 @@ describe('Storage-Client über die Nachrichtenschnittstelle', () => {
 		expect(await client.remove(chapterPrefix('kavita:7'))).toBe(1);
 		expect(await client.read(path)).toBeNull();
 		expect(await client.sweep('/v1')).toBe(0);
+	});
+
+	it.each(['opfs', 'idb'] as const)(
+		'überträgt Seiten als Bytes (kein Blob, Puffer wandert) und gibt Typ und Inhalt zurück: %s',
+		async (kind) => {
+			const sent: StorageEnvelope[] = [];
+			const c = createWorkerStorageClient(
+				fakeWorker(
+					createStorageHost({
+						opfs: kind === 'opfs' ? async () => createOpfsBackend(sim.root) : undefined,
+						idb: () => createIdbBackend(new FilesDb(`files-test-${dbCounter++}`))
+					}),
+					sent
+				)
+			);
+			expect((await c.info()).kind).toBe(kind);
+			const bytes = Uint8Array.from({ length: 300_000 }, (_, i) => (i * 7) & 0xff);
+			const path = pagePath('kavita:101', 0);
+			expect(await c.write(path, new Blob([bytes], { type: 'image/jpeg' }))).toBe(bytes.length);
+
+			const write = sent.find((m) => m.request.op === 'write')?.request;
+			expect(write).toMatchObject({ op: 'write', type: 'image/jpeg' });
+			// Übertragen: Der Puffer des Absenders ist leer.
+			expect((write as { data: ArrayBuffer }).data.byteLength).toBe(0);
+
+			const back = await c.read(path);
+			expect(back).toBeInstanceOf(Blob);
+			// OPFS merkt sich den Typ nicht (Aufrufer geben ihn beim Lesen an), IndexedDB schon.
+			expect(back?.type).toBe(kind === 'idb' ? 'image/jpeg' : '');
+			expect(new Uint8Array(await back!.arrayBuffer())).toEqual(bytes);
+			expect((await c.read(path, 'image/webp'))?.type).toBe('image/webp');
+			expect(await c.read(pagePath('kavita:101', 1))).toBeNull();
+		}
+	);
+
+	it('speichert mehrere gleichzeitig geschriebene Seiten (wie die Download-Engine)', async () => {
+		await client.info();
+		const pages = [0, 1, 2, 3, 4];
+		await Promise.all(
+			pages.map((n) => client.write(pagePath('kavita:101', n), blobOf(`seite ${n}`, 'image/png')))
+		);
+		expect((await client.list(chapterPrefix('kavita:101'))).map((e) => e.path)).toEqual(
+			pages.map((n) => pagePath('kavita:101', n))
+		);
+		for (const n of pages)
+			expect(await text(await client.read(pagePath('kavita:101', n)))).toBe(`seite ${n}`);
 	});
 
 	it('gibt QuotaExceededError und andere Fehler mit Namen weiter', async () => {

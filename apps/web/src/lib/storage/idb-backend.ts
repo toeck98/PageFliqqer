@@ -26,7 +26,12 @@ interface FileMeta {
 
 interface FileBlob {
 	path: string;
-	data: Blob;
+	/**
+	 * Neu geschriebene Dateien liegen als ArrayBuffer vor: WebKit lehnt Blobs in IndexedDB-Transaktionen
+	 * teils ab ("Error preparing Blob/File data to be stored in object store"), vor allem Blobs aus dem
+	 * Netz oder aus einem anderen Thread. Ältere Zeilen können noch Blobs enthalten; read() liest beides.
+	 */
+	data: ArrayBuffer | Blob;
 }
 
 export class FilesDb extends Dexie {
@@ -61,10 +66,14 @@ export function createIdbBackend(db: FilesDb = new FilesDb()): StorageBackend {
 		async write(path, data) {
 			splitPath(path);
 			try {
-				const bytes = data.size;
+				// Bytes lesen, bevor die Transaktion beginnt: Innerhalb einer IndexedDB-Transaktion darf
+				// nichts anderes als IndexedDB-Anfragen abgewartet werden, sonst endet sie vorzeitig.
+				const buffer = await data.arrayBuffer();
+				const bytes = buffer.byteLength;
+				const type = data.type;
 				await db.transaction('rw', db.meta, db.blobs, async () => {
-					await db.blobs.put({ path, data });
-					await db.meta.put({ path, bytes, type: data.type });
+					await db.blobs.put({ path, data: buffer });
+					await db.meta.put({ path, bytes, type });
 				});
 				return bytes;
 			} catch (error) {
@@ -77,7 +86,9 @@ export function createIdbBackend(db: FilesDb = new FilesDb()): StorageBackend {
 			const [meta, blob] = await Promise.all([db.meta.get(path), db.blobs.get(path)]);
 			if (!meta || !blob) return null;
 			const mime = type ?? meta.type;
-			return mime === blob.data.type ? blob.data : blob.data.slice(0, blob.data.size, mime);
+			const stored = blob.data;
+			if (!(stored instanceof Blob)) return new Blob([stored], { type: mime });
+			return mime === stored.type ? stored : stored.slice(0, stored.size, mime);
 		},
 
 		async remove(pathOrPrefix) {

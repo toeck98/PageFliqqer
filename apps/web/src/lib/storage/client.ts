@@ -12,10 +12,12 @@ import type { BackendKind, StorageBackend, StorageEntry } from './backend.ts';
 import {
 	createStorageHost,
 	deserializeError,
+	requestTransferables,
 	type StorageEnvelope,
 	type StorageInfo,
 	type StorageReply,
-	type StorageRequest
+	type StorageRequest,
+	type StoredBytes
 } from './host.ts';
 import { createIdbBackend } from './idb-backend.ts';
 
@@ -43,7 +45,7 @@ export interface StorageClient {
 
 /** Was der Client vom Worker braucht (Worker und Test-Attrappen erfüllen es). */
 export interface WorkerLike {
-	postMessage(message: StorageEnvelope): void;
+	postMessage(message: StorageEnvelope, transfer: Transferable[]): void;
 	addEventListener(type: 'message', listener: (event: MessageEvent<StorageReply>) => void): void;
 	addEventListener(type: 'error', listener: (event: ErrorEvent) => void): void;
 	terminate(): void;
@@ -53,8 +55,13 @@ function clientOver(send: (request: StorageRequest) => Promise<unknown>, close: 
 	const call = <T>(request: StorageRequest) => send(request) as Promise<T>;
 	const client: StorageClient = {
 		info: () => call<StorageInfo>({ op: 'info' }),
-		write: (path, data) => call<number>({ op: 'write', path, data }),
-		read: (path, type) => call<Blob | null>({ op: 'read', path, type }),
+		// Nur Bytes überqueren die Worker-Grenze (siehe StoredBytes in host.ts), nie Blob oder File.
+		write: async (path, data) =>
+			call<number>({ op: 'write', path, data: await data.arrayBuffer(), type: data.type }),
+		read: async (path, type) => {
+			const stored = await call<StoredBytes | null>({ op: 'read', path, type });
+			return stored ? new Blob([stored.data], { type: stored.type }) : null;
+		},
 		remove: (path) => call<number>({ op: 'remove', path }),
 		list: (prefix) => call<StorageEntry[]>({ op: 'list', prefix }),
 		usage: (prefix) => call<number>({ op: 'usage', prefix }),
@@ -88,7 +95,7 @@ export function createWorkerStorageClient(worker: WorkerLike): StorageClient {
 			new Promise((resolve, reject) => {
 				const id = nextId++;
 				pending.set(id, { resolve, reject });
-				worker.postMessage({ id, request });
+				worker.postMessage({ id, request }, requestTransferables(request));
 			}),
 		() => {
 			for (const waiting of pending.values())
