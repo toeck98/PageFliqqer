@@ -136,6 +136,9 @@ test.describe('EPUB (P5)', () => {
 		await page.keyboard.press('ArrowRight');
 		await expect(page.locator('.reading-section.book-content h2#kap-1')).toBeVisible();
 
+		// Sicherstellen, dass das lokale Speichern in IndexedDB vor der Navigation abgeschlossen ist
+		await page.waitForTimeout(300);
+
 		await context.setOffline(false);
 		await page.goto('/downloads');
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
