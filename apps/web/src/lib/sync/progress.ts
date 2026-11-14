@@ -51,6 +51,8 @@ export interface ProgressDeps {
 	repos: Pick<Repos, 'progress' | 'outbox'>;
 	isOnline(): boolean;
 	now(): number;
+	/** Uhrenabgleich mit dem Server (clock.ts); ohne ihn gelten beide Uhren als gleich. */
+	clock?: { toServerTime(deviceMs: number): number; toDeviceTime(serverMs: number): number };
 }
 
 export interface ProgressTarget {
@@ -129,12 +131,15 @@ export async function resumeChapter(
 	// Ein Eintrag aus der Zeit vor dem Lesen ("0001-01-01") oder ein unlesbarer Wert ist kein Stand.
 	const serverHasState = server !== undefined && Number.isFinite(serverMs) && serverMs > 0;
 
-	if (server && serverHasState && (!local || serverMs > local.updatedAtLocal)) {
+	const localInServerTime = local
+		? (deps.clock?.toServerTime(local.updatedAtLocal) ?? local.updatedAtLocal)
+		: 0;
+	if (server && serverHasState && (!local || serverMs > localInServerTime)) {
 		await deps.repos.progress.put({
 			...toRecord(target, local),
 			pageNum: server.pageNum,
 			bookScrollId: server.bookScrollId ?? null,
-			updatedAtLocal: serverMs,
+			updatedAtLocal: deps.clock?.toDeviceTime(serverMs) ?? serverMs,
 			serverLastModifiedUtc: server.lastModifiedUtc,
 			dirty: false
 		});

@@ -7,6 +7,7 @@ import { KAVITA_SOURCE_ID, kavitaSourceRecord } from '#lib/sources/kavita.ts';
 import { createSourceFromRecord, registry } from '#lib/sources/registry.ts';
 import { getRepos } from '#lib/storage/repos/index.ts';
 import { deleteAllLocalData } from '#lib/storage/reset.ts';
+import { serverClock, withClockObservation } from '#lib/sync/clock.ts';
 import type { AuthRecord } from '#lib/storage/schema.ts';
 import { performSignOut, planSignOut, type SignOutDeps, type SignOutPlan } from './signout.ts';
 import type { VerifyResult } from './verify.ts';
@@ -52,6 +53,8 @@ class Session {
 		registry.register(
 			createSourceFromRecord(record, {
 				getAuthKey: () => this.key,
+				// Der Date-Kopf jeder Antwort stellt die Uhr für die Konfliktregel (T-306, D-11).
+				fetch: withClockObservation((input, init) => fetch(input, init), serverClock),
 				onUnauthorized: () => this.invalidate()
 			})
 		);

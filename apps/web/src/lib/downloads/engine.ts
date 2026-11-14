@@ -46,12 +46,15 @@ export interface EngineStatus {
 	working: boolean;
 }
 
-/** Vorrang der Herkunft: Bei erneutem Einreihen gewinnt die stärkere (D-11, T-312: manuell vor Liste). */
+/**
+ * Vorrang der Herkunft: Bei erneutem Einreihen gewinnt die stärkere. Einzeln Vorgemerktes (manual) schlägt
+ * alles; Regel und Reise schlagen Listen, damit das Löschen einer Liste sie nicht mitnimmt (T-312).
+ */
 export const ORIGIN_RANK: Record<DownloadOrigin, number> = {
 	manual: 5,
-	list: 4,
-	rule: 3,
-	trip: 2,
+	trip: 4,
+	rule: 4,
+	list: 3,
 	ahead: 1
 };
 

@@ -44,7 +44,12 @@ export function pagesRepo(db: ReaderDb) {
 		put: (record: PageRecord) => db.pages.put(record),
 		putMany: (records: PageRecord[]) => db.pages.bulkPut(records),
 		byChapter: (chapterId: string) => db.pages.where('chapterId').equals(chapterId).sortBy('page'),
-		countByChapter: (chapterId: string) => db.pages.where('chapterId').equals(chapterId).count()
+		countByChapter: (chapterId: string) => db.pages.where('chapterId').equals(chapterId).count(),
+		/** Alle Seiteneinträge (Integritätsprüfung). */
+		all: () => db.pages.toArray(),
+		removeMany: (keys: [string, number][]) => db.pages.bulkDelete(keys),
+		/** Entfernt alle Seiteneinträge eines Kapitels. */
+		removeChapter: (chapterId: string) => db.pages.where('chapterId').equals(chapterId).delete()
 	};
 }
 
@@ -53,6 +58,9 @@ export function epubResourcesRepo(db: ReaderDb) {
 		get: (chapterId: string, file: string) => db.epubResources.get([chapterId, file]),
 		put: (record: EpubResourceRecord) => db.epubResources.put(record),
 		byChapter: (chapterId: string) =>
-			db.epubResources.where('chapterId').equals(chapterId).toArray()
+			db.epubResources.where('chapterId').equals(chapterId).toArray(),
+		/** Alle EPUB-Ressourceneinträge (Integritätsprüfung). */
+		all: () => db.epubResources.toArray(),
+		removeMany: (keys: [string, string][]) => db.epubResources.bulkDelete(keys)
 	};
 }

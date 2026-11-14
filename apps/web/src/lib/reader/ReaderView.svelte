@@ -6,12 +6,22 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { online } from '#lib/app/online.svelte.ts';
+	import { createReadAheadTrigger, type ReadAheadTrigger } from '#lib/downloads/read-ahead.ts';
+	import { getDownloadEngine } from '#lib/downloads/service.svelte.ts';
+	import { freeStorageBytes } from '#lib/downloads/space.ts';
 	import { activeSource } from '#lib/library/context.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { isOfflineError } from '#lib/sources/errors.ts';
 	import type { ContentKey } from '#lib/sources/keys.ts';
 	import type { ReadableUnit } from '#lib/sources/types.ts';
+	import { getStorageClient } from '#lib/storage/client.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
+	import {
+		accrueOfflineReading,
+		countOfflineChapter,
+		createOfflineReadingClock,
+		updateCounters
+	} from '#lib/sync/backup.ts';
 	import {
 		createProgressTracker,
 		resolveChapterChange,
@@ -30,9 +40,11 @@
 		type SearchParams
 	} from './context.ts';
 	import { isActivatable, isTypingTarget, keyAction } from './keys.ts';
+	import { createLocalPageReader, describeLocalUnit, touchDownload } from './offline-unit.ts';
 	import { createPageLoader, type PageLoader } from './page-loader.ts';
 	import PagedViewer from './PagedViewer.svelte';
 	import {
+		listScope,
 		loadPrefs,
 		savePrefs,
 		seriesScope,
@@ -65,6 +77,7 @@
 	let page = $state(0);
 	let loader = $state.raw<PageLoader>();
 	let tracker: ProgressTracker | undefined;
+	let readAhead: ReadAheadTrigger | undefined;
 	let seriesName = $state('');
 	let listTitle = $state('');
 	let listPosition = $state.raw<ListPosition | null>(null);
@@ -80,6 +93,10 @@
 	let retry = $state(0);
 
 	const repos = getRepos();
+	const offlineClock = createOfflineReadingClock({
+		now: () => Date.now(),
+		isOnline: () => online.online
+	});
 	const progressDeps = (): ProgressDeps => ({
 		source: activeSource(),
 		repos,
@@ -150,7 +167,8 @@
 						const ctx = contextFromSearch(params, next.seriesKey);
 						const loaded = await loadPrefs(repos, {
 							libraryKey: next.libraryKey,
-							seriesKey: next.seriesKey
+							seriesKey: next.seriesKey,
+							listKey: ctx.kind === 'list' ? ctx.readingListKey : undefined
 						});
 						const target = {
 							chapterKey: key,
@@ -168,6 +186,7 @@
 						localLoader = createPageLoader(
 							{
 								fetchPage: (chapter, index, o) => source.fetchPage(chapter, index, o),
+								readLocal: createLocalPageReader({ repos, storage: getStorageClient() }),
 								createObjectURL: (blob) => URL.createObjectURL(blob),
 								revokeObjectURL: (url) => URL.revokeObjectURL(url)
 							},
@@ -180,6 +199,8 @@
 						localTracker = createProgressTracker(progressDeps(), target);
 						localTracker.setBaseline(startPage);
 						if (resume.needsSync) void localTracker.flush();
+						void touchDownload(repos, key, Date.now()).catch(() => undefined);
+						offlineClock.reset();
 
 						const service = contextService();
 						const ref = { chapterKey: key, seriesKey: next.seriesKey, volumeKey: next.volumeKey };
@@ -198,12 +219,23 @@
 						page = startPage;
 						loader = localLoader;
 						tracker = localTracker;
+						readAhead = createReadAheadTrigger({
+							settings: () => ({ enabled: prefs.readAhead, threshold: prefs.readAheadAt }),
+							isOnline: () => online.online,
+							next: () => service.neighbor(ctx, ref, 'next'),
+							existing: (id) => repos.downloads.get(id),
+							estimate: (id) => source.estimateSize('chapter', id),
+							freeBytes: () => freeStorageBytes(),
+							enqueue: (id) => getDownloadEngine().enqueue(id, { origin: 'ahead' }),
+							now: () => Date.now()
+						});
 						listPosition = position;
 						prevNeighbor = before;
 						nextNeighbor = after;
 						seriesName = series?.name ?? '';
 						listTitle = list?.title ?? '';
 						status = 'ready';
+						void readAhead.onPage(startPage, next.pages).catch(() => undefined);
 					} catch (error) {
 						if (signal.aborted) return;
 						fail(isOfflineError(error) ? 'offline' : 'failed');
@@ -221,7 +253,7 @@
 		};
 	});
 
-	/** Beschreibt das Kapitel online; ohne Netz aus dem lokalen Spiegel (ohne Seitenmaße). */
+	/** Beschreibt das Kapitel online; ohne Netz aus dem lokalen Spiegel (chapters, downloads, pages). */
 	async function describe(key: ContentKey, signal: AbortSignal): Promise<ReadableUnit | undefined> {
 		const source = activeSource();
 		if (source && online.online) {
@@ -235,17 +267,7 @@
 				if (!isOfflineError(error)) throw error;
 			}
 		}
-		const local = await repos.chapters.get(key);
-		if (!local) return undefined;
-		return {
-			key,
-			seriesKey: local.seriesId,
-			volumeKey: local.volumeId,
-			libraryKey: local.libraryId,
-			format: local.format,
-			pages: local.pages,
-			title: local.title
-		};
+		return describeLocalUnit(repos, key);
 	}
 
 	// ---- Seite wechseln, Kapitel wechseln ----------------------------------------------------------
@@ -255,6 +277,16 @@
 		const clamped = Math.min(Math.max(0, Math.trunc(next)), Math.max(0, unit.pages - 1));
 		page = clamped;
 		void tracker?.update(clamped);
+		void readAhead?.onPage(clamped, unit.pages).catch(() => undefined);
+		const deltaMs = offlineClock.touch();
+		const atLastPage = !online.online && unit.pages > 0 && clamped >= unit.pages - 1;
+		if (deltaMs > 0 || atLastPage) {
+			const currentKey = chapterKey;
+			void updateCounters(repos, Date.now(), (counters) => {
+				const withTime = accrueOfflineReading(counters, deltaMs);
+				return atLastPage ? countOfflineChapter(withTime, currentKey) : withTime;
+			}).catch(() => undefined);
+		}
 	}
 
 	/** Suchparameter für den Wechsel zu einem anderen Kapitel: Lesekontext bleibt, optional ans Ende. */
@@ -314,7 +346,14 @@
 
 	function applyPrefs(changes: Partial<ReaderPrefs>): void {
 		prefs = { ...prefs, ...changes };
-		if (unit) void savePrefs(repos, seriesScope(unit.seriesKey), changes);
+		if (!unit) return;
+		if ('readAhead' in changes && context?.kind === 'list') {
+			const { readAhead: listReadAhead, ...rest } = changes;
+			void savePrefs(repos, listScope(context.readingListKey), { readAhead: listReadAhead });
+			if (Object.keys(rest).length > 0) void savePrefs(repos, seriesScope(unit.seriesKey), rest);
+			return;
+		}
+		void savePrefs(repos, seriesScope(unit.seriesKey), changes);
 	}
 
 	// ---- Tastatur und Lebenszyklus -----------------------------------------------------------------

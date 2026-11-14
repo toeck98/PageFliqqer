@@ -24,6 +24,10 @@ export interface ReaderPrefs {
 	/** Paarbildung der Doppelansicht um eine Seite verschoben (FR-609). */
 	offset: boolean;
 	tapZones: TapZones;
+	/** "Immer eins voraus": nächstes Element automatisch laden (T-313, FR-314). */
+	readAhead: boolean;
+	/** Anteil des aktuellen Elements (0,5 bis 0,99), ab dem das nächste geladen wird. */
+	readAheadAt: number;
 }
 
 export const DEFAULT_PREFS: ReaderPrefs = {
@@ -32,8 +36,13 @@ export const DEFAULT_PREFS: ReaderPrefs = {
 	fit: 'contain',
 	coverAlone: true,
 	offset: false,
-	tapZones: 'sides'
+	tapZones: 'sides',
+	readAhead: true,
+	readAheadAt: 0.8
 };
+
+export const MIN_READ_AHEAD_AT = 0.5;
+export const MAX_READ_AHEAD_AT = 0.99;
 
 export const DIRECTIONS: readonly ReadingDirection[] = ['ltr', 'rtl', 'vertical', 'webtoon'];
 export const LAYOUTS: readonly LayoutPref[] = ['single', 'double', 'auto', 'scroll'];
@@ -59,6 +68,14 @@ export function parsePrefs(raw: Record<string, unknown> | undefined): Partial<Re
 	if (tapZones) out.tapZones = tapZones;
 	if (typeof raw.coverAlone === 'boolean') out.coverAlone = raw.coverAlone;
 	if (typeof raw.offset === 'boolean') out.offset = raw.offset;
+	if (typeof raw.readAhead === 'boolean') out.readAhead = raw.readAhead;
+	if (
+		typeof raw.readAheadAt === 'number' &&
+		raw.readAheadAt >= MIN_READ_AHEAD_AT &&
+		raw.readAheadAt <= MAX_READ_AHEAD_AT
+	) {
+		out.readAheadAt = raw.readAheadAt;
+	}
 	return out;
 }
 
@@ -66,6 +83,8 @@ export interface PrefLayers {
 	global?: Partial<ReaderPrefs>;
 	library?: Partial<ReaderPrefs>;
 	series?: Partial<ReaderPrefs>;
+	/** Leseliste, in deren Kontext gelesen wird; gilt über der Serie (T-313). */
+	list?: Partial<ReaderPrefs>;
 }
 
 /** Wirksame Einstellungen aus den Ebenen und der Art der Bibliothek (Manga: rechts nach links). */
@@ -76,7 +95,8 @@ export function resolvePrefs(layers: PrefLayers, libraryKind?: LibraryKind): Rea
 		...mangaDefault,
 		...layers.global,
 		...layers.library,
-		...layers.series
+		...layers.series,
+		...layers.list
 	};
 }
 
@@ -123,10 +143,13 @@ export function spreadOptionsFor(prefs: ReaderPrefs, landscape: boolean): Spread
 export const globalScope = (): ReaderPrefsScope => 'global';
 export const libraryScope = (libraryKey: string): ReaderPrefsScope => `library:${libraryKey}`;
 export const seriesScope = (seriesKey: string): ReaderPrefsScope => `series:${seriesKey}`;
+export const listScope = (listKey: string): ReaderPrefsScope => `list:${listKey}`;
 
 export interface PrefsScopes {
 	libraryKey: string;
 	seriesKey: string;
+	/** Gesetzt, wenn der Reader im Kontext einer Leseliste geöffnet wurde. */
+	listKey?: string;
 	libraryKind?: LibraryKind;
 }
 
@@ -134,17 +157,19 @@ type PrefsRepos = Pick<Repos, 'readerPrefs' | 'libraries'>;
 
 /** Lädt die wirksamen Einstellungen für eine Serie. */
 export async function loadPrefs(repos: PrefsRepos, scopes: PrefsScopes): Promise<ReaderPrefs> {
-	const [global, library, series, libraryRecord] = await Promise.all([
+	const [global, library, series, list, libraryRecord] = await Promise.all([
 		repos.readerPrefs.get(globalScope()),
 		repos.readerPrefs.get(libraryScope(scopes.libraryKey)),
 		repos.readerPrefs.get(seriesScope(scopes.seriesKey)),
+		scopes.listKey ? repos.readerPrefs.get(listScope(scopes.listKey)) : undefined,
 		scopes.libraryKind ? undefined : repos.libraries.get(scopes.libraryKey)
 	]);
 	return resolvePrefs(
 		{
 			global: parsePrefs(global?.prefs),
 			library: parsePrefs(library?.prefs),
-			series: parsePrefs(series?.prefs)
+			series: parsePrefs(series?.prefs),
+			list: parsePrefs(list?.prefs)
 		},
 		scopes.libraryKind ?? libraryRecord?.type
 	);

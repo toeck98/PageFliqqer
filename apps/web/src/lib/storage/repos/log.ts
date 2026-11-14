@@ -19,6 +19,14 @@ export function logRepo(db: ReaderDb) {
 		},
 		/** Neueste zuerst. */
 		recent: (limit = 200) => db.log.orderBy('ts').reverse().limit(limit).toArray(),
+		/** Neueste Einträge eines Bereichs (z. B. "sync" für das Sync-Protokoll), neueste zuerst. */
+		recentByArea: (area: string, limit = 50) =>
+			db.log
+				.orderBy('ts')
+				.reverse()
+				.filter((entry) => entry.area === area)
+				.limit(limit)
+				.toArray(),
 		count: () => db.log.count(),
 		/** Kürzt auf die neuesten `keep` Einträge. */
 		async trim(keep: number = LOG_LIMIT): Promise<void> {
