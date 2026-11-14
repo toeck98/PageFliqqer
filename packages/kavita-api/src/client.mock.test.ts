@@ -51,6 +51,28 @@ describe('Client gegen Mock-Kavita', () => {
 		expect((await a.pageImage(101, 0)).type).toBe('image/png');
 	});
 
+	it('liefert Buchinfo, Inhaltsverzeichnis, rohes Seiten-HTML und Ressourcen (A-28 bis A-31)', async () => {
+		const a = api();
+		const info = await a.bookInfo(401);
+		expect(info.pages).toBe(5);
+		expect(info.seriesFormat).toBe(3);
+		const toc = await a.bookChapters(401);
+		expect(toc).toHaveLength(5);
+		expect(toc[2]).toMatchObject({ title: 'Abschnitt 3', part: 'kap-2', page: 2 });
+
+		const html = await a.bookPage(401, 1);
+		// Gemessen (T-008): rohes HTML, kein JSON-String; Ressourcen-URLs tragen Host und Schlüssel.
+		expect(html.startsWith('<div class="book-content">')).toBe(true);
+		expect(html).toContain('/api/book/401/book-resources?apiKey=');
+		expect(html).toContain('id="p-1-1"');
+
+		const resource = await a.bookResource(401, 'cover.svg');
+		expect(resource.type).toBe('image/svg+xml');
+		expect(await resource.text()).toContain('<svg');
+		await expect(a.bookResource(401, 'gibt-es-nicht.png')).rejects.toBeInstanceOf(NotFoundError);
+		await expect(a.bookInfo(101)).rejects.toBeInstanceOf(NotFoundError);
+	});
+
 	it('meldet Fortschritt und liest ihn zurück (A-19, A-20)', async () => {
 		const a = api();
 		await a.saveProgress({ libraryId: 1, seriesId: 1, volumeId: 11, chapterId: 101, pageNum: 5 });

@@ -3,19 +3,21 @@
 // Ein Kapitel ist eine Einheit aus einzelnen Arbeitsschritten (bei Bildern und PDFs: Seiten). Der Handler
 // beschreibt die Einheit, bestimmt, was noch fehlt, und holt einen Schritt. Die Engine kümmert sich um
 // Warteschlange, Parallelität, Wiederholung, Pause und Anhalten. 'image' und 'pdf' (extractPdf über
-// A-16/A-17, handlers/pdf.ts) gibt es jetzt; 'epub' (P5, Seiten und Ressourcen) kommt als weiterer Handler hinzu.
+// A-16/A-17, handlers/pdf.ts) laden Seitenbilder; 'epub' (handlers/epub.ts, T-507) lädt Buchseiten
+// (A-30) und ihre Ressourcen (A-31) einmalig.
 
 import type { ContentKey } from '#lib/sources/keys.ts';
 import type { ContentFormat, ContentSource } from '#lib/sources/types.ts';
 import type { StorageClient } from '#lib/storage/client.ts';
 import type { Repos } from '#lib/storage/repos/index.ts';
+import { epubHandler } from './handlers/epub.ts';
 import { createPagedHandler } from './handlers/paged.ts';
 import { pdfHandler } from './handlers/pdf.ts';
 
 export interface HandlerContext {
 	source: ContentSource;
 	storage: StorageClient;
-	repos: Pick<Repos, 'chapters' | 'pages' | 'downloads'>;
+	repos: Pick<Repos, 'chapters' | 'pages' | 'downloads' | 'epubResources'>;
 	now(): number;
 }
 
@@ -49,8 +51,12 @@ export interface UnitHandler {
 /** Bild-Handler: Seiten werden einzeln über A-17 geholt und unverändert gespeichert. */
 export const imageHandler: UnitHandler = createPagedHandler({ kind: 'image', callOptions: {} });
 
-export { pdfHandler };
+export { epubHandler, pdfHandler };
 
 export type HandlerMap = Partial<Record<ContentFormat, UnitHandler>>;
 
-export const DEFAULT_HANDLERS: HandlerMap = { image: imageHandler, pdf: pdfHandler };
+export const DEFAULT_HANDLERS: HandlerMap = {
+	image: imageHandler,
+	pdf: pdfHandler,
+	epub: epubHandler
+};

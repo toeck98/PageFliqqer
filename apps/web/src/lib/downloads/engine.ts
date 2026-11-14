@@ -68,7 +68,7 @@ export function backoffDelay(
 }
 
 export interface EngineDeps {
-	repos: Pick<Repos, 'downloads' | 'pages' | 'chapters' | 'log'>;
+	repos: Pick<Repos, 'downloads' | 'pages' | 'chapters' | 'log' | 'epubResources'>;
 	storage: StorageClient;
 	/** Die Quelle, die diesen Schlüssel vergeben hat (registry.forKey). */
 	sourceFor(key: ContentKey): ContentSource;

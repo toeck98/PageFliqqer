@@ -219,3 +219,62 @@ describe('Seitenweise Listen', () => {
 		expect(body.statements).toEqual([{ field: 19, comparison: 0, value: '2' }]);
 	});
 });
+
+describe('Book-API (A-28 bis A-31, D-08)', () => {
+	const html = (body: string) =>
+		new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+	it('liest book-page als Text, nicht als JSON, mit Seite im Query und Key im Header', async () => {
+		const page = '<div class=" calibre"><style>.a{}</style><p>Hallo</p></div>';
+		const { api, seen } = setup(() => html(page));
+		expect(await api.bookPage(401, 3)).toBe(page);
+		const url = new URL(seen[0]?.url ?? '');
+		expect(url.pathname).toBe('/api/Book/401/book-page');
+		expect(url.searchParams.get('page')).toBe('3');
+		expect(url.searchParams.has('apiKey')).toBe(false);
+		expect(seen[0]?.headers.get('x-api-key')).toBe(KEY);
+	});
+
+	it('entpackt als Rückfall einen JSON-String (Quelltext von develop)', async () => {
+		const { api } = setup(() => json('<p>Hallo "Welt"</p>'));
+		expect(await api.bookPage(401, 0)).toBe('<p>Hallo "Welt"</p>');
+	});
+
+	it('lässt HTML, das nicht mit einem Anführungszeichen beginnt, unverändert', async () => {
+		const { api } = setup(() => html('  <p>"zitiert"</p>'));
+		expect(await api.bookPage(401, 0)).toBe('  <p>"zitiert"</p>');
+	});
+
+	it('holt book-info und das Inhaltsverzeichnis', async () => {
+		const { api, seen } = setup((request) =>
+			request.url.includes('book-info')
+				? json({ bookTitle: 'Testbuch', pages: 5 })
+				: json([{ title: 'Kap', part: 'k0', page: 0, children: [] }])
+		);
+		expect((await api.bookInfo(401)).pages).toBe(5);
+		expect((await api.bookChapters(401))[0]?.title).toBe('Kap');
+		expect(seen.map((r) => new URL(r.url).pathname)).toEqual([
+			'/api/Book/401/book-info',
+			'/api/Book/401/chapters'
+		]);
+	});
+
+	it('holt eine Ressource als Blob, mit kodiertem Dateinamen und ohne apiKey', async () => {
+		const { api, seen } = setup(
+			() => new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } })
+		);
+		const blob = await api.bookResource(401, 'OEBPS/Bilder/a b.svg');
+		expect(blob.type).toBe('image/svg+xml');
+		const url = new URL(seen[0]?.url ?? '');
+		expect(url.pathname).toBe('/api/Book/401/book-resources');
+		expect(url.searchParams.get('file')).toBe('OEBPS/Bilder/a b.svg');
+		expect(url.searchParams.has('apiKey')).toBe(false);
+		expect(seen[0]?.headers.get('x-api-key')).toBe(KEY);
+	});
+
+	it('bildet 404 auf NotFoundError ab', async () => {
+		const { api } = setup(() => new Response('', { status: 404 }));
+		await expect(api.bookResource(401, 'fehlt.png')).rejects.toBeInstanceOf(NotFoundError);
+		await expect(api.bookPage(401, 99)).rejects.toBeInstanceOf(NotFoundError);
+	});
+});

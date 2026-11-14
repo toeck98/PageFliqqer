@@ -13,5 +13,6 @@ Bestätigungskriterien. Erst nach den Spike-Protokollen (T-003, T-006, T-007, T-
 | [0003](0003-sveltekit-3-spa.md)              | D-03 SvelteKit 3 als SPA              | T-003 |
 | [0004](0004-service-worker-app-shell.md)     | D-04 Service Worker nur App-Shell     | T-003 |
 | [0008](0008-epub-ueber-book-api.md)          | D-08 EPUB über Book-API               | T-008 |
+| [D-08](D-08-epub.md)                         | D-08 EPUB-Design (T-501)              | T-008 |
 | [0009](0009-speicher-opfs-dexie.md)          | D-09 OPFS und Dexie                   | T-007 |
 | [0010](0010-blob-urls-begrenztes-fenster.md) | D-10 Blob-URLs mit begrenztem Fenster | T-007 |

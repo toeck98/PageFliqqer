@@ -98,7 +98,8 @@ describe('auth und sources', () => {
 				search: true,
 				pageStreaming: true,
 				fileDownload: false,
-				readingLists: true
+				readingLists: true,
+				epub: false
 			},
 			addedAt: 1
 		});

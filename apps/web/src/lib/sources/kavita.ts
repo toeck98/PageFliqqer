@@ -6,6 +6,7 @@
 
 import {
 	createKavitaApi,
+	type BookChapterItem,
 	type ChapterDto,
 	type KavitaApi,
 	type KavitaClientOptions,
@@ -19,6 +20,7 @@ import {
 import type { SourceRecord } from '../storage/schema.ts';
 import { localIdOf, makeKey, sourceOf, type ContentKey } from './keys.ts';
 import {
+	type BookTocItem,
 	type CallOptions,
 	type ChapterInfo,
 	type ContentFormat,
@@ -51,7 +53,8 @@ export const KAVITA_CAPABILITIES: SourceCapabilities = {
 	pageStreaming: true,
 	// Die Schnittstelle kennt noch keinen Dateidownload; die Download-Engine (P3) arbeitet seitenweise.
 	fileDownload: false,
-	readingLists: true
+	readingLists: true,
+	epub: true
 };
 
 /** Quellen-Datensatz einer Kavita-Quelle, wie ihn die Einrichtung speichert (T-106). */
@@ -187,6 +190,14 @@ export function createKavitaSource(
 	const optionalLibraryId = (libraryKey: ContentKey | undefined) =>
 		libraryKey === undefined ? undefined : numeric(libraryKey);
 
+	/** Inhaltsverzeichnis: fehlende Felder werden neutral gefüllt, Kinder rekursiv abgebildet. */
+	const tocItem = (dto: BookChapterItem): BookTocItem => ({
+		title: dto.title ?? '',
+		part: dto.part ? dto.part : null,
+		page: dto.page ?? 0,
+		children: (dto.children ?? []).map(tocItem)
+	});
+
 	function describePages(
 		dtoPages: NonNullable<Awaited<ReturnType<KavitaApi['chapterInfo']>>['pageDimensions']>
 	) {
@@ -316,6 +327,30 @@ export function createKavitaSource(
 				signal: o.signal,
 				extractPdf: o.extractPdf ?? false
 			});
+		},
+
+		async bookInfo(chapterKey, o) {
+			const dto = await api.bookInfo(numeric(chapterKey), o);
+			return {
+				key: chapterKey,
+				seriesKey: key(dto.seriesId),
+				volumeKey: key(dto.volumeId),
+				libraryKey: key(dto.libraryId),
+				title: dto.chapterTitle || dto.bookTitle || '',
+				pages: dto.pages ?? 0
+			};
+		},
+
+		async bookChapters(chapterKey, o) {
+			return (await api.bookChapters(numeric(chapterKey), o)).map(tocItem);
+		},
+
+		fetchBookPage(chapterKey, pageIndex, o) {
+			return api.bookPage(numeric(chapterKey), pageIndex, o);
+		},
+
+		fetchBookResource(chapterKey, file, o) {
+			return api.bookResource(numeric(chapterKey), file, o);
 		},
 
 		async estimateSize(scope: SizeScope, sizeKey, o): Promise<number | null> {
