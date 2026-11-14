@@ -31,10 +31,9 @@
 		const found = registry.get(sourceId);
 		return found.kind === 'opds' ? (found as OpdsSource) : undefined;
 	});
-	const feedUrl = $derived(
-		source ? safeFeedUrl(source.proxyPrefix, page.url.searchParams.get('u')) : ''
-	);
-	const query = $derived((page.url.searchParams.get('q') ?? '').trim());
+	const searchParams = $derived(new URLSearchParams(page.url.search));
+	const feedUrl = $derived(source ? safeFeedUrl(source.proxyPrefix, searchParams.get('u')) : '');
+	const query = $derived((searchParams.get('q') ?? '').trim());
 
 	let feed = $state.raw<CatalogFeed>();
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -59,6 +58,7 @@
 		const url = feedUrl;
 		const text = query;
 		void online.browserOnline;
+		void page.url.href;
 		void retry;
 		if (!current) return;
 		const controller = new AbortController();
@@ -239,7 +239,7 @@
 				{@const key = unitKeyOf(entry)}
 				{@const resume = resumePage(entry)}
 				<li
-					class="flex gap-3 rounded-xl border border-border bg-card p-3 [contain-intrinsic-size:auto_9rem] [content-visibility:auto]"
+					class="flex gap-3 rounded-xl border border-border bg-card p-3"
 					data-entry-kind={entry.kind}
 				>
 					<div class="w-20 shrink-0">

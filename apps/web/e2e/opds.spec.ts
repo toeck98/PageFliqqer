@@ -50,11 +50,22 @@ async function activateKavita(page: Page): Promise<void> {
 /** Öffnet den Katalog bis zur Serie "Mock Comic Eins" (Alle Bibliotheken, Mock Comics, Mock Comic Eins). */
 async function openSeries(page: Page): Promise<void> {
 	await page.goto('/catalog/opds-kavita');
-	await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: /Kavita/ })).toBeVisible({
+		timeout: 15_000
+	});
+	const allLibs = entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' });
+	await allLibs.scrollIntoViewIfNeeded();
+	await allLibs.click();
 	await expect(entry(page, 'Mock Comics')).toBeVisible({ timeout: 15_000 });
-	await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
+
+	const mockComics = entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' });
+	await mockComics.scrollIntoViewIfNeeded();
+	await mockComics.click();
 	await expect(entry(page, 'Mock Comic Eins')).toBeVisible({ timeout: 15_000 });
-	await entry(page, 'Mock Comic Eins').getByRole('link', { name: 'Öffnen' }).click();
+
+	const mockComicEins = entry(page, 'Mock Comic Eins').getByRole('link', { name: 'Öffnen' });
+	await mockComicEins.scrollIntoViewIfNeeded();
+	await mockComicEins.click();
 	await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible({ timeout: 15_000 });
 }
 
@@ -91,9 +102,14 @@ test.describe('OPDS-Quellen (P9)', () => {
 		});
 
 		// Bibliothek mit zweiter Seite (rel=next)
-		await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
+		const allLibs = entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' });
+		await allLibs.scrollIntoViewIfNeeded();
+		await allLibs.click();
 		await expect(entry(page, 'Mock Comics')).toBeVisible({ timeout: 15_000 });
-		await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
+
+		const mockComics = entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' });
+		await mockComics.scrollIntoViewIfNeeded();
+		await mockComics.click();
 		await expect(entry(page, 'Mock Comic Eins')).toBeVisible({ timeout: 15_000 });
 		// Die zweite Seite lädt nach, sobald das Listenende sichtbar ist; der Knopf ist die Rückfalloption und
 		// kann schon verschwunden sein, wenn der Test ihn erreicht.
@@ -105,7 +121,9 @@ test.describe('OPDS-Quellen (P9)', () => {
 		await expect(page.getByRole('button', { name: 'Mehr laden' })).toHaveCount(0);
 
 		// Bis zum einzelnen Eintrag
-		await entry(page, 'Mock Comic Eins').first().getByRole('link', { name: 'Öffnen' }).click();
+		const einsFirst = entry(page, 'Mock Comic Eins').first().getByRole('link', { name: 'Öffnen' });
+		await einsFirst.scrollIntoViewIfNeeded();
+		await einsFirst.click();
 		await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible({ timeout: 15_000 });
 		await expect(entry(page, 'Mock Comic Eins - Band 1')).toContainText('30 Seiten');
 
