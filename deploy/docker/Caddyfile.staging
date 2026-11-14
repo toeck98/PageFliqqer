@@ -17,7 +17,7 @@
 
 	# Allowlist laut plan.yaml (architecture.proxy.api_allowlist). path_regexp vergleicht
 	# unter Beachtung der Groß-/Kleinschreibung (der path-Matcher von Caddy täte das nicht).
-	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Volume(/|$)|Chapter(/|$)|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$)|reading-profile(/|$))
+	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$))
 
 	header {
 		X-Content-Type-Options nosniff

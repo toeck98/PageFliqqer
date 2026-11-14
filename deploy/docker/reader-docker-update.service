@@ -1,0 +1,28 @@
+# Aktualisierung der Docker-Installation (T-803). Wird vom Timer reader-docker-update.timer gestartet.
+#
+# Einrichten (im Ordner deploy/docker, wo compose.yaml und .env liegen):
+#   sed "s|@COMPOSE_DIR@|$PWD|g" reader-docker-update.service | sudo tee /etc/systemd/system/reader-docker-update.service >/dev/null
+#   sudo install -m 0644 reader-docker-update.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now reader-docker-update.timer     # ausdrücklich einschalten; Standard ist manuell
+#
+# Ergebnis: journalctl -u reader-docker-update. Ein Fehlstart des neuen Images führt zum Zurückrollen
+# (update.sh) und lässt den Dienst als "failed" erscheinen.
+# Mit Übersetzungsdienst: ExecStart um "--profile translate" ergänzen (sudo systemctl edit reader-docker-update).
+# Der Dienst läuft als root, weil er den Docker-Daemon bedient (wer Docker bedienen darf, ist ohnehin root-gleich).
+# Private Images: einmalig "sudo docker login ghcr.io" (Token mit read:packages).
+
+[Unit]
+Description=PageFliqqer: Docker-Images aktualisieren
+Documentation=https://github.com/toeck98/PageFliqqer/blob/main/docs/deploy/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@COMPOSE_DIR@
+ExecStart=@COMPOSE_DIR@/update.sh
+TimeoutStartSec=30min
+NoNewPrivileges=yes
+PrivateTmp=yes

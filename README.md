@@ -19,6 +19,12 @@ Apple-Entwicklerkonto, kein Mac.
 | `plan/`     | Plan (Quelle der Wahrheit für Aufgaben, Entscheidungen) |
 | `AGENTS.md` | Verbindliche Regeln für KI-Agenten                      |
 
+## Betrieb und Benutzung
+
+- Server einrichten (Docker oder nativ unter Linux/Windows, Updates, Konfiguration): [`docs/deploy/README.md`](docs/deploy/README.md)
+- iPad-Kurzanleitung: [`docs/user-guide.md`](docs/user-guide.md), Fehlerbehebung: [`docs/troubleshooting.md`](docs/troubleshooting.md)
+- Sicherheitsprüfung: [`docs/security-review.md`](docs/security-review.md)
+
 ## Entwickeln
 
 Voraussetzungen: Node.js ≥ 22.17 (empfohlen: siehe `.nvmrc`), pnpm 10 (`corepack enable`).

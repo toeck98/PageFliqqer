@@ -1,0 +1,104 @@
+# Caddyfile für den Betrieb ohne Container unter Linux (T-801, plan.yaml: architecture.proxy, D-05).
+#
+# Die Regeln (Allowlist unter /api/, apiKey für Bildabrufe, Sicherheits-Header und CSP, Cache-Regeln, SPA-Fallback)
+# stimmen mit deploy/docker/Caddyfile überein. Der Test apps/web/src/lib/deploy/caddyfile.test.ts prüft das für
+# beide Dateien und für deploy/native-windows/Caddyfile; wer eine Regel ändert, ändert sie in allen drei Dateien.
+# Unterschiede gibt es nur bei Pfaden und beim Zusammenbau der Konfiguration:
+#
+#   - Die Bausteine global.caddy, tls.caddy und translate.caddy erzeugt /usr/local/sbin/reader-render-config aus
+#     /etc/reader/reader.env (im Container erledigt das entrypoint.sh).
+#   - Die Variablen READER_SITE_ADDRESS, KAVITA_UPSTREAM und READER_WEB_ROOT kommen als Umgebung in den
+#     Caddy-Dienst (systemd-Drop-in reader.conf mit EnvironmentFile).
+#   - Die App liegt unter /var/www/reader/current (Symlink auf releases/<Version>, siehe update.sh).
+#
+# Zugriffsprotokolle sind aus (Caddy-Standard): Der Auth Key steht im Header x-api-key und, nach dem Einsetzen
+# durch Caddy, im Query der Bildabrufe; er darf nirgends protokolliert werden.
+
+{
+	admin off
+	# Enthält "email <ACME_EMAIL>" oder ist leer (von reader-render-config erzeugt).
+	import /etc/reader/caddy/global.caddy
+}
+
+{$READER_SITE_ADDRESS} {
+	# Zertifikat je nach TLS_MODE (von reader-render-config erzeugt).
+	import /etc/reader/caddy/tls.caddy
+
+	encode zstd gzip
+
+	# Sicherheits-Header (plan.yaml: architecture.proxy.security_headers und security_headers_note).
+	#
+	# Die CSP ist zweigeteilt: SvelteKit schreibt in die Fallback-Seite ein <meta>-Tag mit
+	# "script-src 'self' 'sha256-…'" (Hash des Startskripts, gebaut mit der App). Hier stehen alle übrigen
+	# Direktiven, insbesondere frame-ancestors, das in einem Meta-Tag nicht wirkt. Beide Richtlinien gelten
+	# gleichzeitig; ein Skript muss beide erfüllen. Damit das Startskript nicht am Header scheitert, erlaubt
+	# script-src hier 'unsafe-inline'; wirksam bleibt der strengere Hash-Schutz aus dem Meta-Tag. Ein
+	# eingeschleustes Inline-Skript wird deshalb blockiert (geprüft im E2E-Lauf, apps/web/e2e/security.spec.ts).
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Allowlist laut plan.yaml (architecture.proxy.api_allowlist). path_regexp vergleicht
+	# unter Beachtung der Groß-/Kleinschreibung (der path-Matcher von Caddy täte das nicht).
+	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$))
+
+	# Kavita 0.9.1.4 (T-008, gemessen): /api/Reader/image und /api/Reader/thumbnail verlangen den Parameter
+	# apiKey im Query (nur mit Header x-api-key: 400, mit leerem apiKey: 401). Der Browser sendet weiterhin
+	# nur den Header (D-06); Caddy setzt den Wert beim Weiterleiten ein, ersetzt dabei einen vom Client
+	# mitgeschickten apiKey und protokolliert diese Anfragen nicht (der Schlüssel stünde sonst in der URL).
+	# Andere Endpunkte (Image/*-cover, Book/*/book-resources) brauchen den Parameter nicht.
+	@kavita_reader_image path_regexp reader_image ^/api/Reader/(image|thumbnail)$
+	handle @kavita_reader_image {
+		log_skip
+		uri query apiKey {http.request.header.x-api-key}
+		reverse_proxy {$KAVITA_UPSTREAM} {
+			# Erstes Entpacken eines PDFs kann bei kaltem Cache lange dauern (gemessen: nginx-504 nach 60 s).
+			# Mindestens 180 s; ein vorgeschalteter nginx braucht proxy_read_timeout >= 180 s (docs/deploy/docker.md).
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
+	handle @kavita_api {
+		# Der Header x-api-key wird unverändert durchgereicht und nicht protokolliert.
+		reverse_proxy {$KAVITA_UPSTREAM} {
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
+	# Alles Übrige unter /api/ gehört nicht zur Allowlist (z. B. /api/Admin/).
+	handle /api/* {
+		respond "Not found" 404
+	}
+
+	# Übersetzungsdienst: Weiterleitung oder 404, je nach TRANSLATOR_UPSTREAM (von reader-render-config erzeugt).
+	import /etc/reader/caddy/translate.caddy
+
+	# OPDS-Quellen folgen mit einer späteren Aufgabe; bis dahin gibt es keine Route.
+	handle /opds/* {
+		respond "Not found" 404
+	}
+
+	handle {
+		root * {$READER_WEB_ROOT}
+
+		# Dateinamen unter _app/immutable enthalten einen Hash und ändern sich nie.
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		# Diese Dateien müssen bei jedem Aufruf neu geprüft werden, damit Updates erkannt werden.
+		@revalidate path /service-worker.js /200.html /manifest.webmanifest /_app/version.json
+		header @revalidate Cache-Control "no-cache"
+
+		# Unbekannte Pfade liefern die SPA-Fallback-Seite; der Client-Router übernimmt.
+		try_files {path} /200.html
+		file_server
+	}
+}

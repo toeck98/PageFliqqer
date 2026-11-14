@@ -83,6 +83,10 @@ jobs:
         run: pnpm build
         env:
           APP_VERSION: ${{ github.sha }}
+      # Bundle-Budget (T-805): Gesamt- und Chunk-Größen des Builds gegen apps/web/scripts/bundle-budget.json.
+      # Schlägt fehl, wenn ein Grenzwert überschritten ist; die Werte stehen im Protokoll des Schritts.
+      - name: Bundle-Budget prüfen
+        run: node apps/web/scripts/check-bundle-budget.mjs apps/web/build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: web-build

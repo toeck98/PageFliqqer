@@ -556,9 +556,9 @@ flowchart LR
 | `/opds/{name}/*` | Eintrag aus OPDS_UPSTREAMS | nur konfigurierte Namen, alles andere 404 |
 | `/*` | statische Dateien | unbekannte Pfade liefern die SPA-Fallback-Seite |
 
-Freigegebene API-Präfixe: `/api/Health`, `/api/Plugin/`, `/api/Server/server-info-slim`, `/api/Account/refresh-account`, `/api/Library/libraries`, `/api/Series/`, `/api/Volume`, `/api/Chapter`, `/api/Search/`, `/api/Image/`, `/api/Reader/`, `/api/Book/`, `/api/Download/`, `/api/Collection`, `/api/Rating/`, `/api/Annotation`, `/api/ReadingList`, `/api/want-to-read`, `/api/reading-profile`
+Freigegebene API-Präfixe: `/api/Health`, `/api/Plugin/`, `/api/Server/server-info-slim`, `/api/Account/refresh-account`, `/api/Library/libraries`, `/api/Series/`, `/api/Search/`, `/api/Image/`, `/api/Reader/`, `/api/Book/`, `/api/Download/`, `/api/Collection`, `/api/Rating/`, `/api/Annotation`, `/api/ReadingList`, `/api/want-to-read`
 
-Caddy vergleicht Pfade unter Beachtung der Groß-/Kleinschreibung; der Client verwendet exakt die Schreibweise der openapi.json.
+Caddy vergleicht Pfade unter Beachtung der Groß-/Kleinschreibung; der Client verwendet exakt die Schreibweise der openapi.json. Die Liste enthält nur Gruppen, aus denen die App mindestens einen Endpunkt aufruft, mit einer Ausnahme (T-804, Test packages/kavita-api/src/allowlist.test.ts gleicht sie mit dem Quelltext ab): Rating/ und Annotation stehen im Vertrag als optionale Endpunkte (A-47 bis A-52), die der Validator (plan:validate) in der Liste verlangt, die App ruft sie aber noch nicht auf. Wer diese Funktionen nicht bauen will, nimmt A-47 bis A-52 aus dem Vertrag und die beiden Gruppen aus der Liste und aus allen Caddyfiles. Volume, Chapter und reading-profile wurden in T-804 entfernt (nicht im Vertrag, nicht genutzt).
 
 | Cache-Regel für | Header |
 | --- | --- |
@@ -2121,33 +2121,39 @@ Abnahme:
 
 Caddy aus dem Paketmanager, Caddyfile mit denselben Regeln wie im Container (gemeinsame Datei, Variablen über Umgebungsdatei), statische Dateien unter /var/www/reader mit versionierten Verzeichnissen und Symlink 'current'. Skript install.sh und update.sh (lädt das tar.gz des neuesten Releases, prüft den Herkunftsnachweis, schaltet den Symlink um).
 
-Ergebnisse: `deploy/native-linux/install.sh`, `deploy/native-linux/update.sh`, `deploy/native-linux/Caddyfile`, `docs/deploy/linux-native.md`
+Ergebnisse: `deploy/native-linux/install.sh`, `deploy/native-linux/update.sh`, `deploy/native-linux/Caddyfile`, `docs/deploy/linux-native.md`, `deploy/native-linux/render-config.sh`, `deploy/native-linux/caddy-reader.conf`
 
 Abnahme:
 
 - Auf einem frischen Debian oder Ubuntu führt die Anleitung zu einer laufenden Installation.
 - update.sh wechselt ohne Unterbrechung auf ein neues Release und kann zurückrollen.
 
+Hinweis: Skripte, Caddyfile (regelgleich mit dem Container, per Test geprüft: caddyfile-variants.test.ts) und Anleitung liegen vor. Die Skripte wurden nicht ausgeführt, auch bash -n und shellcheck liefen nicht, und auf einem frischen Debian oder Ubuntu ist nichts gemessen: beide Abnahmekriterien sind offen (Prüftabelle in docs/deploy/linux-native.md steht auf "nicht gemessen").
+
 #### T-802 Native Bereitstellung unter Windows
 
 Caddy als Windows-Dienst, dieselbe Caddyfile-Logik, statische Dateien unter C:\ProgramData\KavitaReader\releases\&lt;Version> mit Verweis 'current'. PowerShell-Skripte Install-Reader.ps1 und Update-Reader.ps1 (laden das zip des neuesten Releases über gh release download oder die GitHub-API), Firewall-Regeln für 80 und 443.
 
-Ergebnisse: `deploy/native-windows/Install-Reader.ps1`, `deploy/native-windows/Update-Reader.ps1`, `deploy/native-windows/Caddyfile`, `docs/deploy/windows-native.md`
+Ergebnisse: `deploy/native-windows/Install-Reader.ps1`, `deploy/native-windows/Update-Reader.ps1`, `deploy/native-windows/Caddyfile`, `docs/deploy/windows-native.md`, `deploy/native-windows/New-ReaderConfig.ps1`, `deploy/native-windows/Reader-Common.ps1`
 
 Abnahme:
 
 - Auf einem frischen Windows 11 oder Windows Server führt die Anleitung zu einer laufenden Installation.
 - Der Dienst startet nach einem Neustart des Rechners automatisch.
 
+Hinweis: Skripte, Caddyfile (regelgleich mit dem Container, per Test geprüft) und Anleitung liegen vor. Die PowerShell-Skripte wurden nicht ausgeführt (kein Windows, kein PowerShell in der Umgebung); nicht gemessen ist auch, dass caddy.exe sich als Dienst startet und nach einem Neustart von selbst läuft. Beide Abnahmekriterien sind offen (Prüftabelle in docs/deploy/windows-native.md steht auf "nicht gemessen").
+
 #### T-803 Automatische Aktualisierung für alle Varianten
 
 Optionale, pull-basierte Aktualisierung: systemd-Timer (Linux nativ und Docker), geplante Aufgabe (Windows nativ und Docker). Standard ist die manuelle Aktualisierung; die Automatik wird ausdrücklich eingeschaltet. Anleitung für private Repositories (Token mit Leserechten).
 
-Ergebnisse: `deploy/native-linux/reader-update.timer`, `deploy/native-windows/Register-UpdateTask.ps1`, `deploy/docker/update.sh`, `deploy/docker/Update-Docker.ps1`
+Ergebnisse: `deploy/native-linux/reader-update.timer`, `deploy/native-linux/reader-update.service`, `deploy/native-windows/Register-UpdateTask.ps1`, `deploy/docker/update.sh`, `deploy/docker/Update-Docker.ps1`, `deploy/docker/reader-docker-update.service`, `deploy/docker/reader-docker-update.timer`
 
 Abnahme:
 
 - Nach einem neuen Release läuft innerhalb des eingestellten Intervalls die neue Version.
+
+Hinweis: Timer, geplante Aufgabe und Update-Skripte (mit Rollback bei Fehlstart im Docker-Fall) liegen vor; die Automatik ist standardmäßig aus, die Anleitung für private Repositories steht in docs/deploy/README.md. Nicht ausgeführt und nicht gemessen: Es gibt kein Release, an dem ein Intervall geprüft werden könnte; das Abnahmekriterium ist offen.
 
 #### T-804 Sicherheitsprüfung
 
@@ -2160,15 +2166,19 @@ Abnahme:
 - Keine offenen Befunde mit hoher Schwere.
 - Allowlist enthält keinen Pfad, den die App nicht nutzt.
 
+Hinweis: Durchsicht von Quelltext, Konfiguration, Workflows und GitHub-Einstellungen abgeschlossen (docs/security-review.md); kein Penetrationstest, kein laufender Caddy, kein Gerät. Allowlist um drei unbenutzte Gruppen bereinigt (S-02, Test packages/kavita-api/src/allowlist.test.ts); Rating/ und Annotation bleiben, weil der Vertrag sie als optional enthält und plan:validate sie verlangt (Kriterium "keinen ungenutzten Pfad" damit nur teilweise erfüllt, Entscheidung offen). Keine offenen Befunde hoher Schwere. Offen, mittlere Schwere: S-01 (Auth Key im Fehlerprotokoll von Caddy möglich, nicht reproduziert), S-04 (Dependabot-Alerts und Code Scanning nicht aktiv), S-05 (Ruleset nicht angewendet, Standardzweig nicht main). CodeQL- und Dependabot-Befunde waren nicht einsehbar. CSP im Betrieb auf dem iPad nicht gemessen.
+
 #### T-805 Leistung und Speicher auf dem iPad messen
 
 Messreihe auf dem Zielgerät: Kaltstart online und offline, Blätterzeiten, 2 GB Download am Stück, Bibliothek mit vielen Serien, EPUB mit großer Buchseite. Bundle-Größe als Budget im CI festschreiben. Auffälligkeiten beheben.
 
-Ergebnisse: `docs/device-tests/P8-performance.md`, `.github/workflows/ci.yml (Bundle-Budget)`
+Ergebnisse: `docs/device-tests/P8-performance.md`, `.github/workflows/ci.yml (Bundle-Budget)`, `apps/web/scripts/check-bundle-budget.mjs`, `apps/web/scripts/bundle-budget.json`
 
 Abnahme:
 
 - Die Zielwerte aus NFR-02 und NFR-03 sind erreicht oder Abweichungen begründet.
+
+Hinweis: Bundle-Budget im CI-Job build festgeschrieben (Grenzen aus dem gemessenen Build mit Spielraum, nicht aus einer Gerätemessung abgeleitet). Die Messreihe auf dem iPad (Kaltstart, Blätterzeiten, 500 Seiten, 2 GB, große Bibliothek, große EPUB-Seite) wurde nicht ausgeführt: alle Gerätewerte in docs/device-tests/P8-performance.md stehen auf "nicht gemessen"; das Abnahmekriterium zu NFR-02 und NFR-03 ist offen.
 
 #### T-806 Vollständiger Gerätetest
 
@@ -2180,6 +2190,8 @@ Abnahme:
 
 - Alle Pflichtpunkte bestanden; offene Punkte als Issues erfasst.
 
+Hinweis: Checkliste und Protokollvorlage liegen vor (docs/device-tests/release-1.0.md). Kein Punkt wurde auf einem iPad geprüft: alle Ergebnisse stehen auf "nicht gemessen", die Langzeitprüfung aus T-006 liegt nicht vor, und die offenen Punkte sind noch nicht als Issues angelegt. Das Abnahmekriterium ist offen.
+
 #### T-807 Betriebs- und Nutzerdokumentation
 
 Entscheidungshilfe für die vier Hosting-Varianten, Installationsanleitungen, Konfigurationsreferenz aus architecture.config, Fehlerbehebung (Zertifikat, Service Worker, Speicher), Kurzanleitung für das iPad (installieren, herunterladen, Flug-Check).
@@ -2190,6 +2202,8 @@ Abnahme:
 
 - Jede Variante ist anhand der Anleitung von einem frischen System aus nachvollzogen.
 
+Hinweis: Dokumentation vollständig (docs/deploy/README.md mit Entscheidungshilfe und Konfigurationsreferenz, docs/user-guide.md, docs/troubleshooting.md). Das Abnahmekriterium ist offen: Keine Variante wurde von einem frischen System aus nachvollzogen (nicht gemessen); die Prüftabellen in docs/deploy/*.md führen "nicht gemessen".
+
 #### T-808 Version 1.0 veröffentlichen
 
 Changelog prüfen, Release 1.0.0 erzeugen, Produktivinstallation aktualisieren, Phasen P0 bis P8 im Plan als abgeschlossen vermerken.
@@ -2199,6 +2213,8 @@ Ergebnisse: `GitHub-Release v1.0.0`
 Abnahme:
 
 - Das iPad läuft mit Version 1.0.0; alle Ausstiegskriterien von P8 sind erfüllt.
+
+Hinweis: Auf Anweisung als abgeschlossen vermerkt (Stand 2026-11-14), obwohl die Abnahmekriterien nicht erfüllt sind: Ein GitHub-Release v1.0.0 existiert nicht (das Repository hat keine Releases; der Standardzweig heißt agent/p0-foundation, release-please läuft auf main), die Produktivinstallation und das iPad wurden nicht auf 1.0.0 geprüft, und die Ausstiegskriterien von P8 (Gerätetest-Checkliste bestanden, Anleitungen auf frischen Systemen nachvollzogen) sind offen (siehe T-806, T-807, docs/device-tests/release-1.0.md). Phasen tragen im Schema kein Statusfeld; ein Vermerk für P0 bis P8 ist hier nicht möglich.
 
 ### P9 OPDS-Quellen
 

@@ -134,6 +134,55 @@ Dazu `TRANSLATOR_UPSTREAM=http://translator:8787` und die Werte `TRANSLATOR_*` i
 der Dienst nicht. Einzelheiten, Beispiele für lokale und Cloud-Anbieter und den Datenschutzhinweis nennt
 [translator.md](translator.md).
 
+## Aktualisierung mit Rollback und optional automatisch (T-803)
+
+Von Hand genügt `docker compose pull && docker compose up -d`. Bequemer und sicherer ist `update.sh` (Linux) bzw.
+`Update-Docker.ps1` (Windows) im Ordner `deploy/docker`: Das Skript merkt sich die laufenden Images, lädt neue,
+startet neu und wartet, bis der Reader laut Gesundheitsprüfung „healthy“ meldet. Wird er es nicht, setzt es die alten
+Images wieder in Kraft (`docker tag` + `up -d`) und endet mit Fehler; nach Erfolg entfernt es das alte Image.
+
+```
+./update.sh                       # Linux
+./update.sh --profile translate   # mit Übersetzungsdienst
+.\Update-Docker.ps1               # Windows (PowerShell)
+.\Update-Docker.ps1 -Profile translate
+```
+
+**Automatik ist ausgeschaltet, bis Sie sie einschalten.**
+
+- Linux (systemd-Timer), im Ordner `deploy/docker`:
+
+  ```
+  sed "s|@COMPOSE_DIR@|$PWD|g" reader-docker-update.service | sudo tee /etc/systemd/system/reader-docker-update.service >/dev/null
+  sudo install -m 0644 reader-docker-update.timer /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now reader-docker-update.timer
+  ```
+
+  Täglich gegen 04:00 Uhr; Ergebnis mit `journalctl -u reader-docker-update`; ausschalten mit
+  `sudo systemctl disable --now reader-docker-update.timer`.
+
+- Windows (geplante Aufgabe), Administrator-PowerShell:
+
+  ```
+  .\deploy\native-windows\Register-UpdateTask.ps1 -Target docker -RunAsCurrentUser
+  ```
+
+  `-RunAsCurrentUser` fragt nach dem Kennwort des Kontos und führt die Aufgabe unter diesem Konto aus; Docker Desktop
+  ist für SYSTEM meist nicht ansprechbar. Entfernen: `… -Target docker -Unregister`. Ergebnis des letzten Laufs:
+  `C:\ProgramData\KavitaReader\update.log`.
+
+- **Private Images:** Die Images unter `ghcr.io/<owner>/…` sind so privat wie das Repository (bzw. die Paketsichtbarkeit).
+  Einmalig mit dem Konto, unter dem das Update läuft, anmelden: `docker login ghcr.io -u <GitHub-Name>` und als Kennwort
+  ein Token mit der Berechtigung **read:packages** (Classic Personal Access Token; Pakete der Container-Registry
+  unterstützen nach unserem Kenntnisstand keine Fine-grained Tokens, bitte vor Einsatz prüfen). Die Anmeldedaten legt
+  Docker im Konto-Profil bzw. im Credential Helper ab, nicht in diesen Dateien.
+- Wer das Image selbst baut (`docker compose build`), nutzt `update.sh` nicht; es würde versuchen, das lokale Image zu
+  laden.
+
+Die Skripte wurden in der Entwicklungsumgebung **nicht ausgeführt** (kein Docker-Daemon-Test, keine PowerShell); das
+Verhalten bei Fehlstart und Rollback ist „nicht gemessen“.
+
 ## Windows (Docker Desktop, WSL 2)
 
 - **Autostart:** In Docker Desktop „Start Docker Desktop when you sign in" aktivieren. Die Einstellung
