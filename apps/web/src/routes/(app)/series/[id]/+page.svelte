@@ -1,7 +1,100 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { syncSeriesDetail } from '#lib/library/cache.ts';
+	import { syncDeps } from '#lib/library/context.ts';
+	import { seriesDetailView, type ChapterView } from '#lib/library/queries.ts';
+	import { useSync } from '#lib/library/sync.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import Placeholder from '#lib/ui/Placeholder.svelte';
+	import { getRepos } from '#lib/storage/repos/index.ts';
+	import { liveState } from '#lib/storage/live.svelte.ts';
+	import CoverImage from '#lib/ui/CoverImage.svelte';
+	import DownloadBadge from '#lib/ui/DownloadBadge.svelte';
+	import ProgressBar from '#lib/ui/ProgressBar.svelte';
+	import SyncStatus from '#lib/ui/SyncStatus.svelte';
+
+	const seriesKey = $derived(page.params.id ?? '');
+
+	const detail = liveState(
+		(key) => seriesDetailView(getRepos(), key),
+		undefined,
+		() => seriesKey
+	);
+	const sync = useSync(
+		(signal) => {
+			const deps = syncDeps();
+			return deps ? syncSeriesDetail(deps, seriesKey, signal) : Promise.resolve();
+		},
+		() => seriesKey
+	);
+
+	const chapterTitle = (chapter: ChapterView) =>
+		chapter.title ||
+		(chapter.number ? m.series_chapter({ number: chapter.number }) : m.series_chapter_unnamed());
 </script>
 
-<Placeholder title={m.series_title()} detail={page.params.id} />
+<svelte:head>
+	<title>{detail.value?.series.name ?? m.series_title()} · {m.app_name()}</title>
+</svelte:head>
+
+<SyncStatus {sync} hasLocalData={detail.value !== undefined} />
+
+{#if detail.value}
+	{@const view = detail.value}
+	<header class="flex gap-4">
+		<div class="w-28 shrink-0 sm:w-40">
+			<CoverImage cover={{ art: 'series', key: view.series.id }} alt="" />
+		</div>
+		<div class="flex min-w-0 flex-1 flex-col gap-2">
+			<h1 class="text-2xl font-semibold">{view.series.name}</h1>
+			<p class="text-sm text-muted-foreground">
+				{m.series_pages({ count: view.series.pages })}
+			</p>
+			<div class="max-w-xs"><ProgressBar progress={view.progress} showText /></div>
+		</div>
+	</header>
+
+	{#snippet chapterRow(chapter: ChapterView)}
+		<li>
+			<a
+				href={resolve('/reader/[id]', { id: chapter.id })}
+				class="flex min-h-touch flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-foreground no-underline hover:bg-muted"
+			>
+				<span class="min-w-0 flex-1 font-medium">{chapterTitle(chapter)}</span>
+				<span class="text-sm text-muted-foreground">{m.series_pages({ count: chapter.pages })}</span
+				>
+				<span class="w-32"><ProgressBar progress={chapter.progress} /></span>
+				<DownloadBadge download={chapter.download} />
+			</a>
+		</li>
+	{/snippet}
+
+	{#each view.volumes as volume (volume.id)}
+		<section aria-labelledby="volume-{volume.id}" class="flex flex-col gap-1">
+			<h2 id="volume-{volume.id}" class="flex items-baseline gap-3 text-lg font-semibold">
+				{volume.number === null
+					? volume.name || m.series_volume_special()
+					: m.series_volume({ number: volume.number })}
+				<span class="w-32 text-base font-normal"><ProgressBar progress={volume.progress} /></span>
+			</h2>
+			<ul class="divide-y divide-border">
+				{#each volume.chapters as chapter (chapter.id)}
+					{@render chapterRow(chapter)}
+				{/each}
+			</ul>
+		</section>
+	{/each}
+
+	{#if view.looseChapters.length > 0}
+		<section aria-labelledby="loose-chapters" class="flex flex-col gap-1">
+			<h2 id="loose-chapters" class="text-lg font-semibold">{m.series_chapters()}</h2>
+			<ul class="divide-y divide-border">
+				{#each view.looseChapters as chapter (chapter.id)}
+					{@render chapterRow(chapter)}
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{:else if detail.ready && !sync.syncing}
+	<p class="text-muted-foreground">{m.series_not_available()}</p>
+{/if}
