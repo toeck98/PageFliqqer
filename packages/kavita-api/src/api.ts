@@ -295,6 +295,47 @@ export function createKavitaApi(options: KavitaClientOptions) {
 			});
 		},
 
+		/** A-21: Kapitel, bei dem das Lesen einer Serie fortgesetzt wird. */
+		async continuePoint(seriesId: number, o: CallOptions = {}): Promise<ChapterDto> {
+			const { data } = await client.GET('/api/Reader/continue-point', {
+				params: { query: { seriesId } },
+				signal: o.signal
+			});
+			return need(data, 'continue-point');
+		},
+		/** A-22: Kennung des nächsten Kapitels der Serie; Werte kleiner oder gleich 0 heißen: keins. */
+		async nextChapter(
+			req: { seriesId: number; volumeId: number; currentChapterId: number } & CallOptions
+		): Promise<number> {
+			const { data } = await client.GET('/api/Reader/next-chapter', {
+				params: {
+					query: {
+						seriesId: req.seriesId,
+						volumeId: req.volumeId,
+						currentChapterId: req.currentChapterId
+					}
+				},
+				signal: req.signal
+			});
+			return need(data, 'next-chapter');
+		},
+		/** A-23: Kennung des vorherigen Kapitels der Serie; Werte kleiner oder gleich 0 heißen: keins. */
+		async prevChapter(
+			req: { seriesId: number; volumeId: number; currentChapterId: number } & CallOptions
+		): Promise<number> {
+			const { data } = await client.GET('/api/Reader/prev-chapter', {
+				params: {
+					query: {
+						seriesId: req.seriesId,
+						volumeId: req.volumeId,
+						currentChapterId: req.currentChapterId
+					}
+				},
+				signal: req.signal
+			});
+			return need(data, 'prev-chapter');
+		},
+
 		/** A-36: Leselisten des Nutzers, seitenweise */
 		async readingLists(req: PageRequest): Promise<Page<ReadingListDto>> {
 			const { data, response } = await client.POST('/api/ReadingList/lists', {
@@ -329,6 +370,30 @@ export function createKavitaApi(options: KavitaClientOptions) {
 				signal: o.signal
 			});
 			return need(data, 'ReadingList/items');
+		},
+		/** A-39: nächster Eintrag der Leseliste (Kapitelkennung); kleiner oder gleich 0: keiner. */
+		async readingListNextChapter(
+			req: { readingListId: number; currentChapterId: number } & CallOptions
+		): Promise<number> {
+			const { data } = await client.GET('/api/ReadingList/next-chapter', {
+				params: {
+					query: { readingListId: req.readingListId, currentChapterId: req.currentChapterId }
+				},
+				signal: req.signal
+			});
+			return need(data, 'ReadingList/next-chapter');
+		},
+		/** A-40: vorheriger Eintrag der Leseliste (Kapitelkennung); kleiner oder gleich 0: keiner. */
+		async readingListPrevChapter(
+			req: { readingListId: number; currentChapterId: number } & CallOptions
+		): Promise<number> {
+			const { data } = await client.GET('/api/ReadingList/prev-chapter', {
+				params: {
+					query: { readingListId: req.readingListId, currentChapterId: req.currentChapterId }
+				},
+				signal: req.signal
+			});
+			return need(data, 'ReadingList/prev-chapter');
 		}
 	};
 }

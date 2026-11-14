@@ -90,6 +90,9 @@ export function createFakeSource({
 			lastModifiedUtc: null
 		}),
 		saveProgress: async () => undefined,
+		continuePoint: async (key) => key,
+		adjacentChapter: async () => null,
+		adjacentReadingListChapter: async () => null,
 		readingLists: async () => page([]),
 		readingList: async (key) => ({ key, title: '', summary: '', itemCount: 0, promoted: false }),
 		readingListItems: async () => []

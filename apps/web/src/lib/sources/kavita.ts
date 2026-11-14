@@ -338,6 +338,34 @@ export function createKavitaSource(
 			await api.saveProgress(dto, o);
 		},
 
+		async continuePoint(seriesKey, o) {
+			const dto = await api.continuePoint(numeric(seriesKey), o);
+			return dto.id !== undefined && dto.id > 0 ? key(dto.id) : null;
+		},
+
+		async adjacentChapter(req) {
+			const step = {
+				seriesId: numeric(req.seriesKey),
+				volumeId: numeric(req.volumeKey),
+				currentChapterId: numeric(req.chapterKey),
+				signal: req.signal
+			};
+			const id = await (req.direction === 'next' ? api.nextChapter(step) : api.prevChapter(step));
+			return id > 0 ? key(id) : null;
+		},
+
+		async adjacentReadingListChapter(req) {
+			const step = {
+				readingListId: numeric(req.readingListKey),
+				currentChapterId: numeric(req.chapterKey),
+				signal: req.signal
+			};
+			const id = await (req.direction === 'next'
+				? api.readingListNextChapter(step)
+				: api.readingListPrevChapter(step));
+			return id > 0 ? key(id) : null;
+		},
+
 		async readingLists(req: PageRequest & CallOptions) {
 			return page(await api.readingLists(req), readingList);
 		},

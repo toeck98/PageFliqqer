@@ -68,6 +68,28 @@ describe('Client gegen Mock-Kavita', () => {
 		expect(orders).toEqual([...orders].sort((x, y) => x - y));
 	});
 
+	it('liefert Weiterlesen-Punkt und Nachbarkapitel (A-21 bis A-23)', async () => {
+		const a = api();
+		expect((await a.continuePoint(1)).id).toBe(101);
+		const step = { seriesId: 1, volumeId: 11, currentChapterId: 101 };
+		expect(await a.nextChapter(step)).toBeLessThanOrEqual(0);
+		expect(await a.prevChapter(step)).toBeLessThanOrEqual(0);
+	});
+
+	it('liefert Nachbareinträge der Leseliste (A-39, A-40)', async () => {
+		const a = api();
+		const lists = await a.readingLists({ pageNumber: 1, pageSize: 20 });
+		const readingListId = lists.items[0]?.id as number;
+		const items = await a.readingListItems(readingListId);
+		const first = items[0]?.chapterId as number;
+		const second = items[1]?.chapterId as number;
+		expect(await a.readingListNextChapter({ readingListId, currentChapterId: first })).toBe(second);
+		expect(await a.readingListPrevChapter({ readingListId, currentChapterId: second })).toBe(first);
+		expect(
+			await a.readingListPrevChapter({ readingListId, currentChapterId: first })
+		).toBeLessThanOrEqual(0);
+	});
+
 	it('bildet 404 und 401 auf Fehlerklassen ab', async () => {
 		await expect(api().series(9999)).rejects.toBeInstanceOf(NotFoundError);
 		await expect(api('falscher-key').libraries()).rejects.toBeInstanceOf(UnauthorizedError);

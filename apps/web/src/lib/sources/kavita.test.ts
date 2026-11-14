@@ -84,6 +84,47 @@ describe('Kavita-Quelle', () => {
 		expect((await s.getProgress('kavita:101')).pageNum).toBe(7);
 	});
 
+	it('liefert Weiterlesen-Punkt und Nachbarkapitel, null am Rand', async () => {
+		const s = source();
+		expect(await s.continuePoint('kavita:1')).toBe('kavita:101');
+		const request = {
+			seriesKey: 'kavita:1',
+			volumeKey: 'kavita:11',
+			chapterKey: 'kavita:101'
+		};
+		expect(await s.adjacentChapter({ ...request, direction: 'next' })).toBeNull();
+		expect(await s.adjacentChapter({ ...request, direction: 'prev' })).toBeNull();
+	});
+
+	it('liefert Nachbareinträge der Leseliste, null am Rand', async () => {
+		const s = source();
+		const list = (await s.readingLists({ pageNumber: 1, pageSize: 20 })).items[0]!.key;
+		const items = await s.readingListItems(list);
+		const first = items[0]!.chapterKey;
+		const second = items[1]!.chapterKey;
+		expect(
+			await s.adjacentReadingListChapter({
+				readingListKey: list,
+				chapterKey: first,
+				direction: 'next'
+			})
+		).toBe(second);
+		expect(
+			await s.adjacentReadingListChapter({
+				readingListKey: list,
+				chapterKey: second,
+				direction: 'prev'
+			})
+		).toBe(first);
+		expect(
+			await s.adjacentReadingListChapter({
+				readingListKey: list,
+				chapterKey: first,
+				direction: 'prev'
+			})
+		).toBeNull();
+	});
+
 	it('liefert Leselisten in Reihenfolge', async () => {
 		const s = source();
 		const lists = await s.readingLists({ pageNumber: 1, pageSize: 20 });

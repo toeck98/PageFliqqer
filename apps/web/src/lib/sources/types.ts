@@ -168,6 +168,21 @@ export interface SourceProgress {
 	lastModifiedUtc: string | null;
 }
 
+export type StepDirection = 'next' | 'prev';
+
+export interface AdjacentChapterRequest {
+	direction: StepDirection;
+	seriesKey: ContentKey;
+	volumeKey: ContentKey;
+	chapterKey: ContentKey;
+}
+
+export interface AdjacentReadingListRequest {
+	direction: StepDirection;
+	readingListKey: ContentKey;
+	chapterKey: ContentKey;
+}
+
 export interface PageRequest {
 	pageNumber: number;
 	pageSize: number;
@@ -231,8 +246,23 @@ export interface ContentSource {
 	getProgress(chapterKey: ContentKey, options?: CallOptions): Promise<SourceProgress>;
 	saveProgress(progress: SourceProgress, options?: CallOptions): Promise<void>;
 
+	/**
+	 * "Weiterlesen" einer Serie (A-21): das Kapitel, bei dem es weitergeht, oder null, wenn die Serie
+	 * keins hat. Nur wenn capabilities.progressSync.
+	 */
+	continuePoint(seriesKey: ContentKey, options?: CallOptions): Promise<ContentKey | null>;
+	/**
+	 * Nächstes oder vorheriges Kapitel der Serie (A-22, A-23); null am Rand. Die Quelle bildet
+	 * "keins" (bei Kavita Werte kleiner oder gleich 0) auf null ab.
+	 */
+	adjacentChapter(request: AdjacentChapterRequest & CallOptions): Promise<ContentKey | null>;
+
 	/** Nur wenn capabilities.readingLists. */
 	readingLists(request: PageRequest & CallOptions): Promise<ResultPage<ReadingListInfo>>;
+	/** Nächster oder vorheriger Eintrag einer Leseliste (A-39, A-40); null am Rand. */
+	adjacentReadingListChapter(
+		request: AdjacentReadingListRequest & CallOptions
+	): Promise<ContentKey | null>;
 	readingList(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListInfo>;
 	readingListItems(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListEntry[]>;
 }
