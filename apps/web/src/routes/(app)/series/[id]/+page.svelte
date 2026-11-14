@@ -57,7 +57,13 @@
 				: null;
 			const first = view.volumes.flatMap((v) => v.chapters)[0] ?? view.looseChapters[0];
 			const target = found ?? first?.id;
-			if (target) await goto(resolve('/reader/[id]', { id: target }));
+			if (target) {
+				await goto(
+					view.series.format === 'epub'
+						? resolve('/book/[chapterId]', { chapterId: target })
+						: resolve('/reader/[id]', { id: target })
+				);
+			}
 		} finally {
 			opening = false;
 		}
@@ -111,7 +117,9 @@
 	{#snippet chapterRow(chapter: ChapterView)}
 		<li class="flex min-h-touch flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1">
 			<a
-				href={resolve('/reader/[id]', { id: chapter.id })}
+				href={view.series.format === 'epub'
+					? resolve('/book/[chapterId]', { chapterId: chapter.id })
+					: resolve('/reader/[id]', { id: chapter.id })}
 				class="flex min-h-touch min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 text-foreground no-underline hover:bg-muted"
 			>
 				<span class="min-w-0 flex-1 font-medium">{chapterTitle(chapter)}</span>

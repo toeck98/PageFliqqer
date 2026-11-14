@@ -7,7 +7,8 @@ import {
 	type ChapterInfo,
 	type ContentSource,
 	type SeriesInfo,
-	type SourceCapabilities
+	type SourceCapabilities,
+	UnsupportedError
 } from './types.ts';
 
 export interface FakeSourceOptions {
@@ -80,6 +81,18 @@ export function createFakeSource({
 			pages: 10,
 			title: `Kapitel ${n(key)}`
 		}),
+		bookInfo: async () => {
+			throw new UnsupportedError('epub', id);
+		},
+		bookChapters: async () => {
+			throw new UnsupportedError('epub', id);
+		},
+		fetchBookPage: async () => {
+			throw new UnsupportedError('epub', id);
+		},
+		fetchBookResource: async () => {
+			throw new UnsupportedError('epub', id);
+		},
 		estimateSize: async () => null,
 		fetchPage: async (key, pageIndex) => new Blob([`${key}#${pageIndex}`]),
 		getProgress: async (key) => ({

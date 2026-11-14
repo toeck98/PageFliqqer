@@ -288,9 +288,10 @@ describe('Warteschlange und Download eines Kapitels', () => {
 		expect((await record())?.origin).toBe('manual');
 	});
 
-	it('meldet nicht unterstützte Inhaltsarten als Fehler, bis ein Handler dafür existiert', async () => {
+	it('meldet Inhaltsarten ohne Handler als Fehler', async () => {
 		const { source, fetched } = makeSource();
-		const { engine } = makeEngine(source);
+		// Ohne Handler für epub (der Standard hat seit T-507 einen): leere Handler-Zuordnung.
+		const { engine } = makeEngine(source, { handlers: {} });
 		await mirrorChapter(CH, 3, 'epub');
 		await engine.start();
 		await engine.enqueue(CH);

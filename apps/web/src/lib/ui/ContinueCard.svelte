@@ -21,7 +21,9 @@
 
 <!-- Offline-Variante von "Weiterlesen": ein heruntergeladenes, angefangenes Kapitel; führt direkt in den Reader. -->
 <a
-	href={resolve('/reader/[id]', { id: entry.chapter.id })}
+	href={entry.series.format === 'epub'
+		? resolve('/book/[chapterId]', { chapterId: entry.chapter.id })
+		: resolve('/reader/[id]', { id: entry.chapter.id })}
 	class="flex min-w-0 flex-col gap-1.5 rounded-lg p-1.5 text-foreground no-underline hover:bg-muted"
 >
 	<CoverImage cover={{ art: 'series', key: entry.series.id }} alt="" />

@@ -28,6 +28,8 @@ export interface SourceCapabilities {
 	fileDownload: boolean;
 	/** Leselisten (T-114). */
 	readingLists: boolean;
+	/** EPUB als aufbereitetes HTML samt Ressourcen (Book-API, D-08, T-502). */
+	epub: boolean;
 }
 
 export const NO_CAPABILITIES: SourceCapabilities = {
@@ -36,7 +38,8 @@ export const NO_CAPABILITIES: SourceCapabilities = {
 	search: false,
 	pageStreaming: false,
 	fileDownload: false,
-	readingLists: false
+	readingLists: false,
+	epub: false
 };
 
 /** Cover-Arten; zusammen mit dem Schlüssel ergibt sich der Cache-Schlüssel (coverKey). */
@@ -212,6 +215,27 @@ export interface PdfOptions {
 	extractPdf?: boolean;
 }
 
+/** Beschreibung eines EPUBs (A-28). Eine "Seite" ist ein Abschnitt des Buchs, keine Druckseite. */
+export interface BookInfo {
+	key: ContentKey;
+	seriesKey: ContentKey;
+	volumeKey: ContentKey;
+	libraryKey: ContentKey;
+	title: string;
+	/** Zahl der Buchseiten (nullbasiert adressiert). */
+	pages: number;
+}
+
+/** Eintrag des Inhaltsverzeichnisses (A-29). */
+export interface BookTocItem {
+	title: string;
+	/** Anker (Fragment ohne "#") innerhalb der Buchseite; null, wenn der Eintrag auf den Seitenanfang zeigt. */
+	part: string | null;
+	/** Nullbasierte Buchseite. */
+	page: number;
+	children: BookTocItem[];
+}
+
 /** Ergebnis der Verbindungsprüfung (Einrichtung, T-106). */
 export interface SourceStatus {
 	/** Version der Quelle, z. B. "0.9.1.4". */
@@ -257,6 +281,22 @@ export interface ContentSource {
 		page: number,
 		options?: CallOptions & PdfOptions
 	): Promise<Blob>;
+
+	/** EPUB: Titel und Seitenzahl (A-28). Nur wenn capabilities.epub. */
+	bookInfo(chapterKey: ContentKey, options?: CallOptions): Promise<BookInfo>;
+	/** EPUB: Inhaltsverzeichnis (A-29). Nur wenn capabilities.epub. */
+	bookChapters(chapterKey: ContentKey, options?: CallOptions): Promise<BookTocItem[]>;
+	/**
+	 * EPUB: eine Buchseite (nullbasiert) als rohes, unbereinigtes HTML, wie die Quelle es liefert (A-30).
+	 * Bei Kavita enthält es Host und Image-only-Schlüssel in den Ressourcen-URLs; Aufrufer verarbeiten es
+	 * nur über lib/epub/ (Umschreiben, Bereinigen). Nur wenn capabilities.epub.
+	 */
+	fetchBookPage(chapterKey: ContentKey, page: number, options?: CallOptions): Promise<string>;
+	/**
+	 * EPUB: eine Ressource (Bild, Schrift, Stylesheet) anhand ihres Dateinamens im Buch (A-31). Der
+	 * Auth Key geht nur im Header. Nur wenn capabilities.epub.
+	 */
+	fetchBookResource(chapterKey: ContentKey, file: string, options?: CallOptions): Promise<Blob>;
 
 	/**
 	 * Geschätzte Größe in Byte (A-32 bis A-34, A-42) oder null, wenn die Quelle keine Schätzung kennt.

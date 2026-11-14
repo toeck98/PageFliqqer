@@ -23,6 +23,8 @@ export type SearchResultGroupDto = Schemas['SearchResultGroupDto'];
 export type ServerInfoSlimDto = Schemas['ServerInfoSlimDto'];
 export type AuthKeyExpiresAtDto = Schemas['AuthKeyExpiresAtDto'];
 export type UserDto = Schemas['UserDto'];
+export type BookInfoDto = Schemas['BookInfoDto'];
+export type BookChapterItem = Schemas['BookChapterItem'];
 
 export interface CallOptions {
 	signal?: AbortSignal;
@@ -81,6 +83,23 @@ export function parsePagination(
 function need<T>(data: T | undefined, where: string): T {
 	if (data === undefined || data === null) throw new ServerError(`${where}: leere Antwort`);
 	return data;
+}
+
+/**
+ * Antwort von book-page als HTML-Text. Gemessen ist rohes HTML; beginnt der Text mit einem Anführungszeichen,
+ * ist es (laut Quelltext von develop) ein JSON-String und wird entpackt. HTML beginnt nie mit `"`.
+ */
+export function parseBookPage(text: string): string {
+	const trimmed = text.trimStart();
+	if (trimmed.startsWith('"')) {
+		try {
+			const parsed: unknown = JSON.parse(trimmed);
+			if (typeof parsed === 'string') return parsed;
+		} catch {
+			// kein JSON: unverändert zurückgeben
+		}
+	}
+	return text;
 }
 
 export type CoverKind = 'series' | 'volume' | 'chapter' | 'readinglist';
@@ -334,6 +353,49 @@ export function createKavitaApi(options: KavitaClientOptions) {
 				signal: req.signal
 			});
 			return need(data, 'prev-chapter');
+		},
+
+		/** A-28: EPUB, Titel und Seitenzahl (Seiten sind Abschnitte des Buchs, nicht Druckseiten). */
+		async bookInfo(chapterId: number, o: CallOptions = {}): Promise<BookInfoDto> {
+			const { data } = await client.GET('/api/Book/{chapterId}/book-info', {
+				params: { path: { chapterId } },
+				signal: o.signal
+			});
+			return need(data, 'book-info');
+		},
+		/** A-29: EPUB, Inhaltsverzeichnis (verschachtelt; page ist nullbasiert). */
+		async bookChapters(chapterId: number, o: CallOptions = {}): Promise<BookChapterItem[]> {
+			const { data } = await client.GET('/api/Book/{chapterId}/chapters', {
+				params: { path: { chapterId } },
+				signal: o.signal
+			});
+			return need(data, 'book chapters');
+		},
+		/**
+		 * A-30: aufbereitetes HTML einer Buchseite (nullbasiert) als Text. Gemessen (T-008, Kavita 0.9.1.4):
+		 * rohes HTML, kein JSON. Der Quelltext von develop beschreibt einen JSON-String; diesen Rückfall
+		 * erkennt parseBookPage. Das HTML enthält Ressourcen-URLs mit eingebettetem Image-only-Schlüssel
+		 * (D-08) und ist unbereinigt: nie ungeprüft darstellen.
+		 */
+		async bookPage(chapterId: number, page: number, o: CallOptions = {}): Promise<string> {
+			const { data } = await client.GET('/api/Book/{chapterId}/book-page', {
+				params: { path: { chapterId }, query: { page } },
+				parseAs: 'text',
+				signal: o.signal
+			});
+			return parseBookPage(need(data as string | undefined, 'book-page'));
+		},
+		/**
+		 * A-31: Ressource eines EPUBs (Bild, Schrift, Stylesheet) als Blob. Der Auth Key geht nur im Header
+		 * hinaus; den apiKey aus den URLs im HTML verwendet der Client nie (T-008: Header genügt).
+		 */
+		async bookResource(chapterId: number, file: string, o: CallOptions = {}): Promise<Blob> {
+			const { data } = await client.GET('/api/Book/{chapterId}/book-resources', {
+				params: { path: { chapterId }, query: { file } },
+				parseAs: 'blob',
+				signal: o.signal
+			});
+			return need(data as Blob | undefined, 'book-resources');
 		},
 
 		/** A-32: geschätzte Größe eines Kapitels in Byte. */

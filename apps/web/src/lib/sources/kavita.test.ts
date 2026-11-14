@@ -108,6 +108,34 @@ describe('Kavita-Quelle', () => {
 		expect(blob.type).toBe('image/png');
 	});
 
+	it('liefert EPUB-Beschreibung, Inhaltsverzeichnis, rohes HTML und Ressourcen (D-08)', async () => {
+		const s = source();
+		expect(s.capabilities.epub).toBe(true);
+		const info = await s.bookInfo('kavita:401');
+		expect(info).toMatchObject({
+			key: 'kavita:401',
+			seriesKey: 'kavita:5',
+			volumeKey: 'kavita:15',
+			libraryKey: 'kavita:2',
+			pages: 5
+		});
+		const toc = await s.bookChapters('kavita:401');
+		expect(toc[0]).toEqual({ title: 'Abschnitt 1', part: 'kap-0', page: 0, children: [] });
+
+		const html = await s.fetchBookPage('kavita:401', 0);
+		expect(html).toContain('class="reading-section"');
+		const resource = await s.fetchBookResource('kavita:401', 'cover.svg');
+		expect(resource.type).toBe('image/svg+xml');
+		await expect(s.fetchBookPage('kavita:401', 99)).rejects.toBeInstanceOf(NotFoundError);
+		await expect(s.fetchBookResource('kavita:101', 'cover.svg')).rejects.toBeInstanceOf(
+			NotFoundError
+		);
+	});
+
+	it('weist Schlüssel fremder Quellen bei Book-Aufrufen ab', async () => {
+		await expect(source().bookInfo('andere:401')).rejects.toThrow(/gehört nicht zur Quelle/);
+	});
+
 	it('liest und schreibt den Lesestand', async () => {
 		const s = source();
 		const before = await s.getProgress('kavita:101');

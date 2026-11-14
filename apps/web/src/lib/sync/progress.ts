@@ -99,6 +99,8 @@ function toRecord(target: ProgressTarget, previous: ProgressRecord | undefined):
 export interface ResumeResult {
 	/** Seite, auf der der Reader öffnet (nullbasiert, innerhalb des Kapitels). */
 	page: number;
+	/** Position innerhalb einer EPUB-Buchseite (T-506) oder null. */
+	bookScrollId: string | null;
 	/** Woher der Stand stammt. */
 	origin: 'server' | 'local' | 'none';
 	/** Der lokale Stand ist neuer und noch nicht an die Quelle gemeldet. */
@@ -146,6 +148,7 @@ export async function resumeChapter(
 		await dropOpenProgress(deps, target.chapterKey);
 		return {
 			page: fromReportedPage(server.pageNum, target.pages),
+			bookScrollId: server.bookScrollId ?? null,
 			origin: 'server',
 			needsSync: false
 		};
@@ -154,11 +157,12 @@ export async function resumeChapter(
 	if (local) {
 		return {
 			page: fromReportedPage(local.pageNum, target.pages),
+			bookScrollId: local.bookScrollId ?? null,
 			origin: 'local',
 			needsSync: local.dirty
 		};
 	}
-	return { page: 0, origin: 'none', needsSync: false };
+	return { page: 0, bookScrollId: null, origin: 'none', needsSync: false };
 }
 
 /** Entfernt offene progress-Einträge eines Kapitels (der Server hat gewonnen oder alles ist gesendet). */
@@ -183,9 +187,9 @@ export const DEFAULT_PROGRESS_DEBOUNCE_MS = 1500;
 
 export interface ProgressTracker {
 	/** Setzt die Ausgangsseite (geöffnete Seite): sie wird nicht als Änderung gemeldet. */
-	setBaseline(page: number): void;
-	/** Meldet die angezeigte Seite: sofort lokal gespeichert, entprellt an die Quelle gesendet. */
-	update(page: number): Promise<void>;
+	setBaseline(page: number, bookScrollId?: string | null): void;
+	/** Meldet die angezeigte Seite (und optional bookScrollId bei EPUB): sofort lokal gespeichert, entprellt gesendet. */
+	update(page: number, bookScrollId?: string | null): Promise<void>;
 	/** Sendet einen ausstehenden Stand sofort (App im Hintergrund, Kapitelwechsel, Schließen). */
 	flush(): Promise<void>;
 	/** Wie flush, danach ist der Tracker unbrauchbar. */
@@ -209,6 +213,7 @@ export function createProgressTracker(
 	};
 	let timer: unknown;
 	let lastReported: number | undefined;
+	let lastScrollId: string | null = null;
 	let disposed = false;
 	/**
 	 * Zwei getrennte Reihen: Lokale Schreibzugriffe laufen nacheinander (Reihenfolge der Seiten), Sendungen
@@ -240,12 +245,12 @@ export function createProgressTracker(
 		};
 	}
 
-	async function saveLocal(page: number): Promise<ProgressRecord> {
+	async function saveLocal(page: number, bookScrollId: string | null): Promise<ProgressRecord> {
 		const previous = await deps.repos.progress.get(target.chapterKey);
 		const record: ProgressRecord = {
 			...toRecord(target, previous),
 			pageNum: toReportedPage(page, target.pages),
-			bookScrollId: null,
+			bookScrollId,
 			// Streng wachsend, damit zwei Änderungen in derselben Millisekunde unterscheidbar bleiben.
 			updatedAtLocal: Math.max(deps.now(), (previous?.updatedAtLocal ?? 0) + 1),
 			dirty: true
@@ -314,17 +319,20 @@ export function createProgressTracker(
 	}
 
 	return {
-		setBaseline(page) {
+		setBaseline(page, bookScrollId = null) {
 			lastReported = toReportedPage(page, target.pages);
+			lastScrollId = bookScrollId ?? null;
 		},
 
-		update(page) {
+		update(page, bookScrollId = null) {
 			if (disposed) return Promise.resolve();
 			const reported = toReportedPage(page, target.pages);
-			if (reported === lastReported) return Promise.resolve();
+			const scrollId = bookScrollId ?? null;
+			if (reported === lastReported && scrollId === lastScrollId) return Promise.resolve();
 			lastReported = reported;
+			lastScrollId = scrollId;
 			const saved = enqueueLocal(async () => {
-				const record = await saveLocal(page);
+				const record = await saveLocal(page, scrollId);
 				if (canSync(deps.source) && deps.isOnline()) return;
 				// Ohne Netz sofort vormerken: Schließt der Nutzer die App, geht nichts verloren.
 				await queue(record, null);

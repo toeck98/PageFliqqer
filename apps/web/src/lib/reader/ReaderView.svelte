@@ -168,6 +168,16 @@
 						const next = await describe(key, signal);
 						if (signal.aborted) return;
 						if (!next) return fail(online.online ? 'failed' : 'offline');
+						if (next.format === 'epub') {
+							const qs = params.toString();
+							await goto(
+								qs
+									? resolve(`/book/[chapterId]?${qs}`, { chapterId: key })
+									: resolve('/book/[chapterId]', { chapterId: key }),
+								{ replaceState: true }
+							);
+							return;
+						}
 						if (!isPagedImageFormat(next.format)) return fail('unsupported');
 
 						const ctx = contextFromSearch(params, next.seriesKey);
