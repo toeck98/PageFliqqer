@@ -36,15 +36,6 @@ async function openMenu(page: Page): Promise<void> {
 	await expect(settingsBtn).toBeVisible();
 }
 
-async function clearDownloads(page: Page): Promise<void> {
-	await page.goto('/downloads');
-	const removeBtn = page.getByRole('button', { name: 'Löschen' });
-	while ((await removeBtn.count()) > 0) {
-		await removeBtn.first().click();
-		await page.waitForTimeout(100);
-	}
-}
-
 test.describe('EPUB (P5)', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
@@ -159,11 +150,19 @@ test.describe('EPUB (P5)', () => {
 			await expect(page.getByText('Keine Downloads vorhanden.')).toBeVisible();
 		}
 	});
+});
+
+test.describe('EPUB Sicherheit (P5)', () => {
+	// In WebKit leitet ein aktiver Service Worker fetch-Aufrufe an Playwrights page.route() vorbei.
+	// Mit serviceWorkers: 'block' bleibt der Service Worker deaktiviert, sodass Routing zuverlässig greift.
+	test.use({ serviceWorkers: 'block' });
 
 	test('FR-507 Sicherheitstest: blockiert Skripte, Event-Handler, javascript:-Links und externe Ressourcen', async ({
 		page
 	}) => {
-		await clearDownloads(page);
+		await signIn(page);
+		await resetProgress(page);
+
 		const externalRequests: string[] = [];
 		page.on('request', (req) => {
 			if (req.url().includes('evil.example.com')) {
