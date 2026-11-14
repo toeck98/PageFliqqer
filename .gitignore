@@ -22,6 +22,9 @@ playwright-report/
 # Lokale Werkzeug-Konfiguration von Claude Code (Berechtigungen, Sitzungen)
 .claude/
 
+# Sperrdatei von deploy/docker/update.sh
+.update.lock
+
 # Betriebssystem und Editoren
 .DS_Store
 Thumbs.db

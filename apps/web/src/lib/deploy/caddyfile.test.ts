@@ -26,20 +26,17 @@ describe('Caddyfile: Allowlist für /api/', () => {
 		'/api/Account/refresh-account',
 		'/api/Library/libraries',
 		'/api/Series/series-detail',
-		'/api/Volume',
-		'/api/Volume/12',
-		'/api/Chapter',
 		'/api/Search/search',
 		'/api/Image/chapter-cover',
 		'/api/Reader/image',
 		'/api/Book/12/book-page',
 		'/api/Download/chapter',
 		'/api/Collection',
+		// Optionale Endpunkte des Vertrags (A-47 bis A-52), die der Plan-Validator in der Allowlist verlangt.
 		'/api/Rating/overall',
 		'/api/Annotation',
 		'/api/ReadingList/lists',
-		'/api/want-to-read',
-		'/api/reading-profile'
+		'/api/want-to-read'
 	])('lässt %s durch', (path) => {
 		expect(allowed.test(path)).toBe(true);
 	});
@@ -54,6 +51,11 @@ describe('Caddyfile: Allowlist für /api/', () => {
 		'/api/health', // Groß-/Kleinschreibung zählt
 		'/api/Healthz',
 		'/api/Volumes',
+		// Von der App nicht genutzt (T-804): nicht freigegeben, bis die App sie aufruft.
+		'/api/Volume',
+		'/api/Volume/12',
+		'/api/Chapter',
+		'/api/reading-profile',
 		'/api/'
 	])('sperrt %s', (path) => {
 		expect(allowed.test(path)).toBe(false);

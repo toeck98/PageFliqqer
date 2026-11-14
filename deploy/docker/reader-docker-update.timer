@@ -1,0 +1,18 @@
+# Zeitplan der automatischen Docker-Aktualisierung (T-803). Standard ist die manuelle Aktualisierung:
+# Diese Datei tut nichts, bis der Timer ausdrücklich eingeschaltet wird (siehe reader-docker-update.service).
+# Intervall ändern: sudo systemctl edit reader-docker-update.timer und dort
+#   [Timer]
+#   OnCalendar=
+#   OnCalendar=Sun *-*-* 03:00:00
+
+[Unit]
+Description=PageFliqqer: täglich Docker-Images aktualisieren (optional)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=1h
+Persistent=true
+Unit=reader-docker-update.service
+
+[Install]
+WantedBy=timers.target

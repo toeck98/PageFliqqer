@@ -1,0 +1,24 @@
+# Zeitplan der automatischen Aktualisierung (T-803). Standard ist die manuelle Aktualisierung: install.sh
+# kopiert diese Datei, schaltet sie aber nicht ein. Einschalten ausdrücklich mit:
+#   sudo systemctl enable --now reader-update.timer
+# Ausschalten:
+#   sudo systemctl disable --now reader-update.timer
+# Intervall ändern: sudo systemctl edit reader-update.timer und dort
+#   [Timer]
+#   OnCalendar=
+#   OnCalendar=Sun *-*-* 03:00:00
+# eintragen (die leere Zeile löscht den Standard).
+
+[Unit]
+Description=PageFliqqer: täglich auf neue Version prüfen (optional)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+# Streut den Start, damit nicht alle Installationen gleichzeitig bei GitHub anfragen.
+RandomizedDelaySec=1h
+# Holt einen verpassten Lauf nach, wenn der Rechner zur Startzeit aus war.
+Persistent=true
+Unit=reader-update.service
+
+[Install]
+WantedBy=timers.target

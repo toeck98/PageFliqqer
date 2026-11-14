@@ -1,0 +1,7 @@
+{
+	"totalBytes": 1200000,
+	"totalGzipJsBytes": 410000,
+	"totalGzipCssBytes": 9000,
+	"largestJsGzipBytes": 42000,
+	"serviceWorkerGzipBytes": 3200
+}
