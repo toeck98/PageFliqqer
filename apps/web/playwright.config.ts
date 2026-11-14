@@ -18,7 +18,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: ci,
 	retries: ci ? 1 : 0,
-	workers: ci ? 2 : undefined,
+	// Ein Worker: Der Mock-Kavita hält veränderlichen Zustand (Lesestand, T-208); Tests, die ihn schreiben,
+	// setzen ihn selbst zurück und dürfen nicht gleichzeitig in zwei Projekten laufen.
+	workers: 1,
 	reporter: ci
 		? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
 		: [['list']],
