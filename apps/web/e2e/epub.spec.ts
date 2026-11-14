@@ -36,10 +36,23 @@ async function openMenu(page: Page): Promise<void> {
 	await expect(settingsBtn).toBeVisible();
 }
 
+async function clearDownloads(page: Page): Promise<void> {
+	await page.goto('/downloads');
+	const removeBtn = page.getByRole('button', { name: 'Löschen' });
+	while ((await removeBtn.count()) > 0) {
+		await removeBtn.first().click();
+		await page.waitForTimeout(100);
+	}
+}
+
 test.describe('EPUB (P5)', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
 		await resetProgress(page);
+	});
+
+	test.afterEach(async ({ context }) => {
+		await context.setOffline(false);
 	});
 
 	test('öffnet das EPUB über die Serienansicht und rendert Text sowie eingebettete Ressourcen', async ({
@@ -138,11 +151,19 @@ test.describe('EPUB (P5)', () => {
 		await expect
 			.poll(async () => (await serverProgress(page)).pageNum, { timeout: 10_000 })
 			.toBe(1);
+
+		// Download wieder aufräumen, damit Folge-Tests isoliert bleiben
+		const removeBtn = page.getByRole('button', { name: 'Löschen' }).first();
+		if (await removeBtn.isVisible()) {
+			await removeBtn.click();
+			await expect(page.getByText('Keine Downloads vorhanden.')).toBeVisible();
+		}
 	});
 
 	test('FR-507 Sicherheitstest: blockiert Skripte, Event-Handler, javascript:-Links und externe Ressourcen', async ({
 		page
 	}) => {
+		await clearDownloads(page);
 		const externalRequests: string[] = [];
 		page.on('request', (req) => {
 			if (req.url().includes('evil.example.com')) {
