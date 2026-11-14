@@ -17,13 +17,18 @@ import type { PageLoaderDeps } from './page-loader.ts';
  * noch ein Download bekannt ist. Seitenmaße erscheinen, soweit pages sie kennt (heruntergeladene Seiten).
  */
 export async function describeLocalUnit(
-	repos: Pick<Repos, 'chapters' | 'downloads' | 'pages'>,
+	repos: Pick<Repos, 'chapters' | 'downloads' | 'pages'> & {
+		settings?: Pick<Repos['settings'], 'get'>;
+	},
 	chapterKey: ContentKey
 ): Promise<ReadableUnit | undefined> {
-	const [chapter, download, rows] = await Promise.all([
+	const [chapter, download, rows, unitSetting] = await Promise.all([
 		repos.chapters.get(chapterKey),
 		repos.downloads.get(chapterKey),
-		repos.pages.byChapter(chapterKey)
+		repos.pages.byChapter(chapterKey),
+		repos.settings
+			? repos.settings.get<{ lastReadPage?: number }>(`opds-unit:${chapterKey}`)
+			: Promise.resolve(undefined)
 	]);
 	if (!chapter && !download) return undefined;
 
@@ -44,7 +49,8 @@ export async function describeLocalUnit(
 		format: chapter?.format ?? download?.kind ?? 'image',
 		pages,
 		title: chapter?.title ?? '',
-		dimensions: dimensions.length > 0 ? dimensions : undefined
+		dimensions: dimensions.length > 0 ? dimensions : undefined,
+		lastReadPage: unitSetting?.lastReadPage ?? chapter?.pagesRead
 	};
 }
 

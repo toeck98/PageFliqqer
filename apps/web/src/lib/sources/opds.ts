@@ -97,7 +97,8 @@ export function createRepoStore(
 				format: 'image',
 				fetchedAt: now,
 				sortOrder: u.order,
-				isSpecial: false
+				isSpecial: false,
+				pagesRead: u.lastReadPage ?? undefined
 			}));
 			// Bereits bekannte Kapitel behalten ihre Zusatzfelder (z. B. gelesene Seiten).
 			const known = await repos.chapters.getMany(chapters.map((c) => c.id));

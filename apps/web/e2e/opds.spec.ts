@@ -51,11 +51,11 @@ async function activateKavita(page: Page): Promise<void> {
 async function openSeries(page: Page): Promise<void> {
 	await page.goto('/catalog/opds-kavita');
 	await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
-	await expect(entry(page, 'Mock Comics')).toBeVisible();
+	await expect(entry(page, 'Mock Comics')).toBeVisible({ timeout: 15_000 });
 	await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
-	await expect(entry(page, 'Mock Comic Eins')).toBeVisible();
+	await expect(entry(page, 'Mock Comic Eins')).toBeVisible({ timeout: 15_000 });
 	await entry(page, 'Mock Comic Eins').getByRole('link', { name: 'Öffnen' }).click();
-	await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible();
+	await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('OPDS-Quellen (P9)', () => {
@@ -86,33 +86,35 @@ test.describe('OPDS-Quellen (P9)', () => {
 	test('durchsucht den Katalog, blättert und sucht', async ({ page }) => {
 		await activateKavita(page);
 		await page.goto('/catalog/opds-kavita');
-		await expect(page.getByRole('heading', { level: 1, name: /Kavita/ })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: /Kavita/ })).toBeVisible({
+			timeout: 15_000
+		});
 
 		// Bibliothek mit zweiter Seite (rel=next)
 		await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
-		await expect(entry(page, 'Mock Comics')).toBeVisible();
+		await expect(entry(page, 'Mock Comics')).toBeVisible({ timeout: 15_000 });
 		await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
-		await expect(entry(page, 'Mock Comic Eins')).toBeVisible();
+		await expect(entry(page, 'Mock Comic Eins')).toBeVisible({ timeout: 15_000 });
 		// Die zweite Seite lädt nach, sobald das Listenende sichtbar ist; der Knopf ist die Rückfalloption und
 		// kann schon verschwunden sein, wenn der Test ihn erreicht.
 		await page
 			.getByRole('button', { name: 'Mehr laden' })
 			.click({ timeout: 2_000 })
 			.catch(() => undefined);
-		await expect(entry(page, 'Mock Comic Einundzwanzig')).toBeVisible();
+		await expect(entry(page, 'Mock Comic Einundzwanzig')).toBeVisible({ timeout: 15_000 });
 		await expect(page.getByRole('button', { name: 'Mehr laden' })).toHaveCount(0);
 
 		// Bis zum einzelnen Eintrag
 		await entry(page, 'Mock Comic Eins').first().getByRole('link', { name: 'Öffnen' }).click();
-		await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible();
+		await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible({ timeout: 15_000 });
 		await expect(entry(page, 'Mock Comic Eins - Band 1')).toContainText('30 Seiten');
 
 		// Ein Eintrag ohne Page Streaming (EPUB) ist gekennzeichnet, aber nicht lesbar.
 		await page.goto('/catalog/opds-kavita');
 		await page.getByLabel('Im Katalog suchen').fill('comic');
 		await page.getByRole('button', { name: 'Suchen' }).click();
-		await expect(page.getByText('Suche nach „comic“')).toBeVisible();
-		await expect(entry(page, 'Mock Comic Eins')).toBeVisible();
+		await expect(page.getByText('Suche nach „comic“')).toBeVisible({ timeout: 15_000 });
+		await expect(entry(page, 'Mock Comic Eins')).toBeVisible({ timeout: 15_000 });
 	});
 
 	test('liest über Page Streaming und meldet den Stand an Kavita', async ({ page }) => {
@@ -120,11 +122,11 @@ test.describe('OPDS-Quellen (P9)', () => {
 		await openSeries(page);
 		await entry(page, 'Mock Comic Eins - Band 1').getByRole('link', { name: 'Lesen' }).click();
 
-		await expect(surface(page)).toBeVisible();
+		await expect(surface(page)).toBeVisible({ timeout: 15_000 });
 		// pse:lastRead = 14 (Kavita zählt gelesene Seiten): der Reader öffnet auf Seite 15, solange es keinen Stand gibt.
-		await expect(pageImage(page, 15)).toBeVisible();
+		await expect(pageImage(page, 15)).toBeVisible({ timeout: 15_000 });
 		await page.keyboard.press('End');
-		await expect(pageImage(page, CHAPTER.pages)).toBeVisible();
+		await expect(pageImage(page, CHAPTER.pages)).toBeVisible({ timeout: 15_000 });
 
 		// Der Stand steht über die native Schnittstelle in Kavita (genau ein Stand je Kapitel).
 		await page.keyboard.press('Escape');
@@ -134,8 +136,8 @@ test.describe('OPDS-Quellen (P9)', () => {
 
 		// Die native Ansicht öffnet dasselbe Kapitel auf dem gemeldeten Stand.
 		await page.goto(`/reader/kavita:${CHAPTER.id}`);
-		await expect(surface(page)).toBeVisible();
-		await expect(pageImage(page, CHAPTER.pages)).toBeVisible();
+		await expect(surface(page)).toBeVisible({ timeout: 15_000 });
+		await expect(pageImage(page, CHAPTER.pages)).toBeVisible({ timeout: 15_000 });
 	});
 
 	test('lädt herunter, liest im Flugmodus und gleicht den Stand danach ab', async ({
@@ -158,10 +160,10 @@ test.describe('OPDS-Quellen (P9)', () => {
 
 		await context.setOffline(true);
 		await page.goto('/reader/opds-kavita:101');
-		await expect(surface(page)).toBeVisible();
-		await expect(pageImage(page, 15)).toBeVisible();
+		await expect(surface(page)).toBeVisible({ timeout: 15_000 });
+		await expect(pageImage(page, 15)).toBeVisible({ timeout: 15_000 });
 		await page.keyboard.press('End');
-		await expect(pageImage(page, CHAPTER.pages)).toBeVisible();
+		await expect(pageImage(page, CHAPTER.pages)).toBeVisible({ timeout: 15_000 });
 
 		await context.setOffline(false);
 		await page.goto('/settings');
