@@ -9,10 +9,10 @@ const caddyfile = readFileSync(
 );
 
 function matcherRegex(name: string): RegExp {
-	const m = new RegExp(`path_regexp ${name} (\\S+)`).exec(caddyfile);
-	if (!m) throw new Error(`Matcher ${name} fehlt im Caddyfile`);
+	const source = new RegExp(`path_regexp ${name} (\\S+)`).exec(caddyfile)?.[1];
+	if (!source) throw new Error(`Matcher ${name} fehlt im Caddyfile`);
 	// Die Ausdrücke sind in Go (RE2) und JavaScript gleich lesbar.
-	return new RegExp(m[1]);
+	return new RegExp(source);
 }
 
 describe('Caddyfile: Allowlist für /api/', () => {
