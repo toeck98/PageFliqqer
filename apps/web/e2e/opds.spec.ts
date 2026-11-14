@@ -14,16 +14,7 @@ const OPDS_STATE = 'http://127.0.0.1:5102/__mock/state';
 const CHAPTER = { library: 1, series: 1, volume: 11, id: 101, pages: 30 };
 
 async function resetNativeProgress(page: Page): Promise<void> {
-	const response = await page.request.post('/api/Reader/progress', {
-		headers: { 'x-api-key': MOCK_KEY },
-		data: {
-			libraryId: CHAPTER.library,
-			seriesId: CHAPTER.series,
-			volumeId: CHAPTER.volume,
-			chapterId: CHAPTER.id,
-			pageNum: 0
-		}
-	});
+	const response = await page.request.post('http://127.0.0.1:5101/__mock/reset');
 	expect(response.ok()).toBe(true);
 }
 
@@ -42,7 +33,10 @@ async function opdsProgressWrites(page: Page): Promise<number> {
 const pageImage = (page: Page, n: number) =>
 	page.getByRole('img', { name: `Seite ${n}`, exact: true });
 const surface = (page: Page) => page.getByRole('region', { name: 'Seiten' });
-const entry = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
+const entry = (page: Page, title: string) =>
+	page
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
 async function activateKavita(page: Page): Promise<void> {
 	await page.goto('/settings/sources');
@@ -57,7 +51,9 @@ async function activateKavita(page: Page): Promise<void> {
 async function openSeries(page: Page): Promise<void> {
 	await page.goto('/catalog/opds-kavita');
 	await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
+	await expect(entry(page, 'Mock Comics')).toBeVisible();
 	await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
+	await expect(entry(page, 'Mock Comic Eins')).toBeVisible();
 	await entry(page, 'Mock Comic Eins').getByRole('link', { name: 'Öffnen' }).click();
 	await expect(entry(page, 'Mock Comic Eins - Band 1')).toBeVisible();
 }
@@ -94,6 +90,7 @@ test.describe('OPDS-Quellen (P9)', () => {
 
 		// Bibliothek mit zweiter Seite (rel=next)
 		await entry(page, 'All Libraries').getByRole('link', { name: 'Öffnen' }).click();
+		await expect(entry(page, 'Mock Comics')).toBeVisible();
 		await entry(page, 'Mock Comics').getByRole('link', { name: 'Öffnen' }).click();
 		await expect(entry(page, 'Mock Comic Eins')).toBeVisible();
 		// Die zweite Seite lädt nach, sobald das Listenende sichtbar ist; der Knopf ist die Rückfalloption und
