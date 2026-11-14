@@ -30,6 +30,7 @@
 					{ "context": "ci / check" },
 					{ "context": "ci / unit" },
 					{ "context": "ci / build" },
+					{ "context": "ci / e2e" },
 					{ "context": "plan / validate" }
 				]
 			}
