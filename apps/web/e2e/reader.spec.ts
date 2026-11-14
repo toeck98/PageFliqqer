@@ -165,7 +165,7 @@ test.describe('Bild-Reader', () => {
 			Object.assign(window, { __urls: () => ({ live: live.size, max }) });
 		});
 		await openChapter(page);
-		for (let i = 0; i < 28; i++) await page.keyboard.press('ArrowRight');
+		for (let i = 0; i < CHAPTER.pages - 1; i++) await page.keyboard.press('ArrowRight');
 		await expect(pageImage(page, CHAPTER.pages)).toBeVisible();
 		const urls = await page.evaluate(() =>
 			(window as unknown as { __urls: () => { live: number; max: number } }).__urls()

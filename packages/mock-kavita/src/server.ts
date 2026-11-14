@@ -401,7 +401,10 @@ export function createMockKavita(options: MockOptions = {}) {
 			json: {
 				libraries: [],
 				series: needle
-					? SERIES.filter((s) => s.name.toLowerCase().includes(needle)).map(seriesDto)
+					? SERIES.filter((s) => s.name.toLowerCase().includes(needle)).map((s) => ({
+							...seriesDto(s),
+							seriesId: s.id
+						}))
 					: [],
 				collections: [],
 				readingLists: lists

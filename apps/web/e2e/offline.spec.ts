@@ -69,11 +69,9 @@ test.describe('Offline-Kern (P3)', () => {
 		await expect(surface(page)).toBeVisible();
 		await expect(pageImage(page, 1)).toBeVisible();
 
-		// Auf Seite 4 blättern (pageNum = 3)
-		await page.keyboard.press('ArrowRight');
-		await page.keyboard.press('ArrowRight');
-		await page.keyboard.press('ArrowRight');
-		await expect(pageImage(page, 4)).toBeVisible();
+		// Ans Kapitelende springen (in Einzel- wie Doppelseitenansicht gleich; am Ende meldet toReportedPage pages)
+		await page.keyboard.press('End');
+		await expect(pageImage(page, CHAPTER_101.pages)).toBeVisible();
 
 		// Zurück zur Serie; Sync-Anzeige meldet offenen Stand im Offline-Modus
 		await page.keyboard.press('Escape');
@@ -86,7 +84,9 @@ test.describe('Offline-Kern (P3)', () => {
 		await page.getByRole('button', { name: 'Synchronisation' }).click();
 		await page.getByRole('button', { name: 'Jetzt abgleichen' }).click();
 
-		await expect.poll(() => serverPage(page, CHAPTER_101.id), { timeout: 10_000 }).toBe(3);
+		await expect
+			.poll(() => serverPage(page, CHAPTER_101.id), { timeout: 10_000 })
+			.toBe(CHAPTER_101.pages);
 	});
 
 	test('lädt eine Leseliste herunter und blättert offline über Seriengrenzen hinweg', async ({

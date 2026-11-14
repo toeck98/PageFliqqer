@@ -75,7 +75,7 @@
 
 <button
 	type="button"
-	aria-label={m.sync_indicator_label()}
+	aria-label={`${m.sync_indicator_label()}: ${badgeText}`}
 	class="inline-flex min-h-touch items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium {badgeTone}"
 	onclick={() => {
 		feedback = '';
