@@ -1,9 +1,17 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { online } from '#lib/app/online.svelte.ts';
 	import { syncSeriesDetail } from '#lib/library/cache.ts';
 	import { syncDeps } from '#lib/library/context.ts';
-	import { seriesDetailView, type ChapterView } from '#lib/library/queries.ts';
+	import {
+		seriesDetailView,
+		type ChapterView,
+		type SeriesDetailView
+	} from '#lib/library/queries.ts';
+	import { continueChapter } from '#lib/sync/progress.ts';
+	import { buttonClass } from '#lib/ui/button.ts';
 	import { useSync } from '#lib/library/sync.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getRepos } from '#lib/storage/repos/index.ts';
@@ -28,6 +36,31 @@
 		() => seriesKey
 	);
 
+	/** "Weiterlesen": Kapitel laut Quelle (A-21), ohne Netz das erste offene heruntergeladene; sonst das erste. */
+	let opening = $state(false);
+	async function continueReading(view: SeriesDetailView): Promise<void> {
+		opening = true;
+		try {
+			const deps = syncDeps();
+			const found = deps
+				? await continueChapter(
+						{
+							source: deps.source,
+							repos: getRepos(),
+							isOnline: () => online.online,
+							now: deps.now
+						},
+						seriesKey
+					).catch(() => null)
+				: null;
+			const first = view.volumes.flatMap((v) => v.chapters)[0] ?? view.looseChapters[0];
+			const target = found ?? first?.id;
+			if (target) await goto(resolve('/reader/[id]', { id: target }));
+		} finally {
+			opening = false;
+		}
+	}
+
 	const chapterTitle = (chapter: ChapterView) =>
 		chapter.title ||
 		(chapter.number ? m.series_chapter({ number: chapter.number }) : m.series_chapter_unnamed());
@@ -51,6 +84,14 @@
 				{m.series_pages({ count: view.series.pages })}
 			</p>
 			<div class="max-w-xs"><ProgressBar progress={view.progress} showText /></div>
+			<button
+				type="button"
+				class="{buttonClass('primary')} w-fit"
+				disabled={opening}
+				onclick={() => continueReading(view)}
+			>
+				{m.series_continue()}
+			</button>
 		</div>
 	</header>
 

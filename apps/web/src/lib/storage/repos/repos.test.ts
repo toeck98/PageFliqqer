@@ -298,6 +298,29 @@ describe('Lesestand und Ausgangskorb', () => {
 		await repos.outbox.remove(second);
 		expect(await repos.outbox.count()).toBe(2);
 	});
+
+	it('hält je Kapitel höchstens einen offenen progress-Eintrag (putProgress)', async () => {
+		const first = await repos.outbox.putProgress('kavita:1', { pageNum: 3 }, 100);
+		await repos.outbox.recordFailure(first, 'offline', 900);
+		const again = await repos.outbox.putProgress('kavita:1', { pageNum: 7 }, 200);
+		expect(again).toBe(first);
+		expect(await repos.outbox.byChapter('kavita:1')).toEqual([
+			expect.objectContaining({
+				kind: 'progress',
+				payload: { pageNum: 7 },
+				attempts: 0,
+				lastError: null,
+				nextAttemptAt: 200,
+				createdAt: 100
+			})
+		]);
+		// Andere Kapitel und andere Arten bleiben unberührt
+		await repos.outbox.add({ kind: 'mark-read', chapterId: 'kavita:1', payload: 1 });
+		await repos.outbox.putProgress('kavita:2', { pageNum: 1 }, 300);
+		await repos.outbox.putProgress('kavita:1', { pageNum: 8 }, 400);
+		expect(await repos.outbox.byKind('progress')).toHaveLength(2);
+		expect(await repos.outbox.byKind('mark-read')).toHaveLength(1);
+	});
 });
 
 describe('Einstellungen, Regeln, Protokoll', () => {

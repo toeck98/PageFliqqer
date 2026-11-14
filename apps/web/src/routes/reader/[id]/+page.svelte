@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
-	import Placeholder from '#lib/ui/Placeholder.svelte';
+	import ReaderView from '#lib/reader/ReaderView.svelte';
 </script>
 
+<svelte:head>
+	<title>{m.reader_title()} · {m.app_name()}</title>
+</svelte:head>
+
 <!-- Der Reader hat bewusst keine Navigationsleiste (Vollbild, ab P2). -->
-<main id="main" class="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
-	<Placeholder title={m.reader_title()} detail={page.params.id} />
-	<a href={resolve('/(app)')}>{m.back()}</a>
+<main id="main">
+	<ReaderView chapterKey={page.params.id ?? ''} search={page.url.searchParams} />
 </main>

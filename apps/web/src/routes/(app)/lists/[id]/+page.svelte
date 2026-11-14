@@ -6,6 +6,8 @@
 	import { readingListView } from '#lib/library/queries.ts';
 	import { useSync } from '#lib/library/sync.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { readerParams } from '#lib/reader/context.ts';
+	import { buttonClass } from '#lib/ui/button.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import CoverImage from '#lib/ui/CoverImage.svelte';
@@ -14,6 +16,9 @@
 	import SyncStatus from '#lib/ui/SyncStatus.svelte';
 
 	const listKey = $derived(page.params.id ?? '');
+
+	/** Lesekontext "Leseliste" (FR-110): Weiterblättern im Reader folgt der Listenreihenfolge. */
+	const readerQuery = $derived(readerParams({ kind: 'list', readingListKey: listKey }));
 
 	const view = liveState(
 		(key) => readingListView(getRepos(), key),
@@ -52,6 +57,18 @@
 				<p class="text-sm">{data.list.summary}</p>
 			{/if}
 			<div class="max-w-xs"><ProgressBar progress={data.progress} showText /></div>
+			<!-- "Weiterlesen" springt zum ersten nicht fertig gelesenen Eintrag, sonst zum ersten (FR-110). -->
+			{#if data.entries.length > 0}
+				{@const next = data.entries.find((e) => e.progress.state !== 'read') ?? data.entries[0]}
+				{#if next}
+					<a
+						href={resolve(`/reader/[id]?${readerQuery}`, { id: next.chapterId })}
+						class="{buttonClass('primary')} w-fit"
+					>
+						{m.lists_continue()}
+					</a>
+				{/if}
+			{/if}
 		</div>
 	</header>
 
@@ -60,7 +77,7 @@
 		{#each data.entries as entry (entry.order)}
 			<li>
 				<a
-					href={resolve('/reader/[id]', { id: entry.chapterId })}
+					href={resolve(`/reader/[id]?${readerQuery}`, { id: entry.chapterId })}
 					class="flex min-h-touch flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-foreground no-underline hover:bg-muted"
 				>
 					<span class="w-8 shrink-0 text-right text-sm text-muted-foreground"

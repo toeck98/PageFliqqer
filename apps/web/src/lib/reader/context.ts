@@ -63,9 +63,12 @@ export interface ContextDeps {
 
 export const LIST_PARAM = 'list';
 
+/** Lesezugriff auf Suchparameter (URLSearchParams und SvelteKits schreibgeschützte Variante). */
+export type SearchParams = Pick<URLSearchParams, 'get'>;
+
 /** Kontext aus den Suchparametern der Adresse; ohne Parameter die Serie des Kapitels. */
 export function contextFromSearch(
-	search: URLSearchParams | string,
+	search: SearchParams | string,
 	seriesKey: ContentKey
 ): ReadingContext {
 	const params = typeof search === 'string' ? new URLSearchParams(search) : search;
@@ -73,11 +76,17 @@ export function contextFromSearch(
 	return list ? { kind: 'list', readingListKey: list } : { kind: 'series', seriesKey };
 }
 
-/** Suchparameter, die den Kontext in einer Adresse festhalten ("" bei Serien, dem Normalfall). */
-export function contextToSearch(context: ReadingContext): string {
-	return context.kind === 'list'
-		? `?${LIST_PARAM}=${encodeURIComponent(context.readingListKey)}`
-		: '';
+export const AT_PARAM = 'at';
+
+/**
+ * Suchparameter (ohne führendes "?"), die den Kontext in einer Adresse festhalten; "" bei Serien, dem
+ * Normalfall. `atEnd` öffnet das Kapitel an seinem Ende (Zurückblättern in das vorherige Kapitel).
+ */
+export function readerParams(context: ReadingContext, options: { atEnd?: boolean } = {}): string {
+	const params = new URLSearchParams();
+	if (context.kind === 'list') params.set(LIST_PARAM, context.readingListKey);
+	if (options.atEnd) params.set(AT_PARAM, 'end');
+	return params.toString();
 }
 
 // ---- Lokale Reihenfolge -------------------------------------------------------------------------

@@ -66,6 +66,11 @@ export interface GestureConfig {
 	doubleTapMs: number;
 	/** Größter Abstand (px) zwischen den Tipps eines Doppeltipps. */
 	doubleTapSlop: number;
+	/**
+	 * Der Inhalt ist auch ohne Zoom größer als der Anzeigebereich (Anpassung "Breite" oder "Original").
+	 * Dann verschiebt Ziehen den Inhalt, und Wischen blättert erst am Rand, wie im gezoomten Zustand.
+	 */
+	overflow: boolean;
 	/** Kleinste Strecke (px) eines Wischens. */
 	swipeMinDistance: number;
 	/** Wie viel länger die Hauptachse als die Nebenachse sein muss. */
@@ -83,6 +88,7 @@ export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
 	tapMaxMs: 300,
 	doubleTapMs: 250,
 	doubleTapSlop: 40,
+	overflow: false,
 	swipeMinDistance: 40,
 	swipeAxisRatio: 1.5
 };
@@ -255,7 +261,7 @@ export function createGestureRecognizer(
 		const { direction, swipeMinDistance: min, swipeAxisRatio: ratio } = config;
 		const ax = Math.abs(dx);
 		const ay = Math.abs(dy);
-		const zoomed = isZoomed(scale);
+		const zoomed = isZoomed(scale) || config.overflow;
 		if (direction === 'ltr' || direction === 'rtl') {
 			if (ax < min || ax < ratio * ay) return undefined;
 			// Finger nach links: der Inhalt wandert nach links und gibt die rechte Seite frei.
@@ -325,7 +331,7 @@ export function createGestureRecognizer(
 				const dx = sample.x - last.x;
 				const dy = sample.y - last.y;
 				last = { x: sample.x, y: sample.y };
-				if (moved && isZoomed(scale) && !webtoon() && (dx !== 0 || dy !== 0)) {
+				if (moved && (isZoomed(scale) || config.overflow) && !webtoon() && (dx !== 0 || dy !== 0)) {
 					deps.emit({ type: 'pan', dx, dy });
 				}
 			} else if (phase === 'pinch' && pinch) {

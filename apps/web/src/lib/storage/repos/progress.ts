@@ -34,6 +34,42 @@ export function outboxRepo(db: ReaderDb) {
 				...record
 			});
 		},
+		/**
+		 * Legt den offenen progress-Eintrag eines Kapitels an oder aktualisiert ihn: Es gibt je Kapitel
+		 * höchstens einen (D-11: nur der jüngste Stand wird gesendet). Ein Versuchszähler und eine
+		 * Fehlermeldung des alten Eintrags werden zurückgesetzt, weil der Inhalt ein neuer ist.
+		 */
+		async putProgress(
+			chapterId: string,
+			payload: unknown,
+			now: number = Date.now()
+		): Promise<number> {
+			return db.transaction('rw', db.outbox, async () => {
+				const open = (await db.outbox.where('chapterId').equals(chapterId).sortBy('id')).filter(
+					(entry) => entry.kind === 'progress'
+				);
+				const [keep, ...extra] = open;
+				if (extra.length > 0) await db.outbox.bulkDelete(extra.map((entry) => entry.id as number));
+				if (keep?.id !== undefined) {
+					await db.outbox.update(keep.id, {
+						payload,
+						attempts: 0,
+						lastError: null,
+						nextAttemptAt: now
+					});
+					return keep.id;
+				}
+				return db.outbox.add({
+					kind: 'progress',
+					chapterId,
+					payload,
+					createdAt: now,
+					attempts: 0,
+					lastError: null,
+					nextAttemptAt: now
+				});
+			});
+		},
 		get: (id: number) => db.outbox.get(id),
 		/** Fällige Einträge in Reihenfolge des Anlegens. */
 		async due(now: number = Date.now(), limit = 100): Promise<OutboxRecord[]> {

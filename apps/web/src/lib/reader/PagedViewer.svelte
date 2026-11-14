@@ -1,0 +1,283 @@
+<script lang="ts">
+	// Blätter-Viewer (T-204, D-12): zeigt die aktuelle Ansicht (eine Seite oder ein Seitenpaar) als <img>,
+	// wartet vor dem Einblenden auf img.decode(), bewegt Zoom und Verschiebung per CSS-Transform und
+	// bekommt Gesten von der Gestenschicht (T-203). Die Seite ist die einzige Quelle der Wahrheit: der
+	// Viewer meldet Wechsel nur und zeigt, was ihm `page` vorgibt. Bilder liefert der Seitenlader (T-202).
+	import { untrack } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import {
+		attachGestures,
+		createGestureRecognizer,
+		type GestureEvent,
+		type TapZones
+	} from './gestures.ts';
+	import type { PageLoader } from './page-loader.ts';
+	import type { FitMode } from './prefs.ts';
+	import type { ReadingDirection, SpreadPlan } from './spreads.ts';
+	import {
+		clampTransform,
+		edgesOf,
+		fitSize,
+		initialTransform,
+		naturalOf,
+		overflows,
+		panBy,
+		zoomAt,
+		type Size,
+		type Transform
+	} from './view-math.ts';
+
+	interface Props {
+		plan: SpreadPlan;
+		loader: PageLoader;
+		/** Maße je Seite (Index = Seitennummer); unbekannte Einträge sind undefined. */
+		dimensions: readonly (Size | undefined)[];
+		/** Aktuelle Seite, nullbasiert. */
+		page: number;
+		direction: Exclude<ReadingDirection, 'webtoon'>;
+		fit: FitMode;
+		tapZones: TapZones;
+		/** Eine andere Seite wurde angezeigt. */
+		onpagechange: (page: number) => void;
+		/** Über das Ende beziehungsweise den Anfang hinaus geblättert: Kapitelwechsel. */
+		onedge: (direction: 'next' | 'prev') => void;
+		ontogglemenu: () => void;
+	}
+
+	let {
+		plan,
+		loader,
+		dimensions,
+		page,
+		direction,
+		fit,
+		tapZones,
+		onpagechange,
+		onedge,
+		ontogglemenu
+	}: Props = $props();
+
+	const MAX_SCALE = 5;
+
+	let surface = $state<HTMLDivElement>();
+	let width = $state(0);
+	let height = $state(0);
+	/** Zählt Änderungen im Seitenlader, damit die Anzeige neu rechnet. */
+	let tick = $state(0);
+	/** Maße, die aus geladenen Bildern gemessen wurden (genauer als die gemeldeten). */
+	let measured = $state<Record<number, Size>>({});
+	/** Seite → URL, deren Bild fertig dekodiert ist. */
+	let revealed = $state<Record<number, string>>({});
+	let transform = $state<Transform>({ scale: 1, x: 0, y: 0 });
+
+	const spreadIndex = $derived(Math.max(0, plan.spreadOf(page)));
+	const spread = $derived(plan.spreads[spreadIndex]);
+	const rtl = $derived(direction === 'rtl');
+	const viewport = $derived<Size>({ width, height });
+
+	/** Darstellungsgröße jeder Seite der Ansicht (Reihenfolge wie angezeigt, links nach rechts). */
+	const sizes = $derived.by(() => {
+		const pages = spread?.pages ?? [];
+		const area = { width: width / Math.max(1, pages.length), height };
+		return pages.map((p) => fitSize(naturalOf(measured[p] ?? dimensions[p]), area, fit));
+	});
+	const content = $derived<Size>({
+		width: sizes.reduce((sum, s) => sum + s.width, 0),
+		height: sizes.reduce((max, s) => Math.max(max, s.height), 0)
+	});
+	const hasOverflow = $derived(overflows(content, viewport));
+
+	function stateOf(p: number) {
+		void tick;
+		return loader.state(p);
+	}
+
+	// ---- Gesten ----------------------------------------------------------------------------------
+
+	const recognizer = createGestureRecognizer({
+		emit: handleGesture,
+		edges: () => edgesOf(transform, content, viewport)
+	});
+
+	function handleGesture(event: GestureEvent): void {
+		switch (event.type) {
+			case 'next':
+				step('next');
+				break;
+			case 'prev':
+				step('prev');
+				break;
+			case 'toggleMenu':
+				ontogglemenu();
+				break;
+			case 'zoom':
+				transform = zoomAt(transform, event.scale, event.x, event.y, content, viewport, MAX_SCALE);
+				recognizer.setScale(transform.scale);
+				break;
+			case 'pan':
+				transform = panBy(transform, event.dx, event.dy, content, viewport);
+				break;
+		}
+	}
+
+	function step(which: 'next' | 'prev'): void {
+		const target = spreadIndex + (which === 'next' ? 1 : -1);
+		if (target < 0 || target >= plan.spreads.length) {
+			onedge(which);
+			return;
+		}
+		onpagechange(plan.firstPageOf(target));
+	}
+
+	/** Für die Tastatursteuerung des Readers. */
+	export function turn(which: 'next' | 'prev'): void {
+		step(which);
+	}
+
+	$effect(() => {
+		if (!surface) return;
+		return attachGestures(surface, recognizer, direction);
+	});
+
+	$effect(() => {
+		recognizer.configure({
+			direction,
+			tapZones,
+			viewport: { width, height },
+			overflow: hasOverflow
+		});
+	});
+
+	$effect(() => () => recognizer.dispose());
+
+	// ---- Zoom zurücksetzen und Lage halten -------------------------------------------------------
+
+	// Ein anderer Seitenwechsel, Anpassungsmodus oder eine andere Richtung beginnt wieder bei Zoom 1.
+	$effect(() => {
+		void spread?.index;
+		void fit;
+		void rtl;
+		untrack(() => {
+			transform = initialTransform(content, viewport, rtl);
+			recognizer.setScale(1);
+		});
+	});
+
+	// Ändern sich Größe oder Maße (Drehen, Bild geladen), bleibt der Zoom, die Lage wird nachgezogen.
+	$effect(() => {
+		const c = content;
+		const v = viewport;
+		untrack(() => {
+			transform =
+				transform.scale === 1 ? initialTransform(c, v, rtl) : clampTransform(transform, c, v);
+		});
+	});
+
+	// ---- Seitenlader -----------------------------------------------------------------------------
+
+	$effect(() => loader.subscribe(() => tick++));
+
+	$effect(() => {
+		if (!spread) return;
+		// Im Doppelseitenmodus bleiben alle Seiten der Nachbaransichten im Fenster.
+		const neighbours = [plan.spreads[spreadIndex - 1], plan.spreads[spreadIndex + 1]];
+		const double = spread.pages.length > 1 || neighbours.some((s) => (s?.pages.length ?? 0) > 1);
+		loader.setFocus(spread.pages, double ? neighbours.flatMap((s) => s?.pages ?? []) : []);
+	});
+
+	// Nachbaransichten vorab dekodieren, damit das Blättern verzögerungsfrei wirkt (FR-201).
+	// Es werden nur Verweise auf die zwei Nachbarn gehalten; alles andere gibt der Browser frei.
+	const warm: HTMLImageElement[] = [];
+	$effect(() => {
+		void tick;
+		const next: HTMLImageElement[] = [];
+		for (const s of [plan.spreads[spreadIndex + 1], plan.spreads[spreadIndex - 1]]) {
+			for (const p of s?.pages ?? []) {
+				const url = loader.state(p).url;
+				if (!url) continue;
+				const image = new Image();
+				image.src = url;
+				image.decode().catch(() => undefined);
+				next.push(image);
+			}
+		}
+		warm.splice(0, warm.length, ...next);
+	});
+	$effect(() => () => {
+		warm.length = 0;
+	});
+
+	// ---- Bilder ----------------------------------------------------------------------------------
+
+	async function reveal(p: number, url: string, image: HTMLImageElement): Promise<void> {
+		if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+			measured[p] = { width: image.naturalWidth, height: image.naturalHeight };
+		}
+		try {
+			// Bleibt decode() hängen, wird das Bild nach kurzer Zeit trotzdem eingeblendet.
+			await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+		} catch {
+			// decode() fehlt oder scheitert: das Bild zeigt sich trotzdem, nur ohne Vorab-Dekodierung.
+		}
+		revealed[p] = url;
+	}
+</script>
+
+<div
+	bind:this={surface}
+	bind:clientWidth={width}
+	bind:clientHeight={height}
+	class="relative h-full w-full touch-none overflow-hidden bg-black select-none"
+	role="region"
+	aria-label={m.reader_pages_label()}
+	aria-roledescription={m.reader_pages_roledescription()}
+>
+	<div
+		class="absolute top-0 left-0 flex origin-top-left items-center will-change-transform"
+		style:width="{content.width}px"
+		style:height="{content.height}px"
+		style:transform="translate3d({transform.x}px, {transform.y}px, 0) scale({transform.scale})"
+	>
+		{#each spread?.pages ?? [] as p, index (p)}
+			{@const state = stateOf(p)}
+			{@const size = sizes[index] ?? { width: 0, height: 0 }}
+			<div class="relative shrink-0" style:width="{size.width}px" style:height="{size.height}px">
+				{#if state.status === 'ready' && state.url}
+					{#key state.url}
+						{@const url = state.url}
+						<img
+							src={url}
+							alt={m.reader_page_alt({ page: p + 1 })}
+							decoding="async"
+							draggable="false"
+							class="pointer-events-none block h-full w-full max-w-none [-webkit-touch-callout:none]"
+							style:opacity={revealed[p] === url ? 1 : 0}
+							onload={(event) => reveal(p, url, event.currentTarget as HTMLImageElement)}
+						/>
+					{/key}
+				{:else if state.status === 'error'}
+					<div
+						class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white"
+					>
+						<p>{m.reader_page_error({ page: p + 1 })}</p>
+						<button
+							type="button"
+							class="min-h-touch min-w-touch rounded-lg bg-white px-4 py-2 font-medium text-black"
+							onpointerdown={(event) => event.stopPropagation()}
+							onclick={() => loader.request(p).catch(() => undefined)}
+						>
+							{m.reader_page_retry()}
+						</button>
+					</div>
+				{:else}
+					<div
+						class="absolute inset-0 flex items-center justify-center text-white/60"
+						role="status"
+					>
+						{m.reader_page_loading()}
+					</div>
+				{/if}
+			</div>
+		{/each}
+	</div>
+</div>

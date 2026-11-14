@@ -16,7 +16,7 @@ import type {
 } from '#lib/storage/schema.ts';
 import {
 	contextFromSearch,
-	contextToSearch,
+	readerParams,
 	createReadingContextService,
 	firstUnfinishedEntry,
 	orderSeriesChapters,
@@ -122,9 +122,12 @@ describe('Kontext in der Adresse', () => {
 	});
 
 	it('schreibt Listen in die Adresse, Serien nicht', () => {
-		expect(contextToSearch(list)).toBe('?list=kavita%3A7');
-		expect(contextToSearch(series)).toBe('');
-		expect(contextFromSearch(contextToSearch(list), key(1))).toEqual(list);
+		expect(readerParams(list)).toBe('list=kavita%3A7');
+		expect(readerParams(series)).toBe('');
+		expect(readerParams(list, { atEnd: true })).toBe('list=kavita%3A7&at=end');
+		expect(readerParams(series, { atEnd: true })).toBe('at=end');
+		expect(contextFromSearch(readerParams(list), key(1))).toEqual(list);
+		expect(contextFromSearch(`?${readerParams(list, { atEnd: true })}`, key(1))).toEqual(list);
 	});
 });
 

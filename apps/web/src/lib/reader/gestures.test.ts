@@ -456,6 +456,17 @@ describe('Verschieben (Pan) und Blättern am Rand im Zoom', () => {
 		expect(r.drain()).toEqual([]);
 	});
 
+	it('verschiebt bei überstehendem Inhalt auch ohne Zoom und blättert erst am Rand', () => {
+		const r = rig({ overflow: true }, () => none);
+		r.swipe([700, MIDDLE_Y], [300, MIDDLE_Y]);
+		const events = r.drain();
+		expect(events.some((e) => e.type === 'pan')).toBe(true);
+		expect(events.some((e) => e.type === 'next')).toBe(false);
+		const atEdge = rig({ overflow: true }, () => ({ ...none, right: true }));
+		atEdge.swipe([700, MIDDLE_Y], [300, MIDDLE_Y]);
+		expect(atEdge.drain().filter((e) => e.type !== 'pan')).toEqual([{ type: 'next' }]);
+	});
+
 	it('blättert im Zoom nicht, solange der Inhalt noch nicht am Rand steht', () => {
 		const r = rig({}, () => none);
 		r.recognizer.setScale(2);
