@@ -7,7 +7,21 @@ import { MOCK_KEY, signIn } from './support/app.ts';
 // Es sind synthetische Antworten ohne echte Seiteninhalte; ein Gerätetest mit echtem Anbieter steht in
 // docs/device-tests/P7-translate.md.
 
-const CHAPTER = { id: 101, pages: 30 };
+const CHAPTER = { library: 1, series: 1, volume: 11, id: 101, pages: 30 };
+
+async function resetProgress(page: Page): Promise<void> {
+	const response = await page.request.post('/api/Reader/progress', {
+		headers: { 'x-api-key': MOCK_KEY },
+		data: {
+			libraryId: CHAPTER.library,
+			seriesId: CHAPTER.series,
+			volumeId: CHAPTER.volume,
+			chapterId: CHAPTER.id,
+			pageNum: 0
+		}
+	});
+	expect(response.ok()).toBe(true);
+}
 
 // In WebKit leitet ein aktiver Service Worker fetch-Aufrufe an page.route() vorbei (siehe epub.spec.ts).
 test.use({ serviceWorkers: 'block' });
@@ -158,6 +172,7 @@ async function openTranslateMenu(page: Page): Promise<void> {
 test.describe('Übersetzung ohne Dienst (NFR-09)', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
+		await resetProgress(page);
 	});
 
 	test('ohne Dienst gibt es keine Knöpfe und keine Verbindung zu Dritten', async ({ page }) => {
@@ -203,6 +218,7 @@ test.describe('Übersetzung im Reader', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
+		await resetProgress(page);
 		fake = await installFake(page);
 	});
 
