@@ -22,6 +22,7 @@
 		createOfflineReadingClock,
 		updateCounters
 	} from '#lib/sync/backup.ts';
+	import BackupReminder from '#lib/sync/BackupReminder.svelte';
 	import {
 		createProgressTracker,
 		resolveChapterChange,
@@ -88,6 +89,7 @@
 	let notice = $state('');
 	let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 	let viewer = $state<ReturnType<typeof PagedViewer>>();
+	let reminder = $state<ReturnType<typeof BackupReminder>>();
 	let innerWidth = $state(1024);
 	let innerHeight = $state(768);
 	let retry = $state(0);
@@ -285,7 +287,11 @@
 			void updateCounters(repos, Date.now(), (counters) => {
 				const withTime = accrueOfflineReading(counters, deltaMs);
 				return atLastPage ? countOfflineChapter(withTime, currentKey) : withTime;
-			}).catch(() => undefined);
+			})
+				.then(() => {
+					if (atLastPage) void reminder?.check('chapter-end');
+				})
+				.catch(() => undefined);
 		}
 	}
 
@@ -335,6 +341,7 @@
 
 	function leave(): void {
 		if (!context) return;
+		void reminder?.check('leave-reader');
 		void goto(
 			context.kind === 'list'
 				? resolve('/(app)/lists/[id]', { id: context.readingListKey })
@@ -460,6 +467,7 @@
 		</ReaderChrome>
 
 		<ReaderSettings bind:open={settingsOpen} {prefs} onchange={applyPrefs} />
+		<BackupReminder bind:this={reminder} />
 
 		{#if notice}
 			<div

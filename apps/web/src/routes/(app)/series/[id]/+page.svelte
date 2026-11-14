@@ -17,6 +17,7 @@
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import CoverImage from '#lib/ui/CoverImage.svelte';
+	import DownloadButton from '#lib/downloads/DownloadButton.svelte';
 	import DownloadBadge from '#lib/ui/DownloadBadge.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import SyncStatus from '#lib/ui/SyncStatus.svelte';
@@ -84,22 +85,32 @@
 				{m.series_pages({ count: view.series.pages })}
 			</p>
 			<div class="max-w-xs"><ProgressBar progress={view.progress} showText /></div>
-			<button
-				type="button"
-				class="{buttonClass('primary')} w-fit"
-				disabled={opening}
-				onclick={() => continueReading(view)}
-			>
-				{m.series_continue()}
-			</button>
+			<div class="flex flex-wrap gap-2">
+				<button
+					type="button"
+					class="{buttonClass('primary')} w-fit"
+					disabled={opening}
+					onclick={() => continueReading(view)}
+				>
+					{m.series_continue()}
+				</button>
+				<DownloadButton
+					kind="series"
+					targetKey={view.series.id}
+					chapterKeys={[
+						...view.volumes.flatMap((v) => v.chapters.map((c) => c.id)),
+						...view.looseChapters.map((c) => c.id)
+					]}
+				/>
+			</div>
 		</div>
 	</header>
 
 	{#snippet chapterRow(chapter: ChapterView)}
-		<li>
+		<li class="flex min-h-touch flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1">
 			<a
 				href={resolve('/reader/[id]', { id: chapter.id })}
-				class="flex min-h-touch flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-foreground no-underline hover:bg-muted"
+				class="flex min-h-touch min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 text-foreground no-underline hover:bg-muted"
 			>
 				<span class="min-w-0 flex-1 font-medium">{chapterTitle(chapter)}</span>
 				<span class="text-sm text-muted-foreground">{m.series_pages({ count: chapter.pages })}</span
@@ -107,17 +118,28 @@
 				<span class="w-32"><ProgressBar progress={chapter.progress} /></span>
 				<DownloadBadge download={chapter.download} />
 			</a>
+			{#if !chapter.download || chapter.download.state === 'error'}
+				<DownloadButton kind="chapter" targetKey={chapter.id} variant="ghost" />
+			{/if}
 		</li>
 	{/snippet}
 
 	{#each view.volumes as volume (volume.id)}
 		<section aria-labelledby="volume-{volume.id}" class="flex flex-col gap-1">
-			<h2 id="volume-{volume.id}" class="flex items-baseline gap-3 text-lg font-semibold">
-				{volume.number === null
-					? volume.name || m.series_volume_special()
-					: m.series_volume({ number: volume.number })}
-				<span class="w-32 text-base font-normal"><ProgressBar progress={volume.progress} /></span>
-			</h2>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 id="volume-{volume.id}" class="flex items-baseline gap-3 text-lg font-semibold">
+					{volume.number === null
+						? volume.name || m.series_volume_special()
+						: m.series_volume({ number: volume.number })}
+					<span class="w-32 text-base font-normal"><ProgressBar progress={volume.progress} /></span>
+				</h2>
+				<DownloadButton
+					kind="volume"
+					targetKey={volume.id}
+					chapterKeys={volume.chapters.map((c) => c.id)}
+					variant="secondary"
+				/>
+			</div>
 			<ul class="divide-y divide-border">
 				{#each volume.chapters as chapter (chapter.id)}
 					{@render chapterRow(chapter)}

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { online } from '#lib/app/online.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import SyncIndicator from '#lib/sync/SyncIndicator.svelte';
 
 	type NavRoute =
 		| '/(app)'
@@ -28,7 +29,8 @@
 		},
 		{
 			route: '/(app)/settings',
-			match: (p) => p.startsWith('/settings') || p.startsWith('/diagnostics'),
+			match: (p) =>
+				p.startsWith('/settings') || p.startsWith('/diagnostics') || p.startsWith('/flight-check'),
 			label: () => m.nav_settings()
 		}
 	];
@@ -50,6 +52,7 @@
 				</a>
 			{/each}
 		</nav>
+		<SyncIndicator />
 		{#if !online.online}
 			<span
 				class="rounded-full bg-warning px-3 py-1 text-sm font-medium text-warning-foreground"

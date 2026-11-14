@@ -1,12 +1,23 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { online } from '#lib/app/online.svelte.ts';
+	import DownloadButton from '#lib/downloads/DownloadButton.svelte';
+	import {
+		deleteReadingListDownload,
+		isListDownloaded,
+		type ReadingListDeps
+	} from '#lib/downloads/reading-list.ts';
+	import { getDownloadEngine } from '#lib/downloads/service.svelte.ts';
+	import { freeStorageBytes } from '#lib/downloads/space.ts';
 	import { syncReadingListItems, syncReadingLists } from '#lib/library/cache.ts';
-	import { syncDeps } from '#lib/library/context.ts';
+	import { activeSource, syncDeps } from '#lib/library/context.ts';
 	import { readingListView } from '#lib/library/queries.ts';
 	import { useSync } from '#lib/library/sync.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { readerParams } from '#lib/reader/context.ts';
+	import { registry } from '#lib/sources/registry.ts';
+	import Button from '#lib/ui/Button.svelte';
 	import { buttonClass } from '#lib/ui/button.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
@@ -25,6 +36,32 @@
 		undefined,
 		() => listKey
 	);
+	const listDownloaded = liveState(
+		(key) => isListDownloaded(getRepos(), key),
+		false,
+		() => listKey
+	);
+
+	function listDeps(): ReadingListDeps {
+		return {
+			repos: getRepos(),
+			engine: getDownloadEngine(),
+			sourceFor: (key) => {
+				try {
+					return registry.forKey(key);
+				} catch {
+					return activeSource();
+				}
+			},
+			isOnline: () => online.online,
+			freeBytes: () => freeStorageBytes(),
+			now: () => Date.now()
+		};
+	}
+
+	async function removeListDownloads(): Promise<void> {
+		await deleteReadingListDownload(listDeps(), listKey);
+	}
 	const sync = useSync(
 		async (signal) => {
 			const deps = syncDeps();
@@ -57,28 +94,36 @@
 				<p class="text-sm">{data.list.summary}</p>
 			{/if}
 			<div class="max-w-xs"><ProgressBar progress={data.progress} showText /></div>
-			<!-- "Weiterlesen" springt zum ersten nicht fertig gelesenen Eintrag, sonst zum ersten (FR-110). -->
-			{#if data.entries.length > 0}
-				{@const next = data.entries.find((e) => e.progress.state !== 'read') ?? data.entries[0]}
-				{#if next}
-					<a
-						href={resolve(`/reader/[id]?${readerQuery}`, { id: next.chapterId })}
-						class="{buttonClass('primary')} w-fit"
-					>
-						{m.lists_continue()}
-					</a>
+			<div class="flex flex-wrap gap-2">
+				<!-- "Weiterlesen" springt zum ersten nicht fertig gelesenen Eintrag, sonst zum ersten (FR-110). -->
+				{#if data.entries.length > 0}
+					{@const next = data.entries.find((e) => e.progress.state !== 'read') ?? data.entries[0]}
+					{#if next}
+						<a
+							href={resolve(`/reader/[id]?${readerQuery}`, { id: next.chapterId })}
+							class="{buttonClass('primary')} w-fit"
+						>
+							{m.lists_continue()}
+						</a>
+					{/if}
 				{/if}
-			{/if}
+				<DownloadButton kind="readingList" targetKey={data.list.id} />
+				{#if listDownloaded.value}
+					<Button variant="secondary" onclick={removeListDownloads}>
+						{m.dl_list_delete()}
+					</Button>
+				{/if}
+			</div>
 		</div>
 	</header>
 
 	<!-- Einträge in Listenreihenfolge über Serien hinweg (A-38). -->
 	<ol class="divide-y divide-border">
 		{#each data.entries as entry (entry.order)}
-			<li>
+			<li class="flex min-h-touch flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1">
 				<a
 					href={resolve(`/reader/[id]?${readerQuery}`, { id: entry.chapterId })}
-					class="flex min-h-touch flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-foreground no-underline hover:bg-muted"
+					class="flex min-h-touch min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1 text-foreground no-underline hover:bg-muted"
 				>
 					<span class="w-8 shrink-0 text-right text-sm text-muted-foreground"
 						>{entry.order + 1}</span
@@ -92,6 +137,12 @@
 					<span class="w-32"><ProgressBar progress={entry.progress} /></span>
 					<DownloadBadge download={entry.download} />
 				</a>
+				<DownloadButton
+					kind="readingList"
+					targetKey={data.list.id}
+					fromChapterKey={entry.chapterId}
+					variant="ghost"
+				/>
 			</li>
 		{/each}
 	</ol>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { online } from '#lib/app/online.svelte.ts';
 	import { mirrorSeries } from '#lib/library/cache.ts';
 	import { activeSource, syncDeps } from '#lib/library/context.ts';
@@ -15,6 +16,7 @@
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import ContinueCard from '#lib/ui/ContinueCard.svelte';
+	import LinkButton from '#lib/ui/LinkButton.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import SeriesCard from '#lib/ui/SeriesCard.svelte';
 	import SyncStatus from '#lib/ui/SyncStatus.svelte';
@@ -65,7 +67,12 @@
 	<title>{m.home_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold">{m.home_title()}</h1>
+<div class="flex flex-wrap items-center justify-between gap-2">
+	<h1 class="text-2xl font-semibold">{m.home_title()}</h1>
+	<LinkButton href={resolve('/(app)/flight-check')} variant="secondary">
+		{m.settings_flight_check_link()}
+	</LinkButton>
+</div>
 
 {#if !showRemote}
 	<Notice tone="warning">{m.home_offline_hint()}</Notice>

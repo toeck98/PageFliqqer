@@ -7,6 +7,7 @@
 
 import { online } from '#lib/app/online.svelte.ts';
 import { SETTINGS, readSetting, writeSetting } from '#lib/app/settings.ts';
+import { appUpdate } from '#lib/app/update.svelte.ts';
 import {
 	attachForeground,
 	bindWakeLockToEngine,
@@ -62,6 +63,13 @@ class DownloadService {
 
 		bindWakeLockToEngine(engine, wakeLock);
 		attachForeground(engine, document, wakeLock);
+		appUpdate.setDownloadProbe(async () => {
+			const [running, queued] = await Promise.all([
+				repos.downloads.byState('running'),
+				repos.downloads.byState('queued')
+			]);
+			return running.length + queued.length;
+		});
 
 		// Der Netzzustand der App ist ein Runes-Zustand; ein Wurzel-Effekt reicht ihn an die Engine.
 		$effect.root(() => {

@@ -88,6 +88,16 @@
 				<span>{m.reader_cover_alone()}</span>
 			</label>
 
+			<label class="flex min-h-touch items-center gap-3">
+				<input
+					type="checkbox"
+					class="size-6 accent-primary"
+					checked={prefs.readAhead}
+					onchange={(event) => onchange({ readAhead: event.currentTarget.checked })}
+				/>
+				<span>{m.reader_read_ahead()}</span>
+			</label>
+
 			<div class="flex justify-end">
 				<Dialog.Close class={buttonClass('primary')}>{m.close()}</Dialog.Close>
 			</div>
