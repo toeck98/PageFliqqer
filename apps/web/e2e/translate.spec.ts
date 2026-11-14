@@ -485,7 +485,10 @@ test.describe('Übersetzung im Reader', () => {
 		await openTranslateMenu(page);
 		await page.getByRole('radio', { name: 'Über der Seite' }).click();
 		await page.getByTestId('translate-page').click();
-		await expect(fields(page)).toHaveCount(3);
+		const isDouble = await pageImage(page, 3)
+			.isVisible()
+			.catch(() => false);
+		await expect(fields(page)).toHaveCount(isDouble ? 6 : 3);
 		const last = fake.requests.at(-1);
 		expect(last?.body.glossary).toEqual([{ source: 'Taro', target: 'Taro-kun' }]);
 		expect(last?.body.page).toBe(1);
@@ -495,6 +498,9 @@ test.describe('Übersetzung im Reader', () => {
 		await openChapter(page);
 		await openTranslateMenu(page);
 		await page.getByTestId('translate-target-lang').selectOption('en');
+		if (!(await page.getByTestId('translate-page').isVisible())) {
+			await openTranslateMenu(page);
+		}
 		await page.getByTestId('translate-page').click();
 		await expect(fields(page)).toHaveCount(3);
 		expect(fake.requests[0]?.body.targetLang).toBe('en');

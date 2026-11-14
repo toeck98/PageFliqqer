@@ -973,7 +973,13 @@
 				}}
 				ontoggleoverlay={() => (session.overlayHidden = !session.overlayHidden)}
 				ontoggleoriginal={() => session.toggleAllOriginal()}
-				onlanguage={() => void session.ensureLoaded(visiblePages)}
+				onlanguage={() => {
+					session.update({
+						targetLang: translateService.targetLang,
+						sourceLang: translateService.sourceLang
+					});
+					void session.ensureLoaded(visiblePages);
+				}}
 			/>
 			<GlossarySheet
 				bind:open={glossaryOpen}
