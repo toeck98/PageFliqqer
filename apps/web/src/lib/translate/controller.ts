@@ -216,12 +216,17 @@ export function createTranslateController(deps: ControllerDeps): TranslateContro
 
 		update(changes) {
 			if (!context) return;
-			const languageChanged =
-				(changes.targetLang !== undefined && changes.targetLang !== context.targetLang) ||
-				(changes.sourceLang !== undefined && changes.sourceLang !== context.sourceLang);
+			const targetChanged =
+				changes.targetLang !== undefined && changes.targetLang !== context.targetLang;
+			const sourceChanged =
+				changes.sourceLang !== undefined && changes.sourceLang !== context.sourceLang;
+			const glossaryChanged =
+				changes.glossary !== undefined && changes.glossary !== context.glossary;
+			if (!targetChanged && !sourceChanged && !glossaryChanged) return;
+
 			context = { ...context, ...changes };
 			// Eine andere Zielsprache hat einen eigenen Bestand; laufende Anfragen gelten der alten.
-			if (changes.targetLang !== undefined && languageChanged) {
+			if (targetChanged) {
 				generation++;
 				abortAll();
 				memory.clear();

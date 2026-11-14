@@ -4,7 +4,7 @@
 	import { i18n } from '#lib/app/i18n.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
-	import { DISPLAY_MODES, languageChoices, languageName, type DisplayMode } from './prefs.ts';
+	import { DISPLAY_MODES, FALLBACK_LANGUAGES, languageName, type DisplayMode } from './prefs.ts';
 	import { translateService } from './service.svelte.ts';
 
 	interface Props {
@@ -16,12 +16,15 @@
 
 	const caps = $derived(translateService.capabilities);
 	const targets = $derived(
-		languageChoices(caps.targetLanguages ?? [], translateService.targetLang)
+		caps.targetLanguages && caps.targetLanguages.length > 0
+			? caps.targetLanguages
+			: FALLBACK_LANGUAGES
 	);
 	const sources = $derived(
-		languageChoices(caps.targetLanguages ?? [], translateService.sourceLang || 'ja').filter(
-			(code) => code !== ''
-		)
+		(caps.targetLanguages && caps.targetLanguages.length > 0
+			? caps.targetLanguages
+			: FALLBACK_LANGUAGES
+		).filter((code: string) => code !== '')
 	);
 	const displayOptions = $derived(
 		DISPLAY_MODES.map((value) => ({
@@ -42,7 +45,10 @@
 			value={translateService.targetLang}
 			data-testid="translate-target-lang"
 			onchange={(event) => {
-				void translateService.setTargetLang(event.currentTarget.value).then(() => onlanguage?.());
+				const val = event.currentTarget.value;
+				if (val !== translateService.targetLang) {
+					void translateService.setTargetLang(val).then(() => onlanguage?.());
+				}
 			}}
 		>
 			{#each targets as code (code)}
@@ -58,7 +64,10 @@
 			value={translateService.sourceLang}
 			data-testid="translate-source-lang"
 			onchange={(event) => {
-				void translateService.setSourceLang(event.currentTarget.value).then(() => onlanguage?.());
+				const val = event.currentTarget.value;
+				if (val !== translateService.sourceLang) {
+					void translateService.setSourceLang(val).then(() => onlanguage?.());
+				}
 			}}
 		>
 			<option value="">{m.translate_source_auto()}</option>

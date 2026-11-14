@@ -40,7 +40,7 @@ export const TRANSLATE_SETTINGS = {
 /** Auswahl der Zielsprachen: Liste des Dienstes, sonst der Rückfall; die gewählte Sprache ist immer dabei. */
 export function languageChoices(offered: readonly string[], current: string): string[] {
 	const base = offered.length > 0 ? offered : FALLBACK_LANGUAGES;
-	return base.includes(current) ? [...base] : [current, ...base];
+	return base.includes(current) ? (base as string[]) : [current, ...base];
 }
 
 /** Name einer Sprache in der Oberflächensprache; fällt auf den Code zurück. */

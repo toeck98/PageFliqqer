@@ -62,11 +62,13 @@ class TranslateService {
 	}
 
 	async setTargetLang(value: string): Promise<void> {
+		if (this.targetLang === value) return;
 		this.targetLang = value;
 		await writeSetting(getRepos(), TRANSLATE_SETTINGS.targetLang, value);
 	}
 
 	async setSourceLang(value: string): Promise<void> {
+		if (this.sourceLang === value) return;
 		this.sourceLang = value;
 		await writeSetting(getRepos(), TRANSLATE_SETTINGS.sourceLang, value);
 	}
