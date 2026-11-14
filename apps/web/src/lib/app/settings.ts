@@ -19,9 +19,25 @@ const bool = (key: string, fallback: boolean): SettingDef<boolean> => ({
 	parse: (raw) => (typeof raw === 'boolean' ? raw : undefined)
 });
 
+/** Zahl innerhalb von (0, max] oder null für "nicht gesetzt"; alles andere ist ungültig. */
+const optionalPositive = (key: string, max: number): SettingDef<number | null> => ({
+	key,
+	default: null,
+	parse: (raw) =>
+		raw === null
+			? null
+			: typeof raw === 'number' && Number.isFinite(raw) && raw > 0 && raw <= max
+				? raw
+				: undefined
+});
+
 export const SETTINGS = {
 	/** Display wach halten, solange Downloads laufen (T-304, FR-304). */
-	wakeLock: bool('downloads.wakeLock', true)
+	wakeLock: bool('downloads.wakeLock', true),
+	/** Obergrenze für heruntergeladene Inhalte in GB; null = unbegrenzt (T-611, FR-616). */
+	storageBudgetGb: optionalPositive('storage.budgetGb', 1000),
+	/** Zähler am App-Symbol (T-612, FR-617): vom Nutzer eingeschaltet und Erlaubnis angefragt. */
+	appBadge: bool('app.badge', false)
 } as const;
 
 type Reader = Pick<Repos, 'settings'>;

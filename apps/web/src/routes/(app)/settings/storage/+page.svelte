@@ -12,6 +12,7 @@
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import type { ChapterRecord, DownloadRecord, SeriesRecord } from '#lib/storage/schema.ts';
+	import StorageBudget from '#lib/storage/StorageBudget.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DownloadBadge from '#lib/ui/DownloadBadge.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
@@ -162,6 +163,10 @@
 		{/if}
 	</div>
 </section>
+
+<div class="rounded-lg border border-border bg-card p-4">
+	<StorageBudget />
+</div>
 
 <section
 	aria-labelledby="integrity-heading"

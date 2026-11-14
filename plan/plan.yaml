@@ -916,6 +916,13 @@ architecture:
       - {id: A-50, method: POST, path: /api/Annotation/create, params: "Body AnnotationDto", purpose: "EPUB-Markierung anlegen (optional)"}
       - {id: A-51, method: POST, path: /api/Annotation/update, params: "Body AnnotationDto", purpose: "EPUB-Markierung ändern (optional)"}
       - {id: A-52, method: DELETE, path: /api/Annotation, params: annotationId, purpose: "EPUB-Markierung löschen (optional)"}
+      - {id: A-53, method: POST, path: /api/Reader/mark-read, params: "Body MarkReadDto {seriesId}", purpose: "Serie als gelesen markieren (T-606)"}
+      - {id: A-54, method: POST, path: /api/Reader/mark-unread, params: "Body MarkReadDto {seriesId}", purpose: "Serie als ungelesen markieren (T-606)"}
+      - {id: A-55, method: POST, path: /api/Reader/mark-volume-read, params: "Body MarkVolumeReadDto {seriesId, volumeId}", purpose: "Band als gelesen markieren (T-606)"}
+      - {id: A-56, method: POST, path: /api/Reader/mark-volume-unread, params: "Body MarkVolumeReadDto {seriesId, volumeId}", purpose: "Band als ungelesen markieren (T-606)"}
+      - {id: A-57, method: POST, path: /api/Reader/mark-multiple-unread, params: "Body MarkVolumesReadDto {seriesId, volumeIds, chapterIds}", purpose: "Einzelne Kapitel als ungelesen markieren (T-606)"}
+      - {id: A-58, method: GET, path: /api/Series/series-by-collection, params: "collectionId, PageNumber, PageSize", purpose: "Serien einer Sammlung, paginiert (T-606, FR-107)"}
+      - {id: A-59, method: POST, path: /api/want-to-read/v2, params: "PageNumber, PageSize; Body SeriesFilterV2Dto", purpose: "Merkliste (Want to read), paginiert (T-606, FR-107)"}
     enums:
       MangaFormat: {0: Image, 1: Archive, 2: Unknown, 3: Epub, 4: Pdf}
       LibraryType: {0: Manga, 1: Comic, 2: Book, 3: Image, 4: LightNovel, 5: ComicVine}

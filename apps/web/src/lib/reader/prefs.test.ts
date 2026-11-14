@@ -3,13 +3,23 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ReaderDb } from '#lib/storage/db.ts';
 import { createRepos, type Repos } from '#lib/storage/repos/index.ts';
 import {
+	BACKGROUNDS,
+	BACKGROUND_COLORS,
 	DEFAULT_PREFS,
+	globalScope,
+	libraryScope,
+	listScope,
 	loadPrefs,
 	parsePrefs,
+	prefSource,
+	promoteSeriesToLibrary,
+	resetSeriesPrefs,
 	resolvePrefs,
+	saveReaderChanges,
 	savePrefs,
 	seriesScope,
 	spreadOptionsFor,
+	splitChanges,
 	viewMode
 } from './prefs.ts';
 
@@ -168,5 +178,166 @@ describe('PDF-Voreinstellungen (FR-402)', () => {
 	it('zeigt im Querformat trotz Automatik eine Einzelseite', async () => {
 		const prefs = await loadPrefs(repos, scopes);
 		expect(viewMode(prefs, true)).toMatchObject({ mode: 'paged', layout: 'single' });
+	});
+});
+
+describe('Drei Ebenen: global, Bibliothek, Serie (T-601, FR-601)', () => {
+	const inLibrary = (seriesId: number) => ({
+		libraryKey: 'kavita:2',
+		seriesKey: `kavita:${seriesId}`
+	});
+
+	it('eine für eine Serie geänderte Leserichtung gilt nur für diese Serie', async () => {
+		await savePrefs(repos, seriesScope('kavita:4'), { direction: 'rtl' });
+		expect((await loadPrefs(repos, inLibrary(4))).direction).toBe('rtl');
+		expect((await loadPrefs(repos, inLibrary(5))).direction).toBe('ltr');
+	});
+
+	it('die genaueste Ebene gewinnt: Serie vor Bibliothek vor global', async () => {
+		await savePrefs(repos, globalScope(), { fit: 'width', tapZones: 'off' });
+		await savePrefs(repos, libraryScope('kavita:2'), { fit: 'height', direction: 'rtl' });
+		await savePrefs(repos, seriesScope('kavita:4'), { direction: 'ltr' });
+		expect(await loadPrefs(repos, inLibrary(4))).toMatchObject({
+			fit: 'height',
+			direction: 'ltr',
+			tapZones: 'off'
+		});
+		expect(await loadPrefs(repos, inLibrary(5))).toMatchObject({
+			fit: 'height',
+			direction: 'rtl',
+			tapZones: 'off'
+		});
+	});
+
+	it('die Leseliste gewinnt über die Serie', async () => {
+		await savePrefs(repos, seriesScope('kavita:4'), { readAhead: true });
+		await savePrefs(repos, listScope('kavita:1'), { readAhead: false });
+		expect((await loadPrefs(repos, { ...inLibrary(4), listKey: 'kavita:1' })).readAhead).toBe(
+			false
+		);
+	});
+
+	it('benennt die Ebene, die einen Wert liefert', () => {
+		const layers = {
+			global: { tapZones: 'off' as const },
+			library: { fit: 'height' as const },
+			series: { direction: 'rtl' as const }
+		};
+		expect(prefSource(layers, 'direction')).toBe('series');
+		expect(prefSource(layers, 'fit')).toBe('library');
+		expect(prefSource(layers, 'tapZones')).toBe('global');
+		expect(prefSource(layers, 'offset')).toBe('default');
+		expect(prefSource({ ...layers, list: { direction: 'ltr' } }, 'direction')).toBe('list');
+	});
+
+	describe('"Als Standard für diese Bibliothek übernehmen"', () => {
+		it('schreibt die Serien-Werte in den Bereich der Bibliothek', async () => {
+			await savePrefs(repos, seriesScope('kavita:4'), { direction: 'rtl', fit: 'width' });
+			const promoted = await promoteSeriesToLibrary(repos, 'kavita:4', 'kavita:2');
+			expect(promoted.sort()).toEqual(['direction', 'fit']);
+			expect((await repos.readerPrefs.get('library:kavita:2'))?.prefs).toEqual({
+				direction: 'rtl',
+				fit: 'width'
+			});
+			// Eine andere Serie der Bibliothek übernimmt sie, die erste behält ihre eigenen.
+			expect(await loadPrefs(repos, inLibrary(5))).toMatchObject({
+				direction: 'rtl',
+				fit: 'width'
+			});
+		});
+
+		it('ergänzt vorhandene Bibliotheks-Werte, statt sie zu ersetzen', async () => {
+			await savePrefs(repos, libraryScope('kavita:2'), { tapZones: 'l-shaped' });
+			await savePrefs(repos, seriesScope('kavita:4'), { offset: true });
+			await promoteSeriesToLibrary(repos, 'kavita:4', 'kavita:2');
+			expect((await repos.readerPrefs.get('library:kavita:2'))?.prefs).toEqual({
+				tapZones: 'l-shaped',
+				offset: true
+			});
+		});
+
+		it('übernimmt nichts, wenn die Serie keine eigenen Werte hat', async () => {
+			expect(await promoteSeriesToLibrary(repos, 'kavita:4', 'kavita:2')).toEqual([]);
+			expect(await repos.readerPrefs.get('library:kavita:2')).toBeUndefined();
+		});
+
+		it('lässt Serien mit eigenen Werten unverändert', async () => {
+			await savePrefs(repos, seriesScope('kavita:4'), { direction: 'rtl' });
+			await savePrefs(repos, seriesScope('kavita:5'), { direction: 'vertical' });
+			await promoteSeriesToLibrary(repos, 'kavita:4', 'kavita:2');
+			expect((await loadPrefs(repos, inLibrary(5))).direction).toBe('vertical');
+		});
+
+		it('"Zurücksetzen" lässt die Serie der Bibliothek folgen', async () => {
+			await savePrefs(repos, libraryScope('kavita:2'), { fit: 'height' });
+			await savePrefs(repos, seriesScope('kavita:4'), { fit: 'width' });
+			await resetSeriesPrefs(repos, 'kavita:4');
+			expect((await loadPrefs(repos, inLibrary(4))).fit).toBe('height');
+		});
+	});
+});
+
+describe('Anzeige-Komfort (T-604, FR-606, FR-607, FR-609)', () => {
+	it('liest nur gültige Helligkeit, Sepia, Hintergrund und Schalter', () => {
+		expect(
+			parsePrefs({
+				brightness: 0.6,
+				sepia: 0.4,
+				background: 'paper',
+				keepAwake: true,
+				splitWide: true
+			})
+		).toEqual({
+			brightness: 0.6,
+			sepia: 0.4,
+			background: 'paper',
+			keepAwake: true,
+			splitWide: true
+		});
+		expect(parsePrefs({ brightness: 0.05, sepia: 5, background: 'rosa', keepAwake: 'ja' })).toEqual(
+			{}
+		);
+		expect(parsePrefs({ brightness: 1.5 })).toEqual({});
+	});
+
+	it('hat Vorgaben ohne Filter und ohne Wach-Sperre', () => {
+		expect(DEFAULT_PREFS).toMatchObject({
+			brightness: 1,
+			sepia: 0,
+			background: 'black',
+			keepAwake: false,
+			splitWide: false
+		});
+		expect(Object.keys(BACKGROUND_COLORS).sort()).toEqual([...BACKGROUNDS].sort());
+	});
+
+	it('trennt Geräte-Einstellungen von Serien-Einstellungen', () => {
+		expect(
+			splitChanges({ brightness: 0.5, direction: 'rtl', keepAwake: true, offset: true })
+		).toEqual({
+			device: { brightness: 0.5, keepAwake: true },
+			series: { direction: 'rtl', offset: true }
+		});
+	});
+
+	it('speichert Filter global und Richtung je Serie', async () => {
+		await saveReaderChanges(repos, seriesScope('kavita:4'), {
+			brightness: 0.5,
+			sepia: 0.3,
+			direction: 'rtl'
+		});
+		expect((await repos.readerPrefs.get('global'))?.prefs).toEqual({ brightness: 0.5, sepia: 0.3 });
+		expect((await repos.readerPrefs.get('series:kavita:4'))?.prefs).toEqual({ direction: 'rtl' });
+		// Der Filter gilt für jede Serie, die Richtung nur für diese.
+		const other = await loadPrefs(repos, { libraryKey: 'kavita:2', seriesKey: 'kavita:5' });
+		expect(other).toMatchObject({ brightness: 0.5, sepia: 0.3, direction: 'ltr' });
+	});
+
+	it('merkt Versatz und Titelseite pro Serie (FR-609)', async () => {
+		await saveReaderChanges(repos, seriesScope('kavita:4'), { offset: true, coverAlone: false });
+		const here = await loadPrefs(repos, { libraryKey: 'kavita:2', seriesKey: 'kavita:4' });
+		const there = await loadPrefs(repos, { libraryKey: 'kavita:2', seriesKey: 'kavita:5' });
+		expect(here).toMatchObject({ offset: true, coverAlone: false });
+		expect(there).toMatchObject({ offset: false, coverAlone: true });
 	});
 });

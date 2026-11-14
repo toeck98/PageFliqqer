@@ -16,6 +16,8 @@ import type { PageLayout, ReadingDirection, SpreadOptions } from './spreads.ts';
 export type FitMode = 'height' | 'width' | 'contain' | 'original';
 /** 'auto' zeigt im Querformat Doppelseiten, im Hochformat einzelne Seiten. */
 export type LayoutPref = 'single' | 'double' | 'auto' | 'scroll';
+/** Hintergrund hinter den Seiten (FR-606). */
+export type BackgroundPref = 'black' | 'dark' | 'gray' | 'paper' | 'white';
 
 export interface ReaderPrefs {
 	direction: ReadingDirection;
@@ -30,6 +32,15 @@ export interface ReaderPrefs {
 	readAhead: boolean;
 	/** Anteil des aktuellen Elements (0,5 bis 0,99), ab dem das nächste geladen wird. */
 	readAheadAt: number;
+	/** Helligkeit der Seiten: 1 = unverändert, darunter wird abgedunkelt (FR-606). */
+	brightness: number;
+	/** Stärke des Sepia-Tons: 0 = aus (FR-606). */
+	sepia: number;
+	background: BackgroundPref;
+	/** Display im Reader wach halten (FR-607). */
+	keepAwake: boolean;
+	/** Breite Seiten im Hochformat in zwei Hälften teilen (FR-609). */
+	splitWide: boolean;
 }
 
 export const DEFAULT_PREFS: ReaderPrefs = {
@@ -40,11 +51,48 @@ export const DEFAULT_PREFS: ReaderPrefs = {
 	offset: false,
 	tapZones: 'sides',
 	readAhead: true,
-	readAheadAt: 0.8
+	readAheadAt: 0.8,
+	brightness: 1,
+	sepia: 0,
+	background: 'black',
+	keepAwake: false,
+	splitWide: false
 };
 
 export const MIN_READ_AHEAD_AT = 0.5;
 export const MAX_READ_AHEAD_AT = 0.99;
+/** Untergrenze der Helligkeit: darunter wäre die Seite nicht mehr lesbar. */
+export const MIN_BRIGHTNESS = 0.2;
+export const MAX_SEPIA = 0.9;
+export const BACKGROUNDS: readonly BackgroundPref[] = ['black', 'dark', 'gray', 'paper', 'white'];
+
+/**
+ * Einstellungen, die zum Gerät und zur Umgebung gehören (Licht, Akku), nicht zur Serie: Sie gelten überall
+ * und werden im globalen Bereich gespeichert, alles andere je Serie (FR-601, FR-606, FR-607).
+ */
+export const DEVICE_PREF_KEYS = ['brightness', 'sepia', 'background', 'keepAwake'] as const;
+
+/** Teilt Änderungen in Geräte-Einstellungen (global) und Serien-Einstellungen. */
+export function splitChanges(changes: Partial<ReaderPrefs>): {
+	device: Partial<ReaderPrefs>;
+	series: Partial<ReaderPrefs>;
+} {
+	const device: Record<string, unknown> = {};
+	const series: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(changes)) {
+		((DEVICE_PREF_KEYS as readonly string[]).includes(key) ? device : series)[key] = value;
+	}
+	return { device: device as Partial<ReaderPrefs>, series: series as Partial<ReaderPrefs> };
+}
+
+/** CSS-Hintergrundfarbe zu einer Wahl. */
+export const BACKGROUND_COLORS: Record<BackgroundPref, string> = {
+	black: '#000000',
+	dark: '#1c1c1e',
+	gray: '#6b6b6b',
+	paper: '#f3ead7',
+	white: '#ffffff'
+};
 
 export const DIRECTIONS: readonly ReadingDirection[] = ['ltr', 'rtl', 'vertical', 'webtoon'];
 export const LAYOUTS: readonly LayoutPref[] = ['single', 'double', 'auto', 'scroll'];
@@ -68,9 +116,23 @@ export function parsePrefs(raw: Record<string, unknown> | undefined): Partial<Re
 	if (fit) out.fit = fit;
 	const tapZones = oneOf(TAP_ZONES, raw.tapZones);
 	if (tapZones) out.tapZones = tapZones;
+	const background = oneOf(BACKGROUNDS, raw.background);
+	if (background) out.background = background;
 	if (typeof raw.coverAlone === 'boolean') out.coverAlone = raw.coverAlone;
 	if (typeof raw.offset === 'boolean') out.offset = raw.offset;
 	if (typeof raw.readAhead === 'boolean') out.readAhead = raw.readAhead;
+	if (typeof raw.keepAwake === 'boolean') out.keepAwake = raw.keepAwake;
+	if (typeof raw.splitWide === 'boolean') out.splitWide = raw.splitWide;
+	if (
+		typeof raw.brightness === 'number' &&
+		raw.brightness >= MIN_BRIGHTNESS &&
+		raw.brightness <= 1
+	) {
+		out.brightness = raw.brightness;
+	}
+	if (typeof raw.sepia === 'number' && raw.sepia >= 0 && raw.sepia <= MAX_SEPIA) {
+		out.sepia = raw.sepia;
+	}
 	if (
 		typeof raw.readAheadAt === 'number' &&
 		raw.readAheadAt >= MIN_READ_AHEAD_AT &&
@@ -200,4 +262,59 @@ export async function savePrefs(
 		scope,
 		prefs: { ...parsePrefs(existing?.prefs), ...changes }
 	});
+}
+
+/**
+ * Speichert Änderungen aus dem Reader: Geräte-Einstellungen (Helligkeit, Sepia, Hintergrund, Wach halten)
+ * global, alles andere im angegebenen Bereich (üblicherweise die Serie, FR-601).
+ */
+export async function saveReaderChanges(
+	repos: Pick<Repos, 'readerPrefs'>,
+	scope: ReaderPrefsScope,
+	changes: Partial<ReaderPrefs>
+): Promise<void> {
+	const { device, series } = splitChanges(changes);
+	if (Object.keys(device).length > 0) await savePrefs(repos, globalScope(), device);
+	if (Object.keys(series).length > 0) await savePrefs(repos, scope, series);
+}
+
+/**
+ * "Als Standard für diese Bibliothek übernehmen" (FR-601): Die für die Serie ausdrücklich gespeicherten
+ * Werte werden in den Bereich der Bibliothek geschrieben und gelten damit für alle Serien, die selbst
+ * nichts anderes gespeichert haben. Gibt die übernommenen Schlüssel zurück (leer: nichts zu übernehmen).
+ */
+export async function promoteSeriesToLibrary(
+	repos: Pick<Repos, 'readerPrefs'>,
+	seriesKey: string,
+	libraryKey: string
+): Promise<(keyof ReaderPrefs)[]> {
+	const stored = parsePrefs((await repos.readerPrefs.get(seriesScope(seriesKey)))?.prefs);
+	const promoted = (Object.keys(stored) as (keyof ReaderPrefs)[]).filter(
+		// Geräte-Einstellungen sind schon global; eine Serie speichert sie nicht.
+		(key) => !(DEVICE_PREF_KEYS as readonly string[]).includes(key)
+	);
+	if (promoted.length === 0) return [];
+	const changes: Record<string, unknown> = {};
+	for (const key of promoted) changes[key] = stored[key];
+	await savePrefs(repos, libraryScope(libraryKey), changes as Partial<ReaderPrefs>);
+	return promoted;
+}
+
+/** Verwirft die Serien-Einstellungen: Die Serie folgt wieder der Bibliothek (und global). */
+export async function resetSeriesPrefs(
+	repos: Pick<Repos, 'readerPrefs'>,
+	seriesKey: string
+): Promise<void> {
+	await repos.readerPrefs.remove(seriesScope(seriesKey));
+}
+
+/** Welche Ebene den Wert einer Einstellung liefert (für die Anzeige "kommt von der Bibliothek"). */
+export type PrefSource = 'default' | 'global' | 'library' | 'series' | 'list';
+
+export function prefSource(layers: PrefLayers, key: keyof ReaderPrefs): PrefSource {
+	if (layers.list && key in layers.list) return 'list';
+	if (layers.series && key in layers.series) return 'series';
+	if (layers.library && key in layers.library) return 'library';
+	if (layers.global && key in layers.global) return 'global';
+	return 'default';
 }

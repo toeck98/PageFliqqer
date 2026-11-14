@@ -30,6 +30,14 @@ export interface SourceCapabilities {
 	readingLists: boolean;
 	/** EPUB als aufbereitetes HTML samt Ressourcen (Book-API, D-08, T-502). */
 	epub: boolean;
+	/** Vorschaubilder einzelner Seiten (A-18, T-603). */
+	thumbnails: boolean;
+	/** Lesezeichen auf Seiten (A-25 bis A-27, T-603). */
+	bookmarks: boolean;
+	/** Gelesen-Status von Kapiteln, Bänden und Serien ändern (A-24, A-53 bis A-57, T-606). */
+	markRead: boolean;
+	/** Sammlungen und Merkliste (A-35, A-58, A-59, T-606). */
+	collections: boolean;
 }
 
 export const NO_CAPABILITIES: SourceCapabilities = {
@@ -39,7 +47,11 @@ export const NO_CAPABILITIES: SourceCapabilities = {
 	pageStreaming: false,
 	fileDownload: false,
 	readingLists: false,
-	epub: false
+	epub: false,
+	thumbnails: false,
+	bookmarks: false,
+	markRead: false,
+	collections: false
 };
 
 /** Cover-Arten; zusammen mit dem Schlüssel ergibt sich der Cache-Schlüssel (coverKey). */
@@ -245,6 +257,35 @@ export interface SourceStatus {
 	keyExpiresAt: string | null;
 }
 
+/** Was als gelesen oder ungelesen markiert wird (FR-611). */
+export type MarkReadScope = 'chapter' | 'volume' | 'series';
+
+export interface MarkReadRequest {
+	scope: MarkReadScope;
+	/** Schlüssel des Kapitels, Bandes oder der Serie, je nach `scope`. */
+	key: ContentKey;
+	/** Serie, zu der das Ziel gehört (Kavita verlangt sie bei allen Aufrufen). */
+	seriesKey: ContentKey;
+	read: boolean;
+}
+
+/** Eine Seite eines Kapitels, die als Lesezeichen gespeichert ist (FR-605). */
+export interface BookmarkRef {
+	chapterKey: ContentKey;
+	seriesKey: ContentKey;
+	volumeKey: ContentKey;
+	/** Nullbasierte Seite. */
+	page: number;
+}
+
+export interface CollectionInfo {
+	key: ContentKey;
+	title: string;
+	summary: string;
+	itemCount: number;
+	promoted: boolean;
+}
+
 export interface ContentSource {
 	/** Quellenkennung, Teil jedes Schlüssels (z. B. "kavita"). */
 	readonly id: string;
@@ -327,6 +368,28 @@ export interface ContentSource {
 	): Promise<ContentKey | null>;
 	readingList(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListInfo>;
 	readingListItems(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListEntry[]>;
+
+	// ---- Komfortfunktionen (P6); jeweils nur mit der zugehörigen Fähigkeit vorhanden ------------
+
+	/** Vorschaubild einer Seite (nullbasiert, A-18). Nur wenn capabilities.thumbnails. */
+	thumbnail?(chapterKey: ContentKey, page: number, options?: CallOptions): Promise<Blob>;
+	/** Gelesen-Status ändern (A-24, A-53 bis A-57). Nur wenn capabilities.markRead. */
+	markRead?(request: MarkReadRequest, options?: CallOptions): Promise<void>;
+	/** Lesezeichen setzen (A-25). Nur wenn capabilities.bookmarks. */
+	bookmark?(ref: BookmarkRef, options?: CallOptions): Promise<void>;
+	/** Lesezeichen entfernen (A-26). Nur wenn capabilities.bookmarks. */
+	unbookmark?(ref: BookmarkRef, options?: CallOptions): Promise<void>;
+	/** Lesezeichen eines Kapitels (A-27). Nur wenn capabilities.bookmarks. */
+	chapterBookmarks?(chapterKey: ContentKey, options?: CallOptions): Promise<BookmarkRef[]>;
+	/** Sammlungen des Nutzers (A-35). Nur wenn capabilities.collections. */
+	collections?(options?: CallOptions): Promise<CollectionInfo[]>;
+	/** Serien einer Sammlung (A-58). Nur wenn capabilities.collections. */
+	collectionSeries?(
+		collectionKey: ContentKey,
+		request: PageRequest & CallOptions
+	): Promise<ResultPage<SeriesInfo>>;
+	/** Merkliste "Want to read" (A-59). Nur wenn capabilities.collections. */
+	wantToRead?(request: PageRequest & CallOptions): Promise<ResultPage<SeriesInfo>>;
 }
 
 /** Wird geworfen, wenn eine Quelle eine Fähigkeit nicht hat, die der Aufrufer ohne Prüfung nutzt. */

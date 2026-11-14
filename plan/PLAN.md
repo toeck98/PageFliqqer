@@ -649,6 +649,13 @@ Geprüft gegen: Kavita openapi.json, Branch develop, Version 0.9.1.22, abgerufen
 | A-50 | POST | `/api/Annotation/create` | Body AnnotationDto | EPUB-Markierung anlegen (optional) |
 | A-51 | POST | `/api/Annotation/update` | Body AnnotationDto | EPUB-Markierung ändern (optional) |
 | A-52 | DELETE | `/api/Annotation` | annotationId | EPUB-Markierung löschen (optional) |
+| A-53 | POST | `/api/Reader/mark-read` | Body MarkReadDto {seriesId} | Serie als gelesen markieren (T-606) |
+| A-54 | POST | `/api/Reader/mark-unread` | Body MarkReadDto {seriesId} | Serie als ungelesen markieren (T-606) |
+| A-55 | POST | `/api/Reader/mark-volume-read` | Body MarkVolumeReadDto {seriesId, volumeId} | Band als gelesen markieren (T-606) |
+| A-56 | POST | `/api/Reader/mark-volume-unread` | Body MarkVolumeReadDto {seriesId, volumeId} | Band als ungelesen markieren (T-606) |
+| A-57 | POST | `/api/Reader/mark-multiple-unread` | Body MarkVolumesReadDto {seriesId, volumeIds, chapterIds} | Einzelne Kapitel als ungelesen markieren (T-606) |
+| A-58 | GET | `/api/Series/series-by-collection` | collectionId, PageNumber, PageSize | Serien einer Sammlung, paginiert (T-606, FR-107) |
+| A-59 | POST | `/api/want-to-read/v2` | PageNumber, PageSize; Body SeriesFilterV2Dto | Merkliste (Want to read), paginiert (T-606, FR-107) |
 
 Im Spike T-008 zu bestätigen:
 

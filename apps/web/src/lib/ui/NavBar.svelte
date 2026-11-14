@@ -9,6 +9,7 @@
 		| '/(app)'
 		| '/(app)/library'
 		| '/(app)/lists'
+		| '/(app)/collections'
 		| '/(app)/search'
 		| '/(app)/downloads'
 		| '/(app)/settings';
@@ -21,6 +22,11 @@
 			label: () => m.nav_library()
 		},
 		{ route: '/(app)/lists', match: (p) => p.startsWith('/lists'), label: () => m.nav_lists() },
+		{
+			route: '/(app)/collections',
+			match: (p) => p.startsWith('/collections') || p.startsWith('/want-to-read'),
+			label: () => m.nav_collections()
+		},
 		{ route: '/(app)/search', match: (p) => p.startsWith('/search'), label: () => m.nav_search() },
 		{
 			route: '/(app)/downloads',
@@ -30,7 +36,10 @@
 		{
 			route: '/(app)/settings',
 			match: (p) =>
-				p.startsWith('/settings') || p.startsWith('/diagnostics') || p.startsWith('/flight-check'),
+				p.startsWith('/settings') ||
+				p.startsWith('/diagnostics') ||
+				p.startsWith('/flight-check') ||
+				p.startsWith('/trip'),
 			label: () => m.nav_settings()
 		}
 	];

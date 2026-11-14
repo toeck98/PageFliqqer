@@ -216,6 +216,55 @@ describe('Lesefortschritt (Semantik aus dem Kavita-Quelltext)', () => {
 	});
 });
 
+describe('Gelesen-Status, Sammlungen und Merkliste (T-606)', () => {
+	it('markiert Kapitel, Band und Serie als gelesen und wieder als ungelesen', async () => {
+		await post('/api/Reader/mark-chapter-read', { seriesId: 1, chapterId: 101 });
+		expect((await progress(101)).pageNum).toBe(30);
+		await post('/api/Reader/mark-multiple-unread', {
+			seriesId: 1,
+			chapterIds: [101],
+			volumeIds: []
+		});
+		expect((await progress(101)).pageNum).toBe(0);
+
+		await post('/api/Reader/mark-volume-read', { seriesId: 1, volumeId: 11 });
+		expect((await progress(101)).pageNum).toBe(30);
+		await post('/api/Reader/mark-volume-unread', { seriesId: 1, volumeId: 11 });
+		expect((await progress(101)).pageNum).toBe(0);
+
+		await post('/api/Reader/mark-read', { seriesId: 1 });
+		expect((await progress(101)).pageNum).toBe(30);
+		await post('/api/Reader/mark-unread', { seriesId: 1 });
+		expect((await progress(101)).pageNum).toBe(0);
+	});
+
+	it('lehnt eine unbekannte Serie beim Markieren ab', async () => {
+		expect((await post('/api/Reader/mark-read', { seriesId: 999 })).status).toBe(400);
+	});
+
+	it('liefert die Sammlung und ihre Serien seitenweise', async () => {
+		const collections = (await (await get('/api/Collection')).json()) as { id: number }[];
+		expect(collections.map((c) => c.id)).toEqual([1]);
+		const response = await get(
+			'/api/Series/series-by-collection?collectionId=1&PageNumber=1&PageSize=1'
+		);
+		const series = (await response.json()) as { id: number }[];
+		expect(series.map((s) => s.id)).toEqual([1]);
+		expect(JSON.parse(response.headers.get('Pagination') ?? '{}')).toMatchObject({
+			totalItems: 2,
+			totalPages: 2
+		});
+		expect((await get('/api/Series/series-by-collection?collectionId=99')).status).toBe(404);
+	});
+
+	it('liefert die Merkliste', async () => {
+		const wanted = (await (await post('/api/want-to-read/v2?PageNumber=1&PageSize=10')).json()) as {
+			id: number;
+		}[];
+		expect(wanted.map((s) => s.id)).toEqual([2]);
+	});
+});
+
 describe('Leseliste über zwei Serien', () => {
 	it('liefert die Einträge in Listenreihenfolge', async () => {
 		const items = (await (await get('/api/ReadingList/items?readingListId=1')).json()) as {
@@ -306,7 +355,7 @@ describe('Vertrag', () => {
 			method: m[2] as string,
 			path: (m[3] ?? m[4]) as string
 		}));
-		expect(eps.length).toBe(52);
+		expect(eps.length).toBe(59);
 		const missing: string[] = [];
 		for (const e of eps) {
 			const path = e.path.replace('{seriesId}', '1').replace('{chapterId}', '401');

@@ -15,6 +15,7 @@
 		type ReminderSettings
 	} from '#lib/sync/backup.ts';
 	import AppearanceSettings from '#lib/ui/AppearanceSettings.svelte';
+	import BadgeSettings from '#lib/ui/BadgeSettings.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import LinkButton from '#lib/ui/LinkButton.svelte';
@@ -117,6 +118,9 @@
 		<LinkButton href={resolve('/(app)/flight-check')} variant="secondary">
 			{m.settings_flight_check_link()}
 		</LinkButton>
+		<LinkButton href={resolve('/(app)/trip')} variant="secondary">
+			{m.trip_title()}
+		</LinkButton>
 	</div>
 
 	<label class="flex min-h-touch items-center gap-3">
@@ -194,7 +198,9 @@
 	</div>
 </section>
 
-<section class="flex flex-col gap-3">
+<BadgeSettings />
+
+<section class="flex flex-wrap gap-2">
 	<LinkButton href={resolve('/(app)/diagnostics')} class="w-fit">{m.nav_diagnostics()}</LinkButton>
 </section>
 

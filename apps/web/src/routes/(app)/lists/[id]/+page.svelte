@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { online } from '#lib/app/online.svelte.ts';
 	import DownloadButton from '#lib/downloads/DownloadButton.svelte';
+	import RuleSheet from '#lib/downloads/RuleSheet.svelte';
 	import {
 		deleteReadingListDownload,
 		isListDownloaded,
@@ -12,6 +13,7 @@
 	import { freeStorageBytes } from '#lib/downloads/space.ts';
 	import { syncReadingListItems, syncReadingLists } from '#lib/library/cache.ts';
 	import { activeSource, syncDeps } from '#lib/library/context.ts';
+	import MarkReadMenu from '#lib/library/MarkReadMenu.svelte';
 	import { readingListView } from '#lib/library/queries.ts';
 	import { useSync } from '#lib/library/sync.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -108,6 +110,7 @@
 					{/if}
 				{/if}
 				<DownloadButton kind="readingList" targetKey={data.list.id} />
+				<RuleSheet readingListId={data.list.id} />
 				{#if listDownloaded.value}
 					<Button variant="secondary" onclick={removeListDownloads}>
 						{m.dl_list_delete()}
@@ -142,6 +145,12 @@
 					targetKey={data.list.id}
 					fromChapterKey={entry.chapterId}
 					variant="ghost"
+				/>
+				<MarkReadMenu
+					scope="chapter"
+					targetKey={entry.chapterId}
+					seriesKey={entry.seriesId}
+					name={entry.title || entry.seriesName}
 				/>
 			</li>
 		{/each}

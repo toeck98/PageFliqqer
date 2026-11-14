@@ -77,6 +77,12 @@ export interface EngineDeps {
 	/** Wartet; lehnt mit einem AbortError ab, wenn `signal` ausgelöst wird. */
 	sleep(ms: number, signal: AbortSignal): Promise<void>;
 	handlers?: HandlerMap;
+	/**
+	 * Vor dem Start eines Kapitels (Speicherbudget, T-611): 'over-budget' hält die Warteschlange an
+	 * (Grund 'quota'), das Kapitel bleibt angehalten und der Nutzer sieht die Meldung. Fehler der Prüfung
+	 * lassen den Download zu.
+	 */
+	beforeJob?(record: DownloadRecord): Promise<'ok' | 'over-budget'>;
 	concurrency?: number;
 	maxRetries?: number;
 	baseDelayMs?: number;
@@ -400,6 +406,15 @@ export class DownloadEngine {
 			if (!this.#deps.isOnline()) {
 				this.#halts.add('offline');
 				return;
+			}
+			if (this.#deps.beforeJob) {
+				const verdict = await this.#deps.beforeJob(record).catch(() => 'ok' as const);
+				if (verdict === 'over-budget') {
+					// Wie ein voller Speicher: anhalten und melden; "Fortsetzen" nimmt es wieder auf.
+					this.#halts.add('quota');
+					await downloads.update(key, { state: 'paused', error: 'quota' });
+					return;
+				}
 			}
 			const handler = this.#handlers[record.kind];
 			if (!handler) {

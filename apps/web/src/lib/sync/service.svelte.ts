@@ -5,6 +5,7 @@
 import { liveQuery } from 'dexie';
 import { online } from '#lib/app/online.svelte.ts';
 import { session } from '#lib/auth/session.svelte.ts';
+import { downloadService } from '#lib/downloads/service.svelte.ts';
 import { registry } from '#lib/sources/registry.ts';
 import { getRepos } from '#lib/storage/repos/index.ts';
 import { resetCounters, updateCounters } from './backup.ts';
@@ -50,6 +51,8 @@ class SyncService {
 				const now = Date.now();
 				void updateCounters(getRepos(), now, () => resetCounters(now)).catch(() => undefined);
 				this.#noteClock();
+				// Nach jedem vollständigen Abgleich: Download-Regeln auswerten, Gelesenes löschen, Budget prüfen.
+				void downloadService.runMaintenance('sync');
 			}
 		});
 		return this.#engine;

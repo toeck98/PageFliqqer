@@ -14,6 +14,7 @@
 	import type { PageLoader } from './page-loader.ts';
 	import type { FitMode } from './prefs.ts';
 	import type { ReadingDirection, SpreadPlan } from './spreads.ts';
+	import { isSplittable, splitStep, visibleSide, type Half } from './split.ts';
 	import {
 		clampTransform,
 		edgesOf,
@@ -37,6 +38,10 @@
 		direction: Exclude<ReadingDirection, 'webtoon'>;
 		fit: FitMode;
 		tapZones: TapZones;
+		/** Breite Seiten in zwei Hälften nacheinander zeigen (Hochformat, FR-609). */
+		splitWide?: boolean;
+		/** Seiten, die Kavita als breit meldet (für die Teilung). */
+		widePages?: ReadonlySet<number>;
 		/** Eine andere Seite wurde angezeigt. */
 		onpagechange: (page: number) => void;
 		/** Über das Ende beziehungsweise den Anfang hinaus geblättert: Kapitelwechsel. */
@@ -52,6 +57,8 @@
 		direction,
 		fit,
 		tapZones,
+		splitWide = false,
+		widePages = new Set<number>(),
 		onpagechange,
 		onedge,
 		ontogglemenu
@@ -69,17 +76,37 @@
 	/** Seite → URL, deren Bild fertig dekodiert ist. */
 	let revealed = $state<Record<number, string>>({});
 	let transform = $state<Transform>({ scale: 1, x: 0, y: 0 });
+	/** Bei geteilten Breitseiten: welche Hälfte gerade steht (0 = die zuerst gelesene). */
+	let half = $state<Half>(0);
+	/** Hälfte, mit der die nächste Seite beginnt (beim Zurückblättern in eine geteilte Seite die zweite). */
+	let nextHalf: Half = 0;
 
 	const spreadIndex = $derived(Math.max(0, plan.spreadOf(page)));
 	const spread = $derived(plan.spreads[spreadIndex]);
 	const rtl = $derived(direction === 'rtl');
 	const viewport = $derived<Size>({ width, height });
 
+	/** Wird diese Seite geteilt gezeigt? Nur als einzelne Seite einer Ansicht. */
+	function isSplit(p: number): boolean {
+		return (
+			splitWide &&
+			spread?.pages.length === 1 &&
+			isSplittable(widePages.has(p), measured[p] ?? dimensions[p])
+		);
+	}
+
 	/** Darstellungsgröße jeder Seite der Ansicht (Reihenfolge wie angezeigt, links nach rechts). */
 	const sizes = $derived.by(() => {
 		const pages = spread?.pages ?? [];
 		const area = { width: width / Math.max(1, pages.length), height };
-		return pages.map((p) => fitSize(naturalOf(measured[p] ?? dimensions[p]), area, fit));
+		return pages.map((p) => {
+			const natural = naturalOf(measured[p] ?? dimensions[p]);
+			return fitSize(
+				isSplit(p) ? { width: natural.width / 2, height: natural.height } : natural,
+				area,
+				fit
+			);
+		});
 	});
 	const content = $derived<Size>({
 		width: sizes.reduce((sum, s) => sum + s.width, 0),
@@ -121,6 +148,23 @@
 	}
 
 	function step(which: 'next' | 'prev'): void {
+		if (splitWide) {
+			const first = spread?.pages[0];
+			const move = splitStep({ page: first ?? page, half }, which, plan.pageCount, (p) =>
+				isSplittable(widePages.has(p), measured[p] ?? dimensions[p])
+			);
+			if (move.kind === 'half') {
+				half = move.half;
+				return;
+			}
+			if (move.kind === 'edge') {
+				onedge(which);
+				return;
+			}
+			nextHalf = move.half;
+			onpagechange(move.page);
+			return;
+		}
 		const target = spreadIndex + (which === 'next' ? 1 : -1);
 		if (target < 0 || target >= plan.spreads.length) {
 			onedge(which);
@@ -152,9 +196,21 @@
 
 	// ---- Zoom zurücksetzen und Lage halten -------------------------------------------------------
 
+	// Eine andere Seite beginnt mit der vorgesehenen Hälfte (sonst mit der ersten); schaltet die Teilung
+	// ab, gibt es keine Hälften mehr.
+	$effect(() => {
+		void page;
+		void splitWide;
+		untrack(() => {
+			half = splitWide ? nextHalf : 0;
+			nextHalf = 0;
+		});
+	});
+
 	// Ein anderer Seitenwechsel, Anpassungsmodus oder eine andere Richtung beginnt wieder bei Zoom 1.
 	$effect(() => {
 		void spread?.index;
+		void half;
 		void fit;
 		void rtl;
 		untrack(() => {
@@ -227,7 +283,7 @@
 	bind:this={surface}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
-	class="relative h-full w-full touch-none overflow-hidden bg-black select-none"
+	class="relative h-full w-full touch-none overflow-hidden select-none"
 	role="region"
 	aria-label={m.reader_pages_label()}
 	aria-roledescription={m.reader_pages_roledescription()}
@@ -241,7 +297,12 @@
 		{#each spread?.pages ?? [] as p, index (p)}
 			{@const state = stateOf(p)}
 			{@const size = sizes[index] ?? { width: 0, height: 0 }}
-			<div class="relative shrink-0" style:width="{size.width}px" style:height="{size.height}px">
+			{@const split = isSplit(p)}
+			<div
+				class="relative shrink-0 overflow-hidden"
+				style:width="{size.width}px"
+				style:height="{size.height}px"
+			>
 				{#if state.status === 'ready' && state.url}
 					{#key state.url}
 						{@const url = state.url}
@@ -250,19 +311,24 @@
 							alt={m.reader_page_alt({ page: p + 1 })}
 							decoding="async"
 							draggable="false"
-							class="pointer-events-none block h-full w-full max-w-none [-webkit-touch-callout:none]"
+							class="pointer-events-none block h-full max-w-none [-webkit-touch-callout:none] {split
+								? 'w-[200%]'
+								: 'w-full'}"
+							style:margin-left={split && visibleSide(half, direction) === 'right'
+								? '-100%'
+								: undefined}
 							style:opacity={revealed[p] === url ? 1 : 0}
 							onload={(event) => reveal(p, url, event.currentTarget as HTMLImageElement)}
 						/>
 					{/key}
 				{:else if state.status === 'error'}
 					<div
-						class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white"
+						class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
 					>
 						<p>{m.reader_page_error({ page: p + 1 })}</p>
 						<button
 							type="button"
-							class="min-h-touch min-w-touch rounded-lg bg-white px-4 py-2 font-medium text-black"
+							class="min-h-touch min-w-touch rounded-lg border border-current bg-white px-4 py-2 font-medium text-black"
 							onpointerdown={(event) => event.stopPropagation()}
 							onclick={() => loader.request(p).catch(() => undefined)}
 						>
@@ -270,10 +336,7 @@
 						</button>
 					</div>
 				{:else}
-					<div
-						class="absolute inset-0 flex items-center justify-center text-white/60"
-						role="status"
-					>
+					<div class="absolute inset-0 flex items-center justify-center opacity-60" role="status">
 						{m.reader_page_loading()}
 					</div>
 				{/if}
