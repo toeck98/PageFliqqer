@@ -77,6 +77,37 @@ describe('Kavita-Quelle', () => {
 		expect((await s.cover({ art: 'series', key: 'kavita:1' })).size).toBeGreaterThan(100);
 	});
 
+	it('reicht extractPdf an chapter-info und Seitenbild durch (D-07)', async () => {
+		const urls: URL[] = [];
+		const s = createKavitaSource({
+			baseUrl: base,
+			getAuthKey: () => DEFAULT_KEY,
+			fetch: (input, init) => {
+				const request = input instanceof Request ? input : new Request(input, init);
+				urls.push(new URL(request.url));
+				return globalThis.fetch(request);
+			}
+		});
+		const extract = (path: string) =>
+			urls.filter((u) => u.pathname === path).map((u) => u.searchParams.get('extractPdf'));
+
+		// Ohne Angabe bleibt extractPdf aus.
+		await s.describeUnit('kavita:101');
+		await s.fetchPage('kavita:101', 0);
+		expect(extract('/api/Reader/chapter-info')).toEqual(['false']);
+		expect(extract('/api/Reader/image')).toEqual(['false']);
+
+		// Mit Angabe geht es bei beiden Aufrufen mit.
+		const unit = await s.describeUnit('kavita:301', { includeDimensions: true, extractPdf: true });
+		const blob = await s.fetchPage('kavita:301', 0, { extractPdf: true });
+		expect(extract('/api/Reader/chapter-info')).toEqual(['false', 'true']);
+		expect(extract('/api/Reader/image')).toEqual(['false', 'true']);
+		expect(unit.format).toBe('pdf');
+		expect(unit.pages).toBe(12);
+		expect(unit.dimensions).toHaveLength(12);
+		expect(blob.type).toBe('image/png');
+	});
+
 	it('liest und schreibt den Lesestand', async () => {
 		const s = source();
 		const before = await s.getProgress('kavita:101');

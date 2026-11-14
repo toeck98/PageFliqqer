@@ -19,6 +19,7 @@
 	import CoverImage from '#lib/ui/CoverImage.svelte';
 	import DownloadButton from '#lib/downloads/DownloadButton.svelte';
 	import DownloadBadge from '#lib/ui/DownloadBadge.svelte';
+	import FormatBadge from '#lib/ui/FormatBadge.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import SyncStatus from '#lib/ui/SyncStatus.svelte';
 
@@ -81,8 +82,9 @@
 		</div>
 		<div class="flex min-w-0 flex-1 flex-col gap-2">
 			<h1 class="text-2xl font-semibold">{view.series.name}</h1>
-			<p class="text-sm text-muted-foreground">
+			<p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 				{m.series_pages({ count: view.series.pages })}
+				<FormatBadge format={view.series.format} />
 			</p>
 			<div class="max-w-xs"><ProgressBar progress={view.progress} showText /></div>
 			<div class="flex flex-wrap gap-2">

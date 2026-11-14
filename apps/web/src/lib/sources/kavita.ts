@@ -293,7 +293,8 @@ export function createKavitaSource(
 		async describeUnit(chapterKey, o = {}): Promise<ReadableUnit> {
 			const info = await api.chapterInfo(numeric(chapterKey), {
 				signal: o.signal,
-				includeDimensions: o.includeDimensions ?? false
+				includeDimensions: o.includeDimensions ?? false,
+				extractPdf: o.extractPdf ?? false
 			});
 			return {
 				key: chapterKey,
@@ -310,8 +311,11 @@ export function createKavitaSource(
 			};
 		},
 
-		async fetchPage(chapterKey, pageIndex, o) {
-			return api.pageImage(numeric(chapterKey), pageIndex, o);
+		async fetchPage(chapterKey, pageIndex, o = {}) {
+			return api.pageImage(numeric(chapterKey), pageIndex, {
+				signal: o.signal,
+				extractPdf: o.extractPdf ?? false
+			});
 		},
 
 		async estimateSize(scope: SizeScope, sizeKey, o): Promise<number | null> {

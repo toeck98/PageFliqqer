@@ -203,6 +203,15 @@ export interface CallOptions {
 	signal?: AbortSignal;
 }
 
+/**
+ * Zusatz für Aufrufe, die Seiten einer Einheit betreffen: PDF-Kapitel müssen mit extractPdf=true
+ * abgefragt werden (D-07, A-16/A-17); Kavita zerlegt das PDF dann serverseitig in Seitenbilder.
+ * Bei anderen Inhaltsarten bleibt der Wert wirkungslos.
+ */
+export interface PdfOptions {
+	extractPdf?: boolean;
+}
+
 /** Ergebnis der Verbindungsprüfung (Einrichtung, T-106). */
 export interface SourceStatus {
 	/** Version der Quelle, z. B. "0.9.1.4". */
@@ -240,10 +249,14 @@ export interface ContentSource {
 	/** Beschreibt eine lesbare Einheit. */
 	describeUnit(
 		chapterKey: ContentKey,
-		options?: CallOptions & { includeDimensions?: boolean }
+		options?: CallOptions & PdfOptions & { includeDimensions?: boolean }
 	): Promise<ReadableUnit>;
 	/** Holt eine Seite (nullbasiert) unverändert, wie die Quelle sie liefert. */
-	fetchPage(chapterKey: ContentKey, page: number, options?: CallOptions): Promise<Blob>;
+	fetchPage(
+		chapterKey: ContentKey,
+		page: number,
+		options?: CallOptions & PdfOptions
+	): Promise<Blob>;
 
 	/**
 	 * Geschätzte Größe in Byte (A-32 bis A-34, A-42) oder null, wenn die Quelle keine Schätzung kennt.

@@ -12,6 +12,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import CoverImage from '#lib/ui/CoverImage.svelte';
+	import FormatBadge from '#lib/ui/FormatBadge.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 
 	let input = $state('');
@@ -101,7 +102,10 @@
 						<CoverImage cover={{ art: 'series', key: item.seriesKey }} alt="" />
 					</div>
 					<div class="min-w-0">
-						<div class="font-medium">{item.name}</div>
+						<div class="flex flex-wrap items-center gap-2 font-medium">
+							{item.name}
+							<FormatBadge format={item.format} />
+						</div>
 						{#if item.libraryName}
 							<div class="text-sm text-muted-foreground">{item.libraryName}</div>
 						{/if}

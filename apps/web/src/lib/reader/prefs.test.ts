@@ -120,3 +120,53 @@ describe('Speichern je Serie', () => {
 		expect(await loadPrefs(repos, scopes)).toEqual(DEFAULT_PREFS);
 	});
 });
+
+describe('PDF-Voreinstellungen (FR-402)', () => {
+	const scopes = { libraryKey: 'kavita:2', seriesKey: 'kavita:3', format: 'pdf' as const };
+
+	it('PDFs starten mit Breite und Einzelseite, Bilder nicht', async () => {
+		expect(await loadPrefs(repos, scopes)).toEqual({
+			...DEFAULT_PREFS,
+			fit: 'width',
+			layout: 'single'
+		});
+		expect(await loadPrefs(repos, { ...scopes, format: 'image' })).toEqual(DEFAULT_PREFS);
+		expect(await loadPrefs(repos, { ...scopes, format: undefined })).toEqual(DEFAULT_PREFS);
+	});
+
+	it('gilt nur, solange für die Serie nichts anderes gespeichert ist', async () => {
+		await savePrefs(repos, seriesScope('kavita:3'), { fit: 'height' });
+		expect(await loadPrefs(repos, scopes)).toMatchObject({ fit: 'height', layout: 'single' });
+		await savePrefs(repos, seriesScope('kavita:3'), { layout: 'double' });
+		expect(await loadPrefs(repos, scopes)).toMatchObject({ fit: 'height', layout: 'double' });
+	});
+
+	it('bleibt erhalten, wenn für die Serie nur etwas anderes gespeichert ist', async () => {
+		await savePrefs(repos, seriesScope('kavita:3'), { direction: 'rtl' });
+		expect(await loadPrefs(repos, scopes)).toMatchObject({
+			direction: 'rtl',
+			fit: 'width',
+			layout: 'single'
+		});
+	});
+
+	it('Werte einer anderen Serie ändern nichts', async () => {
+		await savePrefs(repos, seriesScope('kavita:9'), { fit: 'original' });
+		expect(await loadPrefs(repos, scopes)).toMatchObject({ fit: 'width' });
+	});
+
+	it('ordnet die PDF-Vorgabe über die Manga-Vorgabe und unter Serie und Liste', () => {
+		expect(resolvePrefs({}, 'manga', 'pdf')).toMatchObject({
+			direction: 'rtl',
+			fit: 'width',
+			layout: 'single'
+		});
+		expect(resolvePrefs({ series: { fit: 'contain' } }, undefined, 'pdf').fit).toBe('contain');
+		expect(resolvePrefs({ list: { layout: 'auto' } }, undefined, 'pdf').layout).toBe('auto');
+	});
+
+	it('zeigt im Querformat trotz Automatik eine Einzelseite', async () => {
+		const prefs = await loadPrefs(repos, scopes);
+		expect(viewMode(prefs, true)).toMatchObject({ mode: 'paged', layout: 'single' });
+	});
+});

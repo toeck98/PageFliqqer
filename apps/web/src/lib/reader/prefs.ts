@@ -2,12 +2,14 @@
 //
 // Gespeichert werden nur ausdrücklich gewählte Werte, je Geltungsbereich (readerPrefs: 'global',
 // 'library:<Schlüssel>', 'series:<Schlüssel>'). Beim Laden gilt die Rangfolge
-//   Vorgaben < Manga-Vorgabe (rechts nach links) < global < Bibliothek < Serie.
+//   Vorgaben < Manga-Vorgabe (rechts nach links) < PDF-Vorgabe (Breite, Einzelseite; FR-402)
+//   < global < Bibliothek < Serie < Leseliste.
 // Gespeichert wird beim Ändern im Reader je Serie; so merkt sich der Reader Richtung und Versatz pro Serie.
 
-import type { LibraryKind } from '#lib/sources/types.ts';
+import type { ContentFormat, LibraryKind } from '#lib/sources/types.ts';
 import type { ReaderPrefsScope } from '#lib/storage/schema.ts';
 import type { Repos } from '#lib/storage/repos/index.ts';
+import { formatDefaultPrefs } from './formats.ts';
 import type { TapZones } from './gestures.ts';
 import type { PageLayout, ReadingDirection, SpreadOptions } from './spreads.ts';
 
@@ -87,12 +89,21 @@ export interface PrefLayers {
 	list?: Partial<ReaderPrefs>;
 }
 
-/** Wirksame Einstellungen aus den Ebenen und der Art der Bibliothek (Manga: rechts nach links). */
-export function resolvePrefs(layers: PrefLayers, libraryKind?: LibraryKind): ReaderPrefs {
+/**
+ * Wirksame Einstellungen aus den Ebenen, der Art der Bibliothek (Manga: rechts nach links) und dem
+ * Format (PDF: Breite und Einzelseite, FR-402). Die Format-Voreinstellung gilt nur, solange für die
+ * Serie (oder die Leseliste) nichts anderes gespeichert ist.
+ */
+export function resolvePrefs(
+	layers: PrefLayers,
+	libraryKind?: LibraryKind,
+	format?: ContentFormat
+): ReaderPrefs {
 	const mangaDefault: Partial<ReaderPrefs> = libraryKind === 'manga' ? { direction: 'rtl' } : {};
 	return {
 		...DEFAULT_PREFS,
 		...mangaDefault,
+		...formatDefaultPrefs(format),
 		...layers.global,
 		...layers.library,
 		...layers.series,
@@ -151,6 +162,8 @@ export interface PrefsScopes {
 	/** Gesetzt, wenn der Reader im Kontext einer Leseliste geöffnet wurde. */
 	listKey?: string;
 	libraryKind?: LibraryKind;
+	/** Inhaltsart des Kapitels; bei 'pdf' greifen die PDF-Voreinstellungen (FR-402). */
+	format?: ContentFormat;
 }
 
 type PrefsRepos = Pick<Repos, 'readerPrefs' | 'libraries'>;
@@ -171,7 +184,8 @@ export async function loadPrefs(repos: PrefsRepos, scopes: PrefsScopes): Promise
 			series: parsePrefs(series?.prefs),
 			list: parsePrefs(list?.prefs)
 		},
-		scopes.libraryKind ?? libraryRecord?.type
+		scopes.libraryKind ?? libraryRecord?.type,
+		scopes.format
 	);
 }
 
