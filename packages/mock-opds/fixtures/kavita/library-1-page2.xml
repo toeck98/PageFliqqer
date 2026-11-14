@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-11-14T10:00:00</updated>
+  <id>library-1</id>
+  <title>Mock Comics</title>
+  <icon>/api/opds/fixture-key-0000000000000000/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <totalResults xmlns="http://a9.com/-/spec/opensearch/1.1/">25</totalResults>
+  <itemsPerPage xmlns="http://a9.com/-/spec/opensearch/1.1/">20</itemsPerPage>
+  <startIndex xmlns="http://a9.com/-/spec/opensearch/1.1/">21</startIndex>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/api/opds/fixture-key-0000000000000000/libraries/1?pageNumber=2" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/fixture-key-0000000000000000/search" />
+  <link rel="prev" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/libraries/1?pageNumber=1" />
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>21</id>
+    <title>Mock Comic Einundzwanzig</title>
+    <summary>Format: Archive</summary>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/series/21" />
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/series-cover?seriesId=21&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/series-cover?seriesId=21&amp;apiKey=fixture-key-0000000000000000" />
+  </entry>
+</feed>

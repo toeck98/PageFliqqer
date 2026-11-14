@@ -130,6 +130,9 @@
 		<LinkButton href={resolve('/(app)/trip')} variant="secondary">
 			{m.trip_title()}
 		</LinkButton>
+		<LinkButton href={resolve('/(app)/settings/sources')} variant="secondary">
+			{m.settings_sources_link()}
+		</LinkButton>
 	</div>
 
 	<label class="flex min-h-touch items-center gap-3">

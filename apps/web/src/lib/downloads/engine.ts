@@ -28,7 +28,7 @@ import type { StorageClient } from '#lib/storage/client.ts';
 import { chapterPrefix, thumbsPrefix } from '#lib/storage/opfs-paths.ts';
 import type { Repos } from '#lib/storage/repos/index.ts';
 import type { DownloadOrigin, DownloadRecord } from '#lib/storage/schema.ts';
-import { DEFAULT_HANDLERS, type HandlerMap } from './handlers.ts';
+import { DEFAULT_HANDLERS, selectHandler, type HandlerMap } from './handlers.ts';
 
 export const DEFAULT_CONCURRENCY = 3;
 export const DEFAULT_MAX_RETRIES = 5;
@@ -419,13 +419,13 @@ export class DownloadEngine {
 					return;
 				}
 			}
-			const handler = this.#handlers[record.kind];
+			const source = this.#deps.sourceFor(key);
+			const handler = selectHandler(this.#handlers, source, record.kind);
 			if (!handler) {
 				await downloads.update(key, { state: 'error', error: `unsupported:${record.kind}` });
 				return;
 			}
 			await downloads.update(key, { state: 'running', error: null });
-			const source = this.#deps.sourceFor(key);
 			const prepared = await handler.prepare(
 				{
 					source,

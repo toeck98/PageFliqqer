@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   Entspricht dem, was im Container entrypoint.sh tut. Ausgabe:
-    <Base>\config\global.caddy, tls.caddy, translate.caddy   Bausteine, die das Caddyfile einbindet
+    <Base>\config\global.caddy, tls.caddy, translate.caddy, opds.caddy   Bausteine, die das Caddyfile einbindet
+    <Base>\config\opds-index.json                             Quellenliste für /opds/index.json (New-OpdsRoutes.ps1)
     <Base>\caddy.env                                          Umgebung des Dienstes (caddy run --envfile)
 
   Nach einer Änderung an reader.env: .\New-ReaderConfig.ps1; Restart-Service KavitaReader
@@ -36,6 +37,8 @@ $email = Get-Setting 'ACME_EMAIL'
 $translator = Get-Setting 'TRANSLATOR_UPSTREAM'
 $dnsProvider = Get-Setting 'ACME_DNS_PROVIDER'
 $dnsToken = Get-Setting 'ACME_DNS_API_TOKEN'
+$opdsKavita = Get-Setting 'OPDS_KAVITA' 'off'
+$opdsUpstreams = Get-Setting 'OPDS_UPSTREAMS'
 
 # Werte landen in Caddy-Konfiguration: nur unverfängliche Zeichen zulassen.
 $urlPattern = '^https?://[\w.:\[\]-]+(/[\w.~/%-]*)?$'
@@ -82,6 +85,9 @@ if ($translator) {
 } else {
   Write-Text (Join-Path $configDir 'translate.caddy') "handle /translate/* {`n`trespond `"Not found`" 404`n}`n"
 }
+
+# OPDS-Quellen (T-902): opds.caddy und opds-index.json; das Skript prüft die Werte und bricht bei Fehlern ab.
+& (Join-Path $PSScriptRoot 'New-OpdsRoutes.ps1') -ConfigDir $configDir -Kavita $opdsKavita -Upstreams $opdsUpstreams
 
 # Umgebung des Dienstes. Pfade mit Schrägstrich: Caddy versteht sie unter Windows und sie brauchen kein Escaping.
 $slash = { param([string]$p) $p.Replace('\', '/') }

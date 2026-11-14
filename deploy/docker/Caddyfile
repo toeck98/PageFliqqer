@@ -5,6 +5,7 @@
 #   - nur freigegebene Pfade unter /api/ an Kavita weiterreichen (Allowlist),
 #   - für /api/Reader/image und /api/Reader/thumbnail den Parameter apiKey aus dem Header einsetzen (T-008),
 #   - optional /translate/ an den Übersetzungsdienst,
+#   - optional /opds/ (Kavitas OPDS-Server und feste weitere OPDS-Server, opds-routes.sh, T-902),
 #   - Sicherheits-Header setzen.
 #
 # Die Umgebungsvariablen setzt das Startskript (entrypoint.sh) aus compose.yaml bzw. .env:
@@ -13,7 +14,7 @@
 #   KAVITA_UPSTREAM      interne Adresse von Kavita
 #
 # Zugriffsprotokolle sind aus (Caddy-Standard): Der Auth Key steht im Header x-api-key und, nach dem Einsetzen
-# durch Caddy, im Query der Bildabrufe; er darf nirgends protokolliert werden.
+# durch Caddy, im Query der Bildabrufe und im Pfad der OPDS-Abrufe; er darf nirgends protokolliert werden.
 
 {
 	admin off
@@ -88,10 +89,9 @@ http://127.0.0.1:8081 {
 	# Übersetzungsdienst: Weiterleitung oder 404, je nach TRANSLATOR_UPSTREAM (vom Startskript erzeugt).
 	import /tmp/caddy/translate.caddy
 
-	# OPDS-Quellen folgen mit einer späteren Aufgabe; bis dahin gibt es keine Route.
-	handle /opds/* {
-		respond "Not found" 404
-	}
+	# OPDS-Quellen (T-902): /opds/index.json, /opds/kavita/ und /opds/<name>/ je nach OPDS_KAVITA und OPDS_UPSTREAMS,
+	# alles andere unter /opds/ liefert 404 (von opds-routes.sh im Startskript erzeugt).
+	import /tmp/caddy/opds.caddy
 
 	handle {
 		root * /srv/www

@@ -3,6 +3,7 @@
 
 import type { SourceRecord } from '../storage/schema.ts';
 import { createKavitaSource } from './kavita.ts';
+import { authHeadersFor, createOpdsSource, flavorOfRecord, type OpdsStore } from './opds.ts';
 import { isValidSourceId, sourceOf, type ContentKey } from './keys.ts';
 import type { ContentSource } from './types.ts';
 
@@ -57,6 +58,15 @@ export interface SourceFactoryDeps {
 	/** Gleiche Origin als Standard; in Tests und E2E eine feste Basisadresse. */
 	baseUrl?: string;
 	onUnauthorized?: () => void;
+	/** Nur für OPDS-Quellen (D-21). */
+	opds?: {
+		store: OpdsStore;
+		/** Herkunft der App; absolute Adressen dorthin gelten als eigene. */
+		ownOrigin?: string;
+		/** Breite für {maxWidth}; undefined: volle Größe. */
+		maxWidth?: () => number | undefined;
+		now?: () => number;
+	};
 }
 
 /** Baut die Quelle zu einem gespeicherten Quellen-Datensatz. */
@@ -74,8 +84,26 @@ export function createSourceFromRecord(
 				fetch: deps.fetch,
 				onUnauthorized: deps.onUnauthorized
 			});
-		case 'opds':
-			throw new Error('OPDS-Quellen folgen in T-901');
+		case 'opds': {
+			const opds = deps.opds;
+			if (!opds) throw new Error('OPDS-Quellen brauchen deps.opds');
+			return createOpdsSource({
+				id: record.id,
+				name: record.name,
+				flavor: flavorOfRecord(record),
+				proxyPrefix: record.proxyPrefix,
+				authHeaders: authHeadersFor(record, deps.getAuthKey),
+				store: opds.store,
+				fetch: deps.fetch,
+				ownOrigin: opds.ownOrigin,
+				now: opds.now,
+				maxWidth: opds.maxWidth,
+				search: record.capabilities.search,
+				// Kavitas OPDS-Quelle meldet den Stand über die native Quelle (opds-progress.ts).
+				nativeSource: () => (registry.has('kavita') ? registry.get('kavita') : undefined),
+				onUnauthorized: deps.onUnauthorized
+			});
+		}
 	}
 }
 

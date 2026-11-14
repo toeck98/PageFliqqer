@@ -135,6 +135,11 @@ export interface ReadableUnit {
 	title: string;
 	/** Nur gefüllt, wenn capabilities.pageDimensions und angefordert. */
 	dimensions?: PageDimension[];
+	/**
+	 * Startwert aus der Quelle (OPDS: pse:lastRead, schon in eine nullbasierte Seite umgerechnet). Gilt nur,
+	 * wenn weder ein lokaler Stand noch ein Serverstand vorliegt; null oder fehlend: kein Wert.
+	 */
+	lastReadPage?: number | null;
 }
 
 export interface SearchHit {

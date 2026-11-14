@@ -96,7 +96,20 @@ Gibt es im Reader einen Übersetzungsknopf, tippst du im Übersetzungsmodus auf 
 geht dabei an den Übersetzungsdienst deines Betreibers und, je nach Einrichtung, an einen Modell-Anbieter; **Einstellungen**
 nennen Anbieter und Modell. Ohne Dienst gibt es keinen Knopf und nichts verlässt deinen Server.
 
-## 8. Wenn etwas nicht klappt
+## 8. Weitere Quellen (OPDS, nur wenn der Betreiber sie freigegeben hat)
+
+Unter **Einstellungen › Quellen (OPDS)** stehen die Quellen, die dein Betreiber freigegeben hat (zum Beispiel Kavitas
+OPDS-Server). Mit **Aktivieren und prüfen** schaltest du eine Quelle ein; sie erscheint dann in der **Bibliothek** unter
+„Quellen“. Weitere Server kann nur der Betreiber eintragen, nicht die App.
+
+Der Katalog einer Quelle hat keine feste Gliederung: Du blätterst entlang der Einträge, lange Listen laden beim Scrollen
+nach, und wo der Server eine Suche anbietet, gibt es ein Suchfeld. Besuchte Seiten bleiben ohne Netz sichtbar. Einträge,
+die der Server nur als ganze Datei anbietet, sind als „nicht lesbar“ gekennzeichnet. Lesen und Herunterladen
+funktionieren wie bei Kavita. Bei Kavitas OPDS-Quelle landet der Lesestand wie gewohnt in Kavita; bei anderen Servern
+bleibt er auf dem iPad, und der Reader weist darauf hin. Entfernst du eine Quelle, fragt die App, ob die
+heruntergeladenen Inhalte mitgelöscht werden. Auf dem iPad ist das alles **nicht gemessen** (`docs/device-tests/P9-opds.md`).
+
+## 9. Wenn etwas nicht klappt
 
 Schau zuerst in die [Fehlerbehebung](troubleshooting.md). Für eine Meldung an den Betreiber: **Einstellungen › Diagnose** zeigt
 Version, Speicherstatus und Protokoll; das Protokoll enthält deinen Auth Key nicht (er wird geschwärzt), sollte aber trotzdem

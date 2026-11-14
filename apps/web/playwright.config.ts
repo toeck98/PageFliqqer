@@ -10,6 +10,7 @@ const browserName = (process.env.E2E_BROWSER ?? 'webkit') as 'webkit' | 'chromiu
 
 const PROXY_PORT = 4180;
 const MOCK_PORT = 5101;
+const OPDS_PORT = 5102;
 const ci = !!process.env.CI;
 
 export default defineConfig({
@@ -49,10 +50,20 @@ export default defineConfig({
 			timeout: 30_000
 		},
 		{
+			// Mock-OPDS (T-903): Kavitas OPDS-Server mit synthetischen Seiten; der Auth Key steht im Pfad.
+			command: 'pnpm --filter mock-opds start',
+			cwd: '../..',
+			env: { PORT: String(OPDS_PORT), HOST: '127.0.0.1' },
+			url: `http://127.0.0.1:${OPDS_PORT}/__mock/state`,
+			reuseExistingServer: !ci,
+			timeout: 30_000
+		},
+		{
 			command: 'node e2e/support/proxy.ts',
 			env: {
 				PORT: String(PROXY_PORT),
 				KAVITA_UPSTREAM: `http://127.0.0.1:${MOCK_PORT}`,
+				OPDS_UPSTREAM: `http://127.0.0.1:${OPDS_PORT}`,
 				BUILD_DIR: 'build'
 			},
 			url: `http://127.0.0.1:${PROXY_PORT}/200.html`,

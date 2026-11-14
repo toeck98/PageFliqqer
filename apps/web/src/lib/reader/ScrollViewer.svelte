@@ -27,6 +27,8 @@
 		ontogglemenu: () => void;
 		/** Übersetzung des Kapitels (T-704); fehlt sie, gibt es kein Overlay. */
 		translate?: TranslateSession;
+		/** Ein Bild wurde gemessen (für Quellen ohne Seitenmaße, T-906). */
+		onmeasure?: (page: number, size: Size) => void;
 	}
 
 	let {
@@ -37,7 +39,8 @@
 		onpagechange,
 		onedge,
 		ontogglemenu,
-		translate
+		translate,
+		onmeasure
 	}: Props = $props();
 
 	/** Nach einem Sprung per Regler meldet die Mitte noch nicht die Zielseite; so lange ruhen Meldungen. */
@@ -220,6 +223,7 @@
 						const image = event.currentTarget as HTMLImageElement;
 						if (image.naturalWidth > 0 && image.naturalHeight > 0) {
 							measured[p] = { width: image.naturalWidth, height: image.naturalHeight };
+							onmeasure?.(p, measured[p]);
 						}
 					}}
 				/>

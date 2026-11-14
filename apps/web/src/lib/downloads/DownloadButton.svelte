@@ -3,7 +3,7 @@
 	// freien Speicher, warnt bei knappem Platz über einen Bestätigungsdialog und reiht anschließend Kapitel,
 	// Band, Serie oder Leseliste (auch „ab hier“) in die Download-Engine ein.
 	import { online } from '#lib/app/online.svelte.ts';
-	import { activeSource } from '#lib/library/context.ts';
+	import { activeSource, sourceForKey } from '#lib/library/context.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ContentKey } from '#lib/sources/keys.ts';
 	import { registry } from '#lib/sources/registry.ts';
@@ -92,7 +92,7 @@
 				return;
 			}
 
-			const source = activeSource();
+			const source = sourceForKey(targetKey);
 			const [bytes, free] = await Promise.all([
 				source && online.online
 					? source.estimateSize(kind, targetKey).catch(() => null)

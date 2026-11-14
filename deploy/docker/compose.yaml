@@ -23,6 +23,10 @@ services:
       ACME_DNS_API_TOKEN: ${ACME_DNS_API_TOKEN:-}
       # Leer = Übersetzung aus. Mit dem Profil translate: http://translator:8787
       TRANSLATOR_UPSTREAM: ${TRANSLATOR_UPSTREAM:-}
+      # OPDS-Quellen (T-902, docs/deploy/opds.md): on = Kavitas OPDS-Server unter /opds/kavita/ freigeben.
+      OPDS_KAVITA: ${OPDS_KAVITA:-off}
+      # Weitere OPDS-Server: name=Adresse, durch Komma getrennt. Leer = keine.
+      OPDS_UPSTREAMS: ${OPDS_UPSTREAMS:-}
     ports:
       # Bei TLS_MODE=off genügt Port 80, z. B. READER_BIND=127.0.0.1 und READER_HTTP_PORT=8080
       # für einen vorgeschalteten Reverse Proxy auf demselben Rechner.

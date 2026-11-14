@@ -13,6 +13,7 @@ import type { Repos } from '#lib/storage/repos/index.ts';
 import { epubHandler } from './handlers/epub.ts';
 import { createPagedHandler } from './handlers/paged.ts';
 import { pdfHandler } from './handlers/pdf.ts';
+import { pseHandler } from './handlers/pse.ts';
 
 export interface HandlerContext {
 	source: ContentSource;
@@ -51,12 +52,24 @@ export interface UnitHandler {
 /** Bild-Handler: Seiten werden einzeln über A-17 geholt und unverändert gespeichert. */
 export const imageHandler: UnitHandler = createPagedHandler({ kind: 'image', callOptions: {} });
 
-export { epubHandler, pdfHandler };
+export { epubHandler, pdfHandler, pseHandler };
 
-export type HandlerMap = Partial<Record<ContentFormat, UnitHandler>>;
+/** 'pse' bedient Bild-Einheiten aus OPDS-Quellen (Page Streaming, ohne Seitenmaße der Quelle, T-906). */
+export type HandlerMap = Partial<Record<ContentFormat | 'pse', UnitHandler>>;
 
 export const DEFAULT_HANDLERS: HandlerMap = {
 	image: imageHandler,
 	pdf: pdfHandler,
-	epub: epubHandler
+	epub: epubHandler,
+	pse: pseHandler
 };
+
+/** Der Handler für eine Einheit: Bilder aus OPDS laufen über den PSE-Handler, alles andere nach Inhaltsart. */
+export function selectHandler(
+	handlers: HandlerMap,
+	source: Pick<ContentSource, 'kind'>,
+	kind: ContentFormat
+): UnitHandler | undefined {
+	if (kind === 'image' && source.kind === 'opds' && handlers.pse) return handlers.pse;
+	return handlers[kind];
+}

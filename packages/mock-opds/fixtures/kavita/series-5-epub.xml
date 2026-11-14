@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-11-14T10:00:00</updated>
+  <id>series-5</id>
+  <title>Mock EPUB - Storyline</title>
+  <icon>/api/opds/fixture-key-0000000000000000/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/api/opds/fixture-key-0000000000000000/series/5" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/fixture-key-0000000000000000/search" />
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>401</id>
+    <title>Mock EPUB - Band 1</title>
+    <summary>File Type: epub+zip - 60 KB</summary>
+    <extent xmlns="http://purl.org/dc/terms/">60 KB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Epub</format>
+    <content type="text">application/epub+zip</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/volume-cover?volumeId=15&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/volume-cover?volumeId=15&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/epub+zip" href="/api/opds/fixture-key-0000000000000000/series/5/volume/15/chapter/401/download/Mock%20EPUB.epub" title="Mock%20EPUB.epub" d5p1:count="5" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+</feed>

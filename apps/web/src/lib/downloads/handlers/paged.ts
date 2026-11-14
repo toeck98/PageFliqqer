@@ -3,6 +3,7 @@
 // Beide Inhaltsarten laufen über A-16 (Beschreibung) und A-17 (Seitenbild) und speichern jede Seite
 // unverändert. Sie unterscheiden sich nur in den Aufrufoptionen: PDFs brauchen extractPdf=true.
 
+import { isWideSize } from '#lib/sources/opds-pages.ts';
 import type { ContentFormat, PageDimension, PdfOptions } from '#lib/sources/types.ts';
 import { chapterPrefix, pageOfPath, pagePath } from '#lib/storage/opfs-paths.ts';
 import type { ChapterRecord } from '#lib/storage/schema.ts';
@@ -12,9 +13,18 @@ export interface PagedHandlerConfig {
 	kind: Extract<ContentFormat, 'image' | 'pdf'>;
 	/** Wird an describeUnit und fetchPage durchgereicht (bei PDF: extractPdf=true). */
 	callOptions: PdfOptions;
+	/**
+	 * Misst ein geladenes Seitenbild, wenn die Quelle keine Maße liefert (OPDS, T-906). Gemessen wird beim
+	 * Herunterladen; breite Seiten erkennt der Handler am Seitenverhältnis. Ohne Messung bleiben die Maße leer.
+	 */
+	measure?: (blob: Blob) => Promise<{ width: number; height: number } | null>;
 }
 
-export function createPagedHandler({ kind, callOptions }: PagedHandlerConfig): UnitHandler {
+export function createPagedHandler({
+	kind,
+	callOptions,
+	measure
+}: PagedHandlerConfig): UnitHandler {
 	return {
 		kind,
 
@@ -73,7 +83,13 @@ export function createPagedHandler({ kind, callOptions }: PagedHandlerConfig): U
 					});
 					const path = pagePath(chapterKey, page);
 					const bytes = await ctx.storage.write(path, blob);
-					const size = dimensions.get(page);
+					let size = dimensions.get(page);
+					if (!size && measure) {
+						const measured = await measure(blob).catch(() => null);
+						if (measured && measured.width > 0 && measured.height > 0) {
+							size = { page, ...measured, isWide: isWideSize(measured) };
+						}
+					}
 					await ctx.repos.pages.put({
 						chapterId: chapterKey,
 						page,
