@@ -171,14 +171,14 @@ describe('Abgleich beim Öffnen (D-11)', () => {
 	it('beginnt ohne jeden Stand auf Seite 0 und legt nichts an', async () => {
 		const { source } = fakeServer();
 		const result = await resumeChapter(depsWith(source), target);
-		expect(result).toEqual({ page: 0, origin: 'none', needsSync: false });
+		expect(result).toEqual({ page: 0, bookScrollId: null, origin: 'none', needsSync: false });
 		expect(await repos.progress.get(target.chapterKey)).toBeUndefined();
 	});
 
 	it('übernimmt den Serverstand, wenn es lokal nichts gibt', async () => {
 		const { source } = fakeServer({ pageNum: 12, lastModifiedUtc: '2026-05-01T09:00:00' });
 		const result = await resumeChapter(depsWith(source), target);
-		expect(result).toEqual({ page: 12, origin: 'server', needsSync: false });
+		expect(result).toEqual({ page: 12, bookScrollId: null, origin: 'server', needsSync: false });
 		expect(await repos.progress.get(target.chapterKey)).toMatchObject({
 			pageNum: 12,
 			dirty: false,
@@ -191,7 +191,7 @@ describe('Abgleich beim Öffnen (D-11)', () => {
 		await repos.outbox.putProgress(target.chapterKey, { pageNum: 5 });
 		const { source } = fakeServer({ pageNum: 20, lastModifiedUtc: '2026-05-01T11:00:00' });
 		const result = await resumeChapter(depsWith(source), target);
-		expect(result).toEqual({ page: 20, origin: 'server', needsSync: false });
+		expect(result).toEqual({ page: 20, bookScrollId: null, origin: 'server', needsSync: false });
 		expect(await repos.progress.get(target.chapterKey)).toMatchObject({
 			pageNum: 20,
 			dirty: false
@@ -203,7 +203,7 @@ describe('Abgleich beim Öffnen (D-11)', () => {
 		await putLocal(8, true);
 		const { source } = fakeServer({ pageNum: 3, lastModifiedUtc: '2026-05-01T09:00:00' });
 		const result = await resumeChapter(depsWith(source), target);
-		expect(result).toEqual({ page: 8, origin: 'local', needsSync: true });
+		expect(result).toEqual({ page: 8, bookScrollId: null, origin: 'local', needsSync: true });
 		expect((await repos.progress.get(target.chapterKey))?.pageNum).toBe(8);
 	});
 

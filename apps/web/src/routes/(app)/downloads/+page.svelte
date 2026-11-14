@@ -143,7 +143,9 @@
 				<div class="flex min-w-0 flex-1 flex-col gap-1">
 					<div class="flex flex-wrap items-center gap-2">
 						<a
-							href={resolve('/reader/[id]', { id: d.chapterId })}
+							href={d.kind === 'epub'
+								? resolve('/book/[chapterId]', { chapterId: d.chapterId })
+								: resolve('/reader/[id]', { id: d.chapterId })}
 							class="font-medium text-foreground no-underline hover:underline"
 						>
 							{row.series?.name ? `${row.series.name} · ${chapterTitle(row)}` : chapterTitle(row)}

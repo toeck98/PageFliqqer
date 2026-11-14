@@ -1,0 +1,97 @@
+/* Basis-Stylesheet für das Shadow DOM des EPUB-Viewers (T-503, T-504). */
+:host {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: var(--epub-bg, #ffffff);
+	color: var(--epub-fg, #18181b);
+	font-family: var(--epub-font-family, Georgia, serif);
+	font-size: var(--epub-font-size, 18px);
+	line-height: var(--epub-line-height, 1.6);
+	box-sizing: border-box;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.epub-viewport {
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	background: var(--epub-bg, #ffffff);
+	color: var(--epub-fg, #18181b);
+}
+
+.epub-viewport.mode-scroll {
+	overflow-y: auto;
+	overflow-x: hidden;
+	-webkit-overflow-scrolling: touch;
+	padding: 4rem var(--epub-margin, 1.75rem) 5rem;
+}
+
+.epub-viewport.mode-paged {
+	overflow: hidden;
+	padding: 3.75rem 0 4.25rem;
+}
+
+.epub-columns {
+	height: 100%;
+	box-sizing: border-box;
+}
+
+.mode-paged .epub-columns {
+	column-width: var(--epub-col-width, 600px);
+	column-gap: var(--epub-col-gap, 32px);
+	column-fill: auto;
+	height: 100%;
+	width: 100%;
+	transition: transform 140ms ease-out;
+}
+
+.reading-section.book-content {
+	margin: 0 auto;
+	max-width: 44rem;
+	text-align: var(--epub-align, left);
+	overflow-wrap: break-word;
+	word-break: break-word;
+}
+
+.mode-paged .reading-section.book-content {
+	max-width: none;
+	padding: 0 var(--epub-margin, 1.75rem);
+	box-sizing: border-box;
+}
+
+.reading-section.book-content img,
+.reading-section.book-content svg {
+	max-width: 100%;
+	height: auto;
+	display: block;
+	margin: 0.75rem auto;
+	break-inside: avoid;
+}
+
+.reading-section.book-content h1,
+.reading-section.book-content h2,
+.reading-section.book-content h3,
+.reading-section.book-content h4 {
+	break-after: avoid;
+	line-height: 1.3;
+	margin: 1.2em 0 0.5em;
+}
+
+.reading-section.book-content p {
+	margin: 0.75em 0;
+}
+
+.reading-section.book-content a {
+	color: var(--epub-link, #1d4ed8);
+	text-decoration: underline;
+}
+
+.reading-section.book-content pre,
+.reading-section.book-content blockquote {
+	border-left: 3px solid var(--epub-muted, #52525b);
+	padding-left: 1rem;
+	margin: 1rem 0;
+	overflow-x: auto;
+}
