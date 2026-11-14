@@ -139,9 +139,13 @@ test.describe('EPUB (P5)', () => {
 		await context.setOffline(false);
 		await page.goto('/downloads');
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await page.getByRole('button', { name: /Synchronisation/ }).click();
+		await page.getByRole('button', { name: 'Jetzt abgleichen' }).click();
 		await expect
 			.poll(async () => (await serverProgress(page)).pageNum, { timeout: 10_000 })
 			.toBe(1);
+
+		await page.keyboard.press('Escape');
 
 		// Download wieder aufräumen, damit Folge-Tests isoliert bleiben
 		const removeBtn = page.getByRole('button', { name: 'Löschen' }).first();
