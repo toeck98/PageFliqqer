@@ -1,0 +1,3 @@
+# TLS_MODE=off: Ein vorgeschalteter Reverse Proxy übernimmt TLS; Caddy hört auf Klartext-HTTP (Port 80).
+# Der vorgeschaltete Proxy muss den Header x-api-key unverändert weiterreichen, den Query der
+# Anfragen an /api/Reader/ nicht protokollieren und für /api/Reader/ eine Antwortzeit von mindestens 180 s erlauben.

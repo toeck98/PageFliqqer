@@ -1,0 +1,63 @@
+# Produktions-Compose (T-103): läuft unverändert unter Linux (Docker Engine) und Windows (Docker Desktop, WSL 2).
+# Konfiguration über .env (Vorlage: .env.example). Anleitung: docs/deploy/docker.md
+#
+#   docker compose up -d                         Reader (App + Caddy)
+#   docker compose --profile translate up -d     zusätzlich der Übersetzungsdienst
+#   docker compose pull && docker compose up -d  Update auf die neueste Version (D-17)
+name: pagefliqqer
+
+services:
+  reader:
+    image: ${READER_IMAGE:-ghcr.io/toeck98/pagefliqqer-reader:latest}
+    # Zum Selbstbauen statt Herunterladen: docker compose build (Kontext ist die Repository-Wurzel).
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    environment:
+      READER_DOMAIN: ${READER_DOMAIN:-}
+      KAVITA_UPSTREAM: ${KAVITA_UPSTREAM:?KAVITA_UPSTREAM fehlt, siehe .env.example}
+      TLS_MODE: ${TLS_MODE:-acme-http}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      ACME_DNS_PROVIDER: ${ACME_DNS_PROVIDER:-}
+      ACME_DNS_API_TOKEN: ${ACME_DNS_API_TOKEN:-}
+      # Leer = Übersetzung aus. Mit dem Profil translate: http://translator:8787
+      TRANSLATOR_UPSTREAM: ${TRANSLATOR_UPSTREAM:-}
+    ports:
+      # Bei TLS_MODE=off genügt Port 80, z. B. READER_BIND=127.0.0.1 und READER_HTTP_PORT=8080
+      # für einen vorgeschalteten Reverse Proxy auf demselben Rechner.
+      - '${READER_BIND:-0.0.0.0}:${READER_HTTP_PORT:-80}:80'
+      - '${READER_BIND:-0.0.0.0}:${READER_HTTPS_PORT:-443}:443'
+      - '${READER_BIND:-0.0.0.0}:${READER_HTTPS_PORT:-443}:443/udp'
+    extra_hosts:
+      # Kavita läuft auf dem Docker-Host: KAVITA_UPSTREAM=http://host.docker.internal:5000.
+      # Unter Docker Desktop (Windows) ist der Name schon bekannt; der Eintrag schadet dort nicht.
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      # Zertifikate und Caddy-Konfiguration überleben Neustarts und Updates.
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Übersetzungsdienst (ab Phase P7). Das Image erscheint mit der Aufgabe des Dienstes; ohne Profil
+  # translate startet er nicht und der Reader meldet unter /translate/ "nicht gefunden".
+  translator:
+    profiles: [translate]
+    image: ${TRANSLATOR_IMAGE:-ghcr.io/toeck98/pagefliqqer-translator:latest}
+    restart: unless-stopped
+    environment:
+      KAVITA_UPSTREAM: ${KAVITA_UPSTREAM:?KAVITA_UPSTREAM fehlt, siehe .env.example}
+      TRANSLATOR_PROVIDER: ${TRANSLATOR_PROVIDER:-openai-compatible}
+      TRANSLATOR_BASE_URL: ${TRANSLATOR_BASE_URL:-}
+      TRANSLATOR_MODEL: ${TRANSLATOR_MODEL:-}
+      TRANSLATOR_API_KEY: ${TRANSLATOR_API_KEY:-}
+      TRANSLATOR_DAILY_LIMIT: ${TRANSLATOR_DAILY_LIMIT:-300}
+      TRANSLATOR_CACHE_DIR: /data/cache
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - translator_cache:/data/cache
+
+volumes:
+  caddy_data:
+  caddy_config:
+  translator_cache:

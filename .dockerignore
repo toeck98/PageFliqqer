@@ -1,0 +1,19 @@
+# Build-Kontext des Reader-Images klein halten; nichts davon wird zum Bauen gebraucht.
+.git
+.github
+.claude
+.cache
+.idea
+.vscode
+**/node_modules
+**/.svelte-kit
+**/build
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+.env
+.env.*
+!.env.example
+docs
+plan

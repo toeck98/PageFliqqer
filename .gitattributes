@@ -1,0 +1,6 @@
+# Skripte und Konfigurationen, die im Linux-Container laufen, behalten LF auch bei Checkout unter Windows.
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.caddy text eol=lf
+Dockerfile text eol=lf
+compose.yaml text eol=lf

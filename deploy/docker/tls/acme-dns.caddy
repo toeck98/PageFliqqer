@@ -1,0 +1,7 @@
+# TLS_MODE=acme-dns: Zertifikat über die DNS-Challenge (kein offener Port nötig).
+# Das Standard-Image enthält kein DNS-Modul. Ein Image mit Modul bauen (siehe docs/deploy/docker.md) und
+# ACME_DNS_PROVIDER (Name des Moduls, z. B. cloudflare) sowie ACME_DNS_API_TOKEN setzen.
+# Gilt für Anbieter, deren Modul die Form "dns <anbieter> <token>" kennt; für andere diese Datei überschreiben.
+tls {
+	dns {$ACME_DNS_PROVIDER} {$ACME_DNS_API_TOKEN}
+}
