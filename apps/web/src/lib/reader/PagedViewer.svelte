@@ -5,6 +5,10 @@
 	// Viewer meldet Wechsel nur und zeigt, was ihm `page` vorgibt. Bilder liefert der Seitenlader (T-202).
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { locateOnPage, type PageRect } from '#lib/translate/blocks.ts';
+	import Overlay from '#lib/translate/Overlay.svelte';
+	import RegionSelect from '#lib/translate/RegionSelect.svelte';
+	import type { TranslateSession } from '#lib/translate/session.svelte.ts';
 	import {
 		attachGestures,
 		createGestureRecognizer,
@@ -47,6 +51,8 @@
 		/** Über das Ende beziehungsweise den Anfang hinaus geblättert: Kapitelwechsel. */
 		onedge: (direction: 'next' | 'prev') => void;
 		ontogglemenu: () => void;
+		/** Übersetzung des Kapitels (T-704); fehlt sie, gibt es kein Overlay und keine Übersetzungsgesten. */
+		translate?: TranslateSession;
 	}
 
 	let {
@@ -61,7 +67,8 @@
 		widePages = new Set<number>(),
 		onpagechange,
 		onedge,
-		ontogglemenu
+		ontogglemenu,
+		translate
 	}: Props = $props();
 
 	const MAX_SCALE = 5;
@@ -123,8 +130,32 @@
 
 	const recognizer = createGestureRecognizer({
 		emit: handleGesture,
-		edges: () => edgesOf(transform, content, viewport)
+		edges: () => edgesOf(transform, content, viewport),
+		hitsField: (x, y) => {
+			const hit = locate(x, y);
+			return hit !== undefined && translate?.hitsField(hit.page, hit.point) === true;
+		}
 	});
+
+	/** Bildschirmrechtecke der gezeigten Seiten (enthalten Zoom und Verschiebung). */
+	function pageRects(): PageRect[] {
+		if (!surface) return [];
+		return [...surface.querySelectorAll<HTMLElement>('[data-page]')].map((element) => {
+			const p = Number(element.dataset.page);
+			const box = element.getBoundingClientRect();
+			const base = { page: p, left: box.left, top: box.top, width: box.width, height: box.height };
+			return isSplit(p)
+				? { ...base, xStart: visibleSide(half, direction) === 'right' ? 0.5 : 0, xSpan: 0.5 }
+				: base;
+		});
+	}
+
+	/** Seite und Punkt auf der Seite für eine Position im Anzeigebereich. */
+	function locate(x: number, y: number) {
+		if (!surface) return undefined;
+		const box = surface.getBoundingClientRect();
+		return locateOnPage(pageRects(), box.left + x, box.top + y);
+	}
 
 	function handleGesture(event: GestureEvent): void {
 		switch (event.type) {
@@ -144,6 +175,11 @@
 			case 'pan':
 				transform = panBy(transform, event.dx, event.dy, content, viewport);
 				break;
+			case 'translate': {
+				const hit = locate(event.x, event.y);
+				if (hit) void translate?.activate(hit.page, hit.point, event.source);
+				break;
+			}
 		}
 	}
 
@@ -188,7 +224,9 @@
 			direction,
 			tapZones,
 			viewport: { width, height },
-			overflow: hasOverflow
+			overflow: hasOverflow,
+			longPress: translate?.enabled ?? false,
+			translateMode: (translate?.enabled ?? false) && translate?.mode === true
 		});
 	});
 
@@ -300,6 +338,7 @@
 			{@const split = isSplit(p)}
 			<div
 				class="relative shrink-0 overflow-hidden"
+				data-page={p}
 				style:width="{size.width}px"
 				style:height="{size.height}px"
 			>
@@ -321,6 +360,31 @@
 							onload={(event) => reveal(p, url, event.currentTarget as HTMLImageElement)}
 						/>
 					{/key}
+					{#if translate}
+						<!-- Übersetzungsfelder liegen im selben Transform-Container; bei geteilter Breitseite
+						     bedeckt die Ebene das ganze Bild, sodass die Anteile der Seite stimmen. -->
+						<div
+							class="pointer-events-none absolute inset-y-0 {split ? 'w-[200%]' : 'w-full'}"
+							style:left={split && visibleSide(half, direction) === 'right' ? '-100%' : '0'}
+						>
+							<Overlay
+								blocks={translate.overlayBlocks(p)}
+								width={split ? size.width * 2 : size.width}
+								height={size.height}
+								showsOriginal={(id) => translate.showsOriginal(id)}
+								pending={translate.pendingMarks(p)}
+							/>
+						</div>
+						{#if translate.regionActive}
+							<RegionSelect
+								rect={translate.region?.page === p ? translate.region.rect : undefined}
+								scale={transform.scale}
+								xStart={split ? (visibleSide(half, direction) === 'right' ? 0.5 : 0) : 0}
+								xSpan={split ? 0.5 : 1}
+								onchange={(rect) => translate.setRegion(p, rect)}
+							/>
+						{/if}
+					{/if}
 				{:else if state.status === 'error'}
 					<div
 						class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"

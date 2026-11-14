@@ -1,0 +1,60 @@
+# systemd-Unit des Übersetzungsdienstes (T-706, nativer Betrieb unter Linux).
+#
+# Installation (siehe docs/deploy/translator.md):
+#   sudo install -d /opt/reader-translator /etc/reader
+#   pnpm --filter translator deploy --prod --legacy /opt/reader-translator   # im Repository, baut src/, prompts/, node_modules/
+#   sudo install -m 0640 -o root -g root translator.env /etc/reader/translator.env
+#   sudo install -m 0644 deploy/native-linux/reader-translator.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now reader-translator
+#
+# Geheimnisse (TRANSLATOR_API_KEY) stehen nur in /etc/reader/translator.env, nie in dieser Datei.
+# Der Dienst lauscht standardmäßig auf 127.0.0.1:8787; Caddy (TRANSLATOR_UPSTREAM) leitet /translate/ dorthin.
+
+[Unit]
+Description=PageFliqqer Übersetzungsdienst (optional)
+Documentation=https://github.com/toeck98/PageFliqqer/blob/main/docs/deploy/translator.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Node.js 22.18 oder neuer führt TypeScript direkt aus; Pfad ggf. anpassen (which node).
+ExecStart=/usr/bin/node /opt/reader-translator/src/main.ts
+WorkingDirectory=/opt/reader-translator
+EnvironmentFile=/etc/reader/translator.env
+Environment=NODE_ENV=production
+# Cache unter /var/lib/reader-translator (vom Dienst verwaltet); kann in der Umgebungsdatei überschrieben werden.
+Environment=TRANSLATOR_CACHE_DIR=/var/lib/reader-translator/cache
+Restart=on-failure
+RestartSec=5
+
+# Eigener, unprivilegierter Benutzer ohne Heimatverzeichnis.
+DynamicUser=yes
+StateDirectory=reader-translator
+StateDirectoryMode=0750
+
+# Härtung: Der Dienst braucht nur Netz und sein Zustandsverzeichnis.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+# V8 braucht ausführbaren Speicher (JIT); MemoryDenyWriteExecute bleibt deshalb aus.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+{
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["blocks"],
+	"properties": {
+		"blocks": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["bbox", "kind", "original", "translated"],
+				"properties": {
+					"bbox": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["x", "y", "w", "h"],
+						"properties": {
+							"x": { "type": "number" },
+							"y": { "type": "number" },
+							"w": { "type": "number" },
+							"h": { "type": "number" }
+						}
+					},
+					"kind": { "type": "string", "enum": ["speech", "caption", "sfx", "other"] },
+					"original": { "type": "string" },
+					"translated": { "type": "string" },
+					"confidence": { "type": "number" }
+				}
+			}
+		}
+	}
+}

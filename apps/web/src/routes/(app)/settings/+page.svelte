@@ -8,6 +8,8 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { DEFAULT_PREFS, globalScope, parsePrefs, savePrefs } from '#lib/reader/prefs.ts';
 	import { getRepos } from '#lib/storage/repos/index.ts';
+	import { translateService } from '#lib/translate/service.svelte.ts';
+	import TranslateSettings from '#lib/translate/TranslateSettings.svelte';
 	import {
 		DEFAULT_REMINDER_SETTINGS,
 		loadReminderSettings,
@@ -82,6 +84,13 @@
 	<h2 id="appearance-heading" class="text-lg font-semibold">{m.settings_appearance()}</h2>
 	<AppearanceSettings />
 </section>
+
+{#if translateService.capabilities.enabled}
+	<section class="flex flex-col gap-4" aria-labelledby="translate-heading">
+		<h2 id="translate-heading" class="text-lg font-semibold">{m.translate_settings_heading()}</h2>
+		<TranslateSettings />
+	</section>
+{/if}
 
 <section class="flex flex-col gap-3" aria-labelledby="connection-heading">
 	<h2 id="connection-heading" class="text-lg font-semibold">{m.settings_connection()}</h2>

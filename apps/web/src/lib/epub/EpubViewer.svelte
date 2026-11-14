@@ -366,6 +366,7 @@
 			currentPage = pageIndex;
 			missingAssetsNotice = loaded.missing.length > 0;
 			contentEl.innerHTML = loaded.html;
+			updateTrackerPosition();
 
 			requestAnimationFrame(() => {
 				if (controller.signal.aborted) return;
@@ -645,8 +646,9 @@
 		return () => {
 			controller.abort();
 			pageLoadController?.abort();
+			updateTrackerPosition();
 			void tracker?.flush();
-			tracker?.dispose();
+			void tracker?.dispose();
 			currentLoaded?.release();
 			currentLoaded = undefined;
 		};
