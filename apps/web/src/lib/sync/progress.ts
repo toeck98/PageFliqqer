@@ -48,6 +48,11 @@ export function serverTimeMs(lastModifiedUtc: string | null | undefined): number
 export interface ProgressDeps {
 	/** Ohne Quelle (nicht eingerichtet) wird nur lokal gespeichert. */
 	source: ContentSource | undefined;
+	/**
+	 * Der Stand bleibt auf diesem Gerät (OPDS-Quelle ohne Abgleich, FR-906): Er wird nie als "ungesendet"
+	 * markiert und nie in die Outbox gelegt. Ohne Angabe gilt: Stände warten auf die Quelle.
+	 */
+	localOnly?: boolean;
 	repos: Pick<Repos, 'progress' | 'outbox'>;
 	isOnline(): boolean;
 	now(): number;
@@ -253,7 +258,7 @@ export function createProgressTracker(
 			bookScrollId,
 			// Streng wachsend, damit zwei Änderungen in derselben Millisekunde unterscheidbar bleiben.
 			updatedAtLocal: Math.max(deps.now(), (previous?.updatedAtLocal ?? 0) + 1),
-			dirty: true
+			dirty: !deps.localOnly
 		};
 		await deps.repos.progress.put(record);
 		return record;
@@ -333,7 +338,7 @@ export function createProgressTracker(
 			lastScrollId = scrollId;
 			const saved = enqueueLocal(async () => {
 				const record = await saveLocal(page, scrollId);
-				if (canSync(deps.source) && deps.isOnline()) return;
+				if (deps.localOnly || (canSync(deps.source) && deps.isOnline())) return;
 				// Ohne Netz sofort vormerken: Schließt der Nutzer die App, geht nichts verloren.
 				await queue(record, null);
 			});

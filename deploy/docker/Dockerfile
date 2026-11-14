@@ -35,7 +35,8 @@ COPY --from=build /repo/apps/web/build /srv/www
 COPY deploy/docker/Caddyfile /etc/caddy/Caddyfile
 COPY deploy/docker/tls/ /etc/caddy/tls/
 COPY deploy/docker/entrypoint.sh /usr/local/bin/reader-entrypoint.sh
-RUN chmod 0755 /usr/local/bin/reader-entrypoint.sh
+COPY deploy/docker/opds-routes.sh /usr/local/bin/reader-opds-routes.sh
+RUN chmod 0755 /usr/local/bin/reader-entrypoint.sh /usr/local/bin/reader-opds-routes.sh
 
 # Standard: automatische Zertifikate über die HTTP-Challenge (siehe docs/deploy/docker.md).
 ENV TLS_MODE=acme-http

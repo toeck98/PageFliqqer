@@ -24,7 +24,8 @@ export function authRepo(db: ReaderDb) {
 export function sourcesRepo(db: ReaderDb) {
 	return {
 		get: (id: string) => db.sources.get(id),
-		list: () => db.sources.orderBy('addedAt').toArray(),
+		// addedAt ist nicht indiziert (plan.yaml: sources, key id); es gibt nur eine Handvoll Quellen.
+		list: async () => (await db.sources.toArray()).sort((a, b) => a.addedAt - b.addedAt),
 		put: (record: SourceRecord) => db.sources.put(record),
 		async remove(id: string): Promise<void> {
 			await db.transaction('rw', db.sources, db.catalogCache, async () => {

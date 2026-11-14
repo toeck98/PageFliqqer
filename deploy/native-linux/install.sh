@@ -51,7 +51,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] || die "bitte als root ausführen (sudo)"
-for f in Caddyfile update.sh render-config.sh caddy-reader.conf reader-update.service reader-update.timer; do
+for f in Caddyfile update.sh render-config.sh opds-routes.sh caddy-reader.conf reader-update.service reader-update.timer; do
 	[ -f "$SRC/$f" ] || die "$SRC/$f fehlt; das Skript muss in einem vollständigen Checkout von deploy/native-linux liegen"
 done
 
@@ -99,6 +99,7 @@ command -v caddy >/dev/null 2>&1 || die "caddy ist nicht installiert (--no-caddy
 install -d -m 0755 "$READER_ROOT" "$READER_ROOT/releases" "$READER_ETC" "$READER_ETC/caddy"
 install -m 0755 "$SRC/update.sh" /usr/local/sbin/reader-update
 install -m 0755 "$SRC/render-config.sh" /usr/local/sbin/reader-render-config
+install -m 0755 "$SRC/opds-routes.sh" /usr/local/sbin/reader-opds-routes
 install -m 0644 "$SRC/reader-update.service" /etc/systemd/system/reader-update.service
 install -m 0644 "$SRC/reader-update.timer" /etc/systemd/system/reader-update.timer
 install -d -m 0755 /etc/systemd/system/caddy.service.d
@@ -140,6 +141,11 @@ ACME_DNS_API_TOKEN=
 
 # Übersetzungsdienst (optional): leer = aus. Mit reader-translator.service: http://127.0.0.1:8787
 TRANSLATOR_UPSTREAM=
+
+# OPDS-Quellen (optional, docs/deploy/opds.md): on = Kavitas OPDS-Server unter /opds/kavita/ freigeben
+OPDS_KAVITA=off
+# Weitere OPDS-Server: name=Adresse, durch Komma getrennt, z. B. calibre|Calibre-Web=http://127.0.0.1:8083
+OPDS_UPSTREAMS=
 EOF
 	)
 	log "Einstellungen angelegt: $env_file"

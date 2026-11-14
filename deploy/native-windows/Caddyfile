@@ -5,14 +5,14 @@
 # alle drei Dateien; wer eine Regel ändert, ändert sie in allen drei Dateien. Unterschiede gibt es nur bei Pfaden
 # und beim Zusammenbau der Konfiguration:
 #
-#   - Die Bausteine global.caddy, tls.caddy und translate.caddy erzeugt New-ReaderConfig.ps1 (von Install-Reader.ps1
+#   - Die Bausteine global.caddy, tls.caddy, translate.caddy und opds.caddy erzeugt New-ReaderConfig.ps1 (von Install-Reader.ps1
 #     aufgerufen) aus C:\ProgramData\KavitaReader\reader.env; im Container erledigt das entrypoint.sh.
 #   - Die Variablen stehen in C:\ProgramData\KavitaReader\caddy.env, das der Dienst mit "caddy run --envfile" liest:
 #     READER_SITE_ADDRESS, KAVITA_UPSTREAM, READER_WEB_ROOT, READER_CONFIG_DIR (Pfade mit Schrägstrich, auch unter Windows).
 #   - Die App liegt unter C:\ProgramData\KavitaReader\current (Junction auf releases\<Version>, siehe Update-Reader.ps1).
 #
 # Zugriffsprotokolle sind aus (Caddy-Standard): Der Auth Key steht im Header x-api-key und, nach dem Einsetzen
-# durch Caddy, im Query der Bildabrufe; er darf nirgends protokolliert werden.
+# durch Caddy, im Query der Bildabrufe und im Pfad der OPDS-Abrufe; er darf nirgends protokolliert werden.
 
 {
 	admin off
@@ -81,10 +81,9 @@
 	# Übersetzungsdienst: Weiterleitung oder 404, je nach TRANSLATOR_UPSTREAM (von New-ReaderConfig.ps1 erzeugt).
 	import {$READER_CONFIG_DIR}/translate.caddy
 
-	# OPDS-Quellen folgen mit einer späteren Aufgabe; bis dahin gibt es keine Route.
-	handle /opds/* {
-		respond "Not found" 404
-	}
+	# OPDS-Quellen (T-902): /opds/index.json, /opds/kavita/ und /opds/<name>/ je nach OPDS_KAVITA und OPDS_UPSTREAMS,
+	# alles andere unter /opds/ liefert 404 (von New-OpdsRoutes.ps1 erzeugt).
+	import {$READER_CONFIG_DIR}/opds.caddy
 
 	handle {
 		root * {$READER_WEB_ROOT}

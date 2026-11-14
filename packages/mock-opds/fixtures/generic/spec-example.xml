@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Handgeschriebenes Beispiel nach OPDS 1.2 und OPDS-PSE 1.2, KEINE Aufzeichnung eines Servers.
+     Es deckt Fälle ab, die Kavitas Feeds nicht erzeugen: relative Links, absolute Links auf den
+     eigenen und auf fremde Hosts, eine Vorlage mit {maxWidth}, pse:lastRead nach Spezifikation
+     (Zählung ab 1), ein Schlüssel im Query und unzulässige Schemata. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns" xmlns:dc="http://purl.org/dc/terms/">
+  <id>urn:example:catalog:root</id>
+  <title>Beispielkatalog &amp; Co. &lt;b&gt;fett&lt;/b&gt;</title>
+  <updated>2026-11-14T10:00:00Z</updated>
+  <link rel="self" href="/opds/example/" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="start" href="/opds/example/" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  <link rel="next" href="?page=2" type="application/atom+xml;profile=opds-catalog;kind=acquisition" />
+  <link rel="search" href="search.xml" type="application/opensearchdescription+xml" />
+  <entry>
+    <id>urn:example:nav:1</id>
+    <title>Unterkatalog (relativ)</title>
+    <updated>2026-11-14T10:00:00Z</updated>
+    <link rel="subsection" href="new?sort=title" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+  </entry>
+  <entry>
+    <id>urn:example:nav:2</id>
+    <title>Fremder Host</title>
+    <updated>2026-11-14T10:00:00Z</updated>
+    <link rel="subsection" href="https://fremd.example/opds/" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+    <link rel="http://opds-spec.org/image/thumbnail" href="http://fremd.example/cover.jpg" type="image/jpeg" />
+  </entry>
+  <entry>
+    <id>urn:example:nav:3</id>
+    <title>Unzulässiges Schema</title>
+    <updated>2026-11-14T10:00:00Z</updated>
+    <link rel="subsection" href="javascript:alert(1)" type="application/atom+xml;profile=opds-catalog;kind=navigation" />
+    <link rel="http://opds-spec.org/image" href="data:image/png;base64,AAAA" type="image/png" />
+  </entry>
+  <entry>
+    <id>urn:example:book:1</id>
+    <title>Beispielband mit Page Streaming</title>
+    <updated>2026-11-14T10:00:00Z</updated>
+    <author><name>Erika Beispiel</name></author>
+    <summary>Ein erfundener Band. &lt;img src=x onerror=alert(1)&gt;</summary>
+    <dc:format>cbz</dc:format>
+    <link rel="http://opds-spec.org/image" href="/opds/example/books/1/cover?apiKey=platzhalter" type="image/jpeg" />
+    <link rel="http://opds-spec.org/image/thumbnail" href="books/1/thumb" type="image/jpeg" />
+    <link rel="http://opds-spec.org/acquisition" href="books/1/file.cbz" type="application/vnd.comicbook+zip" />
+    <link rel="http://vaemendis.net/opds-pse/stream" href="/opds/example/books/1/pages/{pageNumber}?maxWidth={maxWidth}" type="image/jpeg" pse:count="12" pse:lastRead="5" pse:lastReadDate="2026-11-12T08:00:00Z" />
+  </entry>
+  <entry>
+    <id>urn:example:book:2</id>
+    <title>Beispielband ohne Page Streaming (nur Datei)</title>
+    <updated>2026-11-14T10:00:00Z</updated>
+    <link rel="http://opds-spec.org/acquisition/buy" href="books/2/file.epub" type="application/epub+zip" />
+  </entry>
+</feed>

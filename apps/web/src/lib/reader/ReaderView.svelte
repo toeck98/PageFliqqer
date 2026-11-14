@@ -10,10 +10,18 @@
 	import { createReadAheadTrigger, type ReadAheadTrigger } from '#lib/downloads/read-ahead.ts';
 	import { downloadService, getDownloadEngine } from '#lib/downloads/service.svelte.ts';
 	import { freeStorageBytes } from '#lib/downloads/space.ts';
-	import { activeSource } from '#lib/library/context.ts';
+	import { sourceForKey } from '#lib/library/context.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { isOfflineError } from '#lib/sources/errors.ts';
-	import type { ContentKey } from '#lib/sources/keys.ts';
+	import { sourceOf, type ContentKey } from '#lib/sources/keys.ts';
+	import { mergeMeasured, shapesFrom } from '#lib/sources/opds-pages.ts';
+	import {
+		isOpdsKey,
+		resolveProgress,
+		startPageFor,
+		type ProgressResolution
+	} from '#lib/sources/opds-progress.ts';
+	import { registry } from '#lib/sources/registry.ts';
 	import type { ReadableUnit } from '#lib/sources/types.ts';
 	import { getStorageClient } from '#lib/storage/client.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
@@ -124,6 +132,11 @@
 	let innerWidth = $state(1024);
 	let innerHeight = $state(768);
 	let retry = $state(0);
+	/** Die Quelle liefert keine Seitenmaße (OPDS): Maße werden beim Laden gemessen (T-906). */
+	let measuring = $state(false);
+	/** Der Lesestand bleibt auf diesem Gerät (OPDS-Quelle ohne Abgleich, T-907). */
+	let localOnlyProgress = $state(false);
+	let measuredDims = $state<Record<number, Size>>({});
 	// Komfortfunktionen (P6)
 	let thumbnails = $state.raw<ThumbnailLoader>();
 	let bookmarkPages = $state<number[]>([]);
@@ -165,15 +178,17 @@
 		now: () => Date.now(),
 		isOnline: () => online.online
 	});
-	const progressDeps = (): ProgressDeps => ({
-		source: activeSource(),
+	const progressDeps = (resolved: ProgressResolution): ProgressDeps => ({
+		// Kavitas OPDS-Quelle führt den Stand über die native Quelle, andere OPDS-Quellen nur lokal (T-907).
+		source: resolved.source,
+		localOnly: !resolved.syncs,
 		repos,
 		isOnline: () => online.online,
 		now: () => Date.now()
 	});
 	const contextService = () =>
 		createReadingContextService({
-			source: activeSource(),
+			source: sourceForKey(chapterKey),
 			repos,
 			isOnline: () => online.online
 		});
@@ -181,8 +196,15 @@
 	const landscape = $derived(innerWidth > innerHeight);
 	const view = $derived(viewMode(prefs, landscape));
 	const pageCount = $derived(unit?.pages ?? 0);
+	/**
+	 * Maße je Seite: die der Quelle, bei Quellen ohne Seitenmaße (OPDS) ergänzt um das, was beim Laden gemessen
+	 * wurde (T-906). Ein bekannter Eintrag ändert sich nie, damit der Seitenplan nicht hin und her springt.
+	 */
+	const knownDimensions = $derived(
+		measuring ? mergeMeasured(unit?.dimensions, measuredDims, pageCount) : unit?.dimensions
+	);
 	const widePages = $derived(
-		new Set((unit?.dimensions ?? []).filter((d) => d.isWide).map((d) => d.page))
+		new Set((knownDimensions ?? []).filter((d) => d.isWide).map((d) => d.page))
 	);
 	/** Breite Seiten im Hochformat in Hälften zeigen (FR-609). */
 	const splitting = $derived(
@@ -200,7 +222,7 @@
 	/** Maße je Seite aus chapter-info (unbekannte Einträge undefined). */
 	const dimensions = $derived.by<(Size | undefined)[]>(() => {
 		const list: (Size | undefined)[] = Array.from({ length: pageCount }, () => undefined);
-		for (const d of unit?.dimensions ?? []) {
+		for (const d of knownDimensions ?? []) {
 			if (d.page >= 0 && d.page < pageCount && d.width > 0 && d.height > 0) {
 				list[d.page] = { width: d.width, height: d.height };
 			}
@@ -208,11 +230,15 @@
 		return list;
 	});
 	const plan = $derived.by(() => {
-		const shapes: PageShape[] = Array.from({ length: pageCount }, (_, index) => ({
-			isWide: unit?.dimensions?.find((d) => d.page === index)?.isWide ?? false
-		}));
+		const shapes: PageShape[] = shapesFrom(knownDimensions, pageCount);
 		return createSpreadPlan(shapes, spreadOptionsFor(prefs, landscape));
 	});
+
+	/** Ein Viewer hat die Maße einer Seite gemessen (nur bei Quellen ohne Seitenmaße, T-906). */
+	function onmeasure(measuredPage: number, size: Size): void {
+		if (!measuring || measuredDims[measuredPage]) return;
+		measuredDims[measuredPage] = size;
+	}
 
 	/** Seiten der aktuellen Ansicht (im Doppelseitenmodus zwei) für "ganze Seite übersetzen". */
 	const visiblePages = $derived(
@@ -396,7 +422,7 @@
 			() =>
 				void (async () => {
 					try {
-						const source = activeSource();
+						const source = sourceForKey(key);
 						if (!source) return fail('nosource');
 						const next = await describe(key, signal);
 						if (signal.aborted) return;
@@ -422,17 +448,19 @@
 						});
 						// PDF-Seiten gibt Kavita nur mit extractPdf=true als Bild heraus (D-07).
 						const pageOptions = pdfOptionsFor(next.format);
-						const target = {
-							chapterKey: key,
-							seriesKey: next.seriesKey,
-							volumeKey: next.volumeKey,
-							libraryKey: next.libraryKey,
-							pages: next.pages
-						};
-						const resume = await resumeChapter(progressDeps(), target, { signal });
+						// Wohin der Lesestand geht und unter welchem Schlüssel er geführt wird (OPDS: T-907).
+						const progress = resolveProgress(source, next, {
+							sourceById: (id) => (registry.has(id) ? registry.get(id) : undefined)
+						});
+						const target = progress.target;
+						const resume = await resumeChapter(progressDeps(progress), target, { signal });
 						if (signal.aborted) return;
-						const startPage =
-							params.get('at') === 'end' ? Math.max(0, next.pages - 1) : resume.page;
+						const startPage = startPageFor({
+							resume,
+							unit: next,
+							atEnd: params.get('at') === 'end'
+						});
+						localOnlyProgress = !progress.syncs;
 
 						const dims = new Map(next.dimensions?.map((d) => [d.page, d]));
 						localLoader = createPageLoader(
@@ -449,7 +477,7 @@
 								dimensionsOf: (index) => dims.get(index)
 							}
 						);
-						localTracker = createProgressTracker(progressDeps(), target);
+						localTracker = createProgressTracker(progressDeps(progress), target);
 						localTracker.setBaseline(startPage);
 						// Vorschaubilder für den Seitenregler: online von der Quelle, sonst aus der gespeicherten Seite.
 						const readLocal = createLocalPageReader({ repos, storage: getStorageClient() });
@@ -484,6 +512,8 @@
 						]);
 						if (signal.aborted) return;
 
+						measuring = !source.capabilities.pageDimensions;
+						measuredDims = {};
 						unit = next;
 						context = ctx;
 						prefs = loaded;
@@ -509,6 +539,8 @@
 						bookmarksSupported = source.capabilities.bookmarks;
 						bookmarkPages = await localBookmarks(repos, key);
 						status = 'ready';
+						// Quellen ohne Abgleich: der Stand liegt nur auf diesem Gerät (FR-906).
+						if (localOnlyProgress) showNotice(m.opds_progress_local_only());
 						void readAhead.onPage(startPage, next.pages).catch(() => undefined);
 						// Lesezeichen der Quelle nachladen (A-27); der lokale Stand steht schon.
 						void refreshBookmarks({ repos, source, isOnline: () => online.online }, key, signal)
@@ -556,7 +588,7 @@
 
 	/** Beschreibt das Kapitel online; ohne Netz aus dem lokalen Spiegel (chapters, downloads, pages). */
 	async function describe(key: ContentKey, signal: AbortSignal): Promise<ReadableUnit | undefined> {
-		const source = activeSource();
+		const source = sourceForKey(key);
 		if (source && online.online) {
 			try {
 				// Ist das Format aus dem lokalen Katalog schon als PDF bekannt, geht extractPdf gleich mit.
@@ -699,6 +731,12 @@
 	function leave(): void {
 		if (!context) return;
 		void reminder?.check('leave-reader');
+		// OPDS-Einheiten haben keine Serienseite: zurück in den Katalog, aus dem sie geöffnet wurden.
+		if (isOpdsKey(chapterKey)) {
+			if (history.length > 1) history.back();
+			else void goto(resolve('/(app)/catalog/[source]', { source: sourceOf(chapterKey) }));
+			return;
+		}
 		void goto(
 			context.kind === 'list'
 				? resolve('/(app)/lists/[id]', { id: context.readingListKey })
@@ -863,6 +901,7 @@
 					{onedge}
 					ontogglemenu={() => (menuVisible = !menuVisible)}
 					translate={translation}
+					{onmeasure}
 				/>
 			{:else}
 				<ScrollViewer
@@ -874,6 +913,7 @@
 					{onedge}
 					ontogglemenu={() => (menuVisible = !menuVisible)}
 					translate={translation}
+					{onmeasure}
 				/>
 			{/if}
 		{/key}

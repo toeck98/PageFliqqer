@@ -50,7 +50,7 @@ $here = $PSScriptRoot
 . (Join-Path $here 'Reader-Common.ps1')
 Assert-ReaderAdmin
 
-foreach ($f in @('Caddyfile', 'Reader-Common.ps1', 'Update-Reader.ps1', 'New-ReaderConfig.ps1', 'Register-UpdateTask.ps1')) {
+foreach ($f in @('Caddyfile', 'Reader-Common.ps1', 'Update-Reader.ps1', 'New-ReaderConfig.ps1', 'New-OpdsRoutes.ps1', 'Register-UpdateTask.ps1')) {
   if (-not (Test-Path -LiteralPath (Join-Path $here $f))) { throw "$f fehlt; das Skript muss in einem vollständigen Checkout von deploy\native-windows liegen." }
 }
 if ($Repo -and -not (Test-ReaderRepo $Repo)) { throw "Ungültiger Repository-Name: $Repo (erwartet OWNER/REPO)" }
@@ -64,7 +64,7 @@ $localService = '*S-1-5-19'   # NT AUTHORITY\LocalService, unabhängig von der S
 
 # ---- 2. Skripte kopieren ---------------------------------------------------------------------------
 $bin = Join-Path $Base 'bin'
-foreach ($f in @('Reader-Common.ps1', 'Update-Reader.ps1', 'New-ReaderConfig.ps1', 'Register-UpdateTask.ps1', 'Update-Docker.ps1')) {
+foreach ($f in @('Reader-Common.ps1', 'Update-Reader.ps1', 'New-ReaderConfig.ps1', 'New-OpdsRoutes.ps1', 'Register-UpdateTask.ps1', 'Update-Docker.ps1')) {
   $source = Join-Path $here $f
   if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination $bin -Force }
 }
@@ -135,7 +135,12 @@ if (-not (Test-Path -LiteralPath $envFile)) {
     'ACME_DNS_API_TOKEN=',
     '',
     '# Übersetzungsdienst (optional): leer = aus. Mit install-translator.ps1: http://127.0.0.1:8787',
-    'TRANSLATOR_UPSTREAM='
+    'TRANSLATOR_UPSTREAM=',
+    '',
+    '# OPDS-Quellen (optional, siehe docs\deploy\opds.md): on = Kavitas OPDS-Server unter /opds/kavita/ freigeben.',
+    'OPDS_KAVITA=off',
+    '# Weitere OPDS-Server: name=Adresse, durch Komma getrennt, z. B. calibre|Calibre-Web=http://127.0.0.1:8083',
+    'OPDS_UPSTREAMS='
   ) | Set-Content -LiteralPath $envFile -Encoding UTF8
   Write-Host "Einstellungen angelegt: $envFile"
 } else {

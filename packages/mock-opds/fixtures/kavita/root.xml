@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-11-14T10:00:00</updated>
+  <id>root</id>
+  <title>Kavita</title>
+  <icon>/api/opds/fixture-key-0000000000000000/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/fixture-key-0000000000000000/search" />
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>onDeck</id>
+    <title>On Deck</title>
+    <content type="text">Browse On Deck</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/on-deck" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>recentlyAdded</id>
+    <title>Recently Added</title>
+    <content type="text">Browse Recently Added</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/recently-added" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>readingList</id>
+    <title>Reading Lists</title>
+    <content type="text">Browse Reading Lists</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/reading-list" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>wantToRead</id>
+    <title>Want To Read</title>
+    <content type="text">Browse Want To Read</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/want-to-read" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>allLibraries</id>
+    <title>All Libraries</title>
+    <content type="text">Browse by Libraries</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/libraries" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>allCollections</id>
+    <title>All Collections</title>
+    <content type="text">Browse by Collections</content>
+    <link rel="subsection" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000/collections" />
+  </entry>
+</feed>

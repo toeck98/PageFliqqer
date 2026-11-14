@@ -61,6 +61,11 @@ handle /translate/* {
 EOF
 fi
 
+# OPDS-Quellen (T-902): opds.caddy und opds-index.json aus OPDS_KAVITA und OPDS_UPSTREAMS; das Skript prüft die
+# Werte und bricht bei Fehlern ab. Ohne beide Variablen liefert /opds/index.json eine leere Liste.
+OPDS_KAVITA="${OPDS_KAVITA:-off}" OPDS_UPSTREAMS="${OPDS_UPSTREAMS:-}" \
+	/usr/local/bin/reader-opds-routes.sh /tmp/caddy/opds.caddy || fail "ungültige OPDS-Einstellungen (OPDS_KAVITA, OPDS_UPSTREAMS)"
+
 export READER_SITE_ADDRESS TLS_MODE KAVITA_UPSTREAM
 
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null ||

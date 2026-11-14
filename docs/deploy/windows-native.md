@@ -67,7 +67,12 @@ KAVITA_UPSTREAM=http://localhost:5000
 TLS_MODE=acme-http
 ACME_EMAIL=
 TRANSLATOR_UPSTREAM=
+OPDS_KAVITA=off
+OPDS_UPSTREAMS=
 ```
+
+`OPDS_KAVITA` und `OPDS_UPSTREAMS` schalten die OPDS-Routen frei ([opds.md](opds.md)); `New-ReaderConfig.ps1` ruft dafür
+`New-OpdsRoutes.ps1` auf.
 
 Nach jeder Änderung:
 

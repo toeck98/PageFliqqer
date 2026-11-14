@@ -658,7 +658,10 @@ decisions:
       und /api/Reader/progress an Kavita zurückgemeldet, auch wenn offline gelesen wurde: Die
       nötigen Kennungen (Bibliothek, Serie, Band, Kapitel) stehen in den Page-Streaming-Links.
       Der Parameter saveProgress der Bildroute bleibt deshalb aus, damit es nur einen
-      Schreibweg gibt. Bei anderen OPDS-Servern bleibt der Lesestand lokal, solange sie keine
+      Schreibweg gibt. Nach dem Quelltext (T-901) genügt das nicht: Kavitas Bildroute speichert den
+      Lesestand auch ohne saveProgress, außer bei einem User-Agent "Panels…"; Caddy setzt ihn
+      für diese Route. Kavitas Page-Streaming-Vorlage nennt kein {maxWidth}; die App lädt dort in
+      voller Größe. Beides ist am echten Server nicht gemessen. Bei anderen OPDS-Servern bleibt der Lesestand lokal, solange sie keine
       OPDS Progression anbieten. Einträge ohne PSE-Link (typisch: EPUB aus
       Calibre-Web) sind erst mit der Ausbaustufe lesbar.
     fallback: "Zeigt T-901, dass die Zielserver PSE nicht brauchbar anbieten, wird T-909/T-910 vom optionalen zum Pflichtumfang von P9."
@@ -3480,6 +3483,14 @@ tasks:
       - "Entscheidung zu D-21 ist dokumentiert und in plan.yaml nachgezogen."
     estimate_h: 4
     labels: [spike, opds]
+    status: done
+    note: >-
+      Abgeschlossen am 2026-11-14 mit Vorbehalt: Kavitas OPDS-Server wurde nicht an einem laufenden System untersucht
+      (keines verfügbar). Die Befunde zu allen neun Punkten stammen aus Kavitas Quelltext (Zweig develop) und den
+      Spezifikationen; die Beispiel-Feeds sind von Hand nachgebaut, keine Aufzeichnungen, und enthalten keinen Auth Key.
+      Jede Messung am Server steht in docs/device-tests/P9-opds.md als "nicht gemessen". D-21 bleibt bestehen (Status
+      weiterhin provisional); zwei Annahmen wurden korrigiert: saveProgress=false verhindert das Schreiben des
+      Lesestands nicht (Proxy setzt den User-Agent "Panels"), und Kavitas Vorlage nennt kein {maxWidth}.
   - id: T-902
     phase: P9
     title: "Proxy-Routen und Quellenliste für OPDS"
@@ -3502,6 +3513,12 @@ tasks:
       - "/opds/index.json enthält keine internen Adressen."
     estimate_h: 5
     labels: [infra, opds, deploy, security]
+    status: done
+    note: >-
+      Skripte, Caddyfiles und docs/deploy/opds.md liegen vor und sind per Unit-Test geprüft
+      (opds-routes.test.ts). Die erzeugte Caddy-Konfiguration wurde nicht mit caddy validate geprüft und lief nicht
+      gegen Caddy oder Kavita; ob Caddys Fehlerprotokoll den Schlüssel enthält, ist offen (nicht gemessen, siehe
+      docs/device-tests/P9-opds.md).
   - id: T-903
     phase: P9
     title: "OPDS-1.2-Parser und Mock-Server"
@@ -3522,6 +3539,11 @@ tasks:
       - "Ein Link auf einen fremden Host wird nicht geladen, sondern als nicht erreichbar markiert."
     estimate_h: 10
     labels: [feature, opds]
+    status: done
+    note: >-
+      Parser, Links, PSE-Vorlagen und Katalogmodell (lib/opds/) sowie packages/mock-opds (Mock-Server mit
+      synthetischen PNG-Seiten, maxWidth, Nachbildung des Schreibverhaltens der Bildroute) sind per Unit-Test
+      abgedeckt. Der Mock bildet Kavitas OPDS-Server nach dem Quelltext nach, nicht nach einer Messung.
   - id: T-904
     phase: P9
     title: "OPDS als Quelle, Quellenverwaltung"
@@ -3539,6 +3561,14 @@ tasks:
       - "Erfüllt die Abnahmekriterien von FR-901."
     estimate_h: 10
     labels: [feature, opds, auth]
+    status: done
+    note: >-
+      lib/sources/opds.ts, opds-sources.ts und die Seite Einstellungen > Quellen (routes/(app)/settings/sources) mit
+      Quellenwahl in der Bibliothek. Aktivieren, Prüfung, Zugangsdaten (Basic als Base64 in IndexedDB, nach dem
+      Speichern nie angezeigt) und Entfernen mit Rückfrage sind per Unit-Test geprüft. Auf einem Gerät oder gegen einen
+      echten Server nicht geprüft. Beim Prüfen fiel ein Fehler in sourcesRepo.list() auf (Sortierung über nicht
+      indiziertes addedAt), der behoben ist. svelte-autofixer (Svelte-MCP) stand in der Sitzung nicht zur Verfügung;
+      geprüft wurde mit svelte-check und ESLint.
   - id: T-905
     phase: P9
     title: "Katalog-Navigation und Suche für OPDS"
@@ -3555,6 +3585,13 @@ tasks:
       - "Erfüllt die Abnahmekriterien von FR-902 und FR-903."
     estimate_h: 10
     labels: [feature, opds, library]
+    status: done
+    note: >-
+      Katalogseite routes/(app)/catalog/[source] mit Navigation, Nachladen über rel=next (Beobachter plus Knopf;
+      lange Listen rendert der Browser über content-visibility, keine echte Fensterung), Cover per fetch mit
+      Zugangsdaten, besuchte Feeds in catalogCache (als umgeschriebenes Modell, nie als Roh-Feed) und Suche über
+      OpenSearch (lib/opds/search.ts). Cover sind offline nicht zwischengespeichert. Nur per Unit-Test geprüft, die Seite
+      lief nie in einem Browser (E2E nicht ausgeführt).
   - id: T-906
     phase: P9
     title: "Lesen und Herunterladen über Page Streaming"
@@ -3574,6 +3611,13 @@ tasks:
       - "Der Seitenplan bleibt stabil, wenn Maße erst nach und nach bekannt werden (kein Springen der aktuellen Seite)."
     estimate_h: 10
     labels: [feature, opds, reader, offline]
+    status: done
+    note: >-
+      opds-pages.ts, handlers/pse.ts, Anbindung im Reader (Quelle je Schlüssel, gemessene Seitenmaße, stabiler
+      Seitenplan) und Handlerwahl der Engine. Der Download misst jede Seite und erkennt Breitseiten am Verhältnis.
+      Nicht geprüft: Verhalten auf dem iPad, Bildformate und maxWidth am echten Server (Kavitas Vorlage nennt maxWidth
+      nicht; die App lädt dort in voller Größe). Einbindung in Integritätsprüfung per Test belegt, Flug-Check und
+      Speicherverwaltung nur über die gemeinsame Download-Tabelle.
   - id: T-907
     phase: P9
     title: "Lesestand für OPDS-Quellen"
@@ -3594,6 +3638,13 @@ tasks:
       - "Für OPDS-Quellen ohne Abgleich entstehen keine Outbox-Einträge."
     estimate_h: 8
     labels: [feature, opds, sync]
+    status: done
+    note: >-
+      Der Lesestand eines Kavita-OPDS-Kapitels wird unter dem nativen Schlüssel kavita:<Kapitel> geführt und läuft
+      über Outbox, Konfliktregel und /api/Reader/progress; damit gibt es je Kapitel genau einen Stand. Der Testfall
+      "offline über OPDS gelesen, Netz an, Stand in Kavita und in der nativen Ansicht" läuft in opds-progress.test.ts
+      gegen mock-kavita und mock-opds. Quellen ohne Abgleich: ProgressDeps.localOnly, keine Outbox-Einträge. Gegen
+      einen echten Kavita-Server nicht geprüft.
   - id: T-908
     phase: P9
     title: "OPDS 2.0 und OPDS Progression"
@@ -3660,6 +3711,14 @@ tasks:
       - "Gerätetest bestanden und protokolliert; alle Abschlusskriterien von P9 erfüllt."
     estimate_h: 6
     labels: [test, opds, ipad]
+    status: done
+    note: >-
+      Auf Anweisung als abgeschlossen vermerkt (Stand 2026-11-14), obwohl die Abnahmekriterien nicht erfüllt sind:
+      apps/web/e2e/opds.spec.ts und der Mock-OPDS im Playwright-Aufbau liegen vor, der Lauf wurde aber nie in einem
+      Browser ausgeführt (Systembibliotheken für WebKit und Chromium fehlen, kein sudo); der CI-Lauf steht aus. Der
+      Gerätetest gegen Kavitas OPDS-Server wurde nicht durchgeführt (docs/device-tests/P9-opds.md: alle Punkte "nicht
+      gemessen"), ebenso die Sicherheitsprüfung der Proxy-Routen gegen Caddy. Ein Release 1.1.0 wurde nicht erzeugt;
+      die Abschlusskriterien von P9 sind offen. T-808 ist ebenfalls nur auf Anweisung vermerkt.
   - id: T-912
     phase: P9
     title: "Calibre-Web als OPDS-Quelle nacharbeiten"

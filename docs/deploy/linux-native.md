@@ -76,7 +76,11 @@ KAVITA_UPSTREAM=http://127.0.0.1:5000
 TLS_MODE=acme-http
 ACME_EMAIL=
 TRANSLATOR_UPSTREAM=
+OPDS_KAVITA=off
+OPDS_UPSTREAMS=
 ```
+
+`OPDS_KAVITA` und `OPDS_UPSTREAMS` schalten die OPDS-Routen frei ([opds.md](opds.md)).
 
 Nach jeder Änderung:
 
@@ -84,7 +88,7 @@ Nach jeder Änderung:
 sudo reader-render-config && sudo systemctl restart caddy
 ```
 
-`reader-render-config` erzeugt `/etc/reader/caddy/{global,tls,translate}.caddy` und `derived.env` und prüft die
+`reader-render-config` erzeugt `/etc/reader/caddy/{global,tls,translate,opds}.caddy`, `opds-index.json` und `derived.env` und prüft die
 Konfiguration. Ein `reload` genügt nicht: Das Caddyfile setzt `admin off` (wie im Container), und Caddy liest
 Umgebungsvariablen nur beim Start. Das Drop-in entfernt außerdem `--environ` aus dem Startbefehl des Pakets; sonst
 stünde die Umgebung (bei `acme-dns` der DNS-Token) im Journal.

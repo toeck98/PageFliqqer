@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/2005/Atom">
+  <updated>2026-11-14T10:00:00</updated>
+  <id>series-1</id>
+  <title>Mock Comic Eins - Storyline</title>
+  <icon>/api/opds/fixture-key-0000000000000000/favicon</icon>
+  <author>
+    <name>Kavita</name>
+    <uri>https://www.kavitareader.com</uri>
+  </author>
+  <link rel="self" type="application/atom+xml;profile=opds-catalog;kind=acquisition" href="/api/opds/fixture-key-0000000000000000/series/1" />
+  <link rel="start" type="application/atom+xml;profile=opds-catalog;kind=navigation" href="/api/opds/fixture-key-0000000000000000" />
+  <link rel="search" type="application/opensearchdescription+xml" href="/api/opds/fixture-key-0000000000000000/search" />
+  <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/series-cover?seriesId=1&amp;apiKey=fixture-key-0000000000000000" />
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>101</id>
+    <title>Continue from Mock Comic Eins - Band 1</title>
+    <summary>File Type: zip - 4.2 MB</summary>
+    <extent xmlns="http://purl.org/dc/terms/">4.2 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/zip</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=101&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=101&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/zip" href="/api/opds/fixture-key-0000000000000000/series/1/volume/11/chapter/101/download/Mock%20Comic%20Eins.cbz" title="Mock%20Comic%20Eins.cbz" d5p1:count="30" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/fixture-key-0000000000000000/image?libraryId=1&amp;seriesId=1&amp;volumeId=11&amp;chapterId=101&amp;pageNumber={pageNumber}" d5p1:count="30" d5p1:lastRead="14" d5p1:lastReadDate="2026-11-13T21:15:00" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>101</id>
+    <title>Mock Comic Eins - Band 1</title>
+    <summary>File Type: zip - 4.2 MB</summary>
+    <extent xmlns="http://purl.org/dc/terms/">4.2 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/zip</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/chapter-cover?chapterId=101&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/chapter-cover?chapterId=101&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/zip" href="/api/opds/fixture-key-0000000000000000/series/1/volume/11/chapter/101/download/Mock%20Comic%20Eins.cbz" title="Mock%20Comic%20Eins.cbz" d5p1:count="30" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/fixture-key-0000000000000000/image?libraryId=1&amp;seriesId=1&amp;volumeId=11&amp;chapterId=101&amp;pageNumber={pageNumber}" d5p1:count="30" d5p1:lastRead="14" d5p1:lastReadDate="2026-11-13T21:15:00" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+  <entry>
+    <updated>2026-11-14T10:00:00</updated>
+    <id>103</id>
+    <title>Mock Comic Eins - Band 2</title>
+    <summary>File Type: zip - 1.1 MB     Summary: Ein Band ohne Lesestand.</summary>
+    <extent xmlns="http://purl.org/dc/terms/">1.1 MB</extent>
+    <format xmlns="http://purl.org/dc/terms/format">Archive</format>
+    <content type="text">application/zip</content>
+    <link rel="http://opds-spec.org/image" type="image/jpeg" href="/api/image/volume-cover?volumeId=12&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/image/thumbnail" type="image/jpeg" href="/api/image/volume-cover?volumeId=12&amp;apiKey=fixture-key-0000000000000000" />
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/zip" href="/api/opds/fixture-key-0000000000000000/series/1/volume/12/chapter/103/download/Mock%20Comic%20Eins%202.cbz" title="Mock%20Comic%20Eins%202.cbz" d5p1:count="12" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+    <link rel="http://vaemendis.net/opds-pse/stream" type="image/jpeg" href="/api/opds/fixture-key-0000000000000000/image?libraryId=1&amp;seriesId=1&amp;volumeId=12&amp;chapterId=103&amp;pageNumber={pageNumber}" d5p1:count="12" xmlns:d5p1="http://vaemendis.net/opds-pse/ns" />
+  </entry>
+</feed>

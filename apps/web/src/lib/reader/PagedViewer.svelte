@@ -53,6 +53,8 @@
 		ontogglemenu: () => void;
 		/** Übersetzung des Kapitels (T-704); fehlt sie, gibt es kein Overlay und keine Übersetzungsgesten. */
 		translate?: TranslateSession;
+		/** Ein Bild wurde gemessen (für Quellen ohne Seitenmaße, T-906). */
+		onmeasure?: (page: number, size: Size) => void;
 	}
 
 	let {
@@ -68,7 +70,8 @@
 		onpagechange,
 		onedge,
 		ontogglemenu,
-		translate
+		translate,
+		onmeasure
 	}: Props = $props();
 
 	const MAX_SCALE = 5;
@@ -306,6 +309,7 @@
 	async function reveal(p: number, url: string, image: HTMLImageElement): Promise<void> {
 		if (image.naturalWidth > 0 && image.naturalHeight > 0) {
 			measured[p] = { width: image.naturalWidth, height: image.naturalHeight };
+			onmeasure?.(p, measured[p]);
 		}
 		try {
 			// Bleibt decode() hängen, wird das Bild nach kurzer Zeit trotzdem eingeblendet.

@@ -7,6 +7,8 @@
 #   global.caddy     "email <ACME_EMAIL>" oder leer
 #   tls.caddy        Zertifikatsregel je nach TLS_MODE
 #   translate.caddy  Weiterleitung an den Übersetzungsdienst oder 404
+#   opds.caddy       OPDS-Routen (Kavita, weitere Server) und 404 für alles andere unter /opds/
+#   opds-index.json  Quellenliste für /opds/index.json
 #
 # Nach einer Änderung an reader.env: sudo reader-render-config && sudo systemctl restart caddy
 # (Umgebungsvariablen lädt Caddy nur beim Start; "reload" genügt hier nicht.)
@@ -27,7 +29,7 @@ fail() {
 
 # NAME=Wert-Zeilen einlesen, ohne die Datei als Shell auszuführen.
 READER_DOMAIN="" KAVITA_UPSTREAM="" TLS_MODE="acme-http" ACME_EMAIL="" TRANSLATOR_UPSTREAM=""
-ACME_DNS_PROVIDER="" ACME_DNS_API_TOKEN=""
+ACME_DNS_PROVIDER="" ACME_DNS_API_TOKEN="" OPDS_KAVITA="off" OPDS_UPSTREAMS=""
 while IFS= read -r line || [ -n "$line" ]; do
 	line="${line%$'\r'}"
 	case "$line" in '' | '#'*) continue ;; esac
@@ -37,7 +39,7 @@ while IFS= read -r line || [ -n "$line" ]; do
 	value="${value%\"}"
 	value="${value#\"}"
 	case "$name" in
-		READER_DOMAIN | KAVITA_UPSTREAM | TLS_MODE | ACME_EMAIL | TRANSLATOR_UPSTREAM | ACME_DNS_PROVIDER | ACME_DNS_API_TOKEN)
+		READER_DOMAIN | KAVITA_UPSTREAM | TLS_MODE | ACME_EMAIL | TRANSLATOR_UPSTREAM | ACME_DNS_PROVIDER | ACME_DNS_API_TOKEN | OPDS_KAVITA | OPDS_UPSTREAMS)
 			printf -v "$name" '%s' "$value"
 			;;
 	esac
@@ -132,6 +134,14 @@ handle /translate/* {
 }
 EOF
 fi
+
+# OPDS-Quellen (T-902): opds.caddy und opds-index.json; das Skript prüft die Werte und bricht bei Fehlern ab.
+# Ohne OPDS_KAVITA und OPDS_UPSTREAMS liefert /opds/index.json eine leere Liste.
+OPDS_SCRIPT="${READER_OPDS_ROUTES:-/usr/local/sbin/reader-opds-routes}"
+[ -x "$OPDS_SCRIPT" ] || OPDS_SCRIPT="$(dirname "$0")/opds-routes.sh"
+[ -r "$OPDS_SCRIPT" ] || fail "reader-opds-routes fehlt (erwartet unter /usr/local/sbin oder neben diesem Skript)"
+OPDS_KAVITA="$OPDS_KAVITA" OPDS_UPSTREAMS="$OPDS_UPSTREAMS" sh "$OPDS_SCRIPT" "$OUT/opds.caddy" ||
+	fail "ungültige OPDS-Einstellungen (OPDS_KAVITA, OPDS_UPSTREAMS in $ENV_FILE)"
 
 # Konfiguration prüfen. Die Umgebung wird wie vom Dienst gesetzt, ohne dass Geheimnisse in der Prozessliste stehen.
 if command -v caddy >/dev/null 2>&1 && [ -r "$CADDYFILE" ]; then

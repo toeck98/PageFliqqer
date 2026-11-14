@@ -8,9 +8,15 @@
 	import { getRepos } from '#lib/storage/repos/index.ts';
 	import { liveState } from '#lib/storage/live.svelte.ts';
 	import type { LibraryKind } from '#lib/sources/types.ts';
+	import type { SourceRecord } from '#lib/storage/schema.ts';
 	import SyncStatus from '#lib/ui/SyncStatus.svelte';
 
 	const libraries = liveState(() => librariesView(getRepos()), []);
+	/** Aktivierte OPDS-Quellen (FR-901): Quellenwahl neben den Bibliotheken von Kavita. */
+	const opdsSources = liveState(
+		async () => (await getRepos().sources.list()).filter((s) => s.kind === 'opds'),
+		[] as SourceRecord[]
+	);
 	const sync = useSync((signal) => {
 		const deps = syncDeps();
 		return deps ? syncLibraries(deps, signal) : Promise.resolve();
@@ -60,3 +66,25 @@
 		</li>
 	{/each}
 </ul>
+
+{#if opdsSources.value.length > 0}
+	<section class="flex flex-col gap-3" aria-labelledby="sources-heading">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h2 id="sources-heading" class="text-lg font-semibold">{m.catalog_sources_heading()}</h2>
+			<a href={resolve('/(app)/settings/sources')} class="text-sm">{m.catalog_sources_manage()}</a>
+		</div>
+		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			{#each opdsSources.value as source (source.id)}
+				<li>
+					<a
+						href={resolve('/(app)/catalog/[source]', { source: source.id })}
+						class="flex min-h-touch flex-col gap-1 rounded-xl border border-border bg-card p-4 text-foreground no-underline hover:bg-muted"
+					>
+						<span class="text-lg font-semibold">{source.name}</span>
+						<span class="text-sm text-muted-foreground">{m.catalog_title()}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}

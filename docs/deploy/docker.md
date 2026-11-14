@@ -47,6 +47,9 @@ Wer das Image selbst bauen will, ruft `docker compose build` auf. Der Build-Kont
 | `READER_IMAGE`        | Image samt Version, z. B. `ghcr.io/toeck98/pagefliqqer-reader:0.1.0`. Standard: `latest`.                                 |
 | `TRANSLATOR_UPSTREAM` | Adresse des Übersetzungsdienstes; leer = `/translate/` liefert 404. Mit dem Profil `translate`: `http://translator:8787`. |
 
+OPDS-Quellen (optional): `OPDS_KAVITA=on` und `OPDS_UPSTREAMS=name=Adresse,…` schalten die Routen unter `/opds/`
+frei; Einzelheiten und Sicherheitsmodell in [opds.md](opds.md).
+
 Der Auth Key eines Nutzers steht nie in dieser Datei. Er liegt nur auf dem Gerät und läuft im Header `x-api-key`
 durch Caddy.
 
