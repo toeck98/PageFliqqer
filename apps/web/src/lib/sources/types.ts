@@ -1,0 +1,256 @@
+// Die Quellen-Schnittstelle ContentSource (D-20, T-113).
+//
+// Bibliothek, Reader, Download-Engine, Speicherverwaltung und Flug-Check sprechen ausschließlich
+// mit dieser Schnittstelle. Alle Kennungen sind Schlüssel der Form "<Quelle>:<Kennung>" (keys.ts).
+// Dieses Modul importiert nichts aus kavita-api; nur lib/sources/kavita.ts darf das (ESLint-Regel).
+
+import type { ContentKey } from './keys.ts';
+
+export type { ContentKey } from './keys.ts';
+
+/** Art des lesbaren Inhalts; entspricht downloads.kind. */
+export type ContentFormat = 'image' | 'pdf' | 'epub';
+
+export type LibraryKind =
+	'manga' | 'comic' | 'book' | 'image' | 'lightNovel' | 'comicVine' | 'other';
+
+/** Was die Quelle kann; steuert, was die Oberfläche anbietet (D-20). */
+export interface SourceCapabilities {
+	/** Lesestand lesen und zurückschreiben. */
+	progressSync: boolean;
+	/** chapter-info liefert Seitenmaße und Breitseiten. */
+	pageDimensions: boolean;
+	/** Server-Suche. */
+	search: boolean;
+	/** Seiten einzeln als Bild abrufbar. */
+	pageStreaming: boolean;
+	/** Ganze Datei laden. */
+	fileDownload: boolean;
+	/** Leselisten (T-114). */
+	readingLists: boolean;
+}
+
+export const NO_CAPABILITIES: SourceCapabilities = {
+	progressSync: false,
+	pageDimensions: false,
+	search: false,
+	pageStreaming: false,
+	fileDownload: false,
+	readingLists: false
+};
+
+/** Cover-Arten; zusammen mit dem Schlüssel ergibt sich der Cache-Schlüssel (coverKey). */
+export type CoverArt = 'series' | 'volume' | 'chapter' | 'readinglist';
+
+export interface CoverRef {
+	art: CoverArt;
+	key: ContentKey;
+}
+
+/** Cache-Schlüssel eines Covers, z. B. "series-kavita:12". */
+export function coverKey(ref: CoverRef): string {
+	return `${ref.art}-${ref.key}`;
+}
+
+export interface LibraryInfo {
+	key: ContentKey;
+	name: string;
+	kind: LibraryKind;
+}
+
+export interface SeriesInfo {
+	key: ContentKey;
+	libraryKey: ContentKey;
+	name: string;
+	sortName?: string;
+	format: ContentFormat;
+	/** Gesamtzahl der Seiten (0, wenn unbekannt). */
+	pages: number;
+	pagesRead: number;
+}
+
+export interface VolumeInfo {
+	key: ContentKey;
+	seriesKey: ContentKey;
+	/** Bandnummer; null bei Sonderbänden ohne Nummer. */
+	number: number | null;
+	name: string;
+	chapters: ChapterInfo[];
+}
+
+export interface ChapterInfo {
+	key: ContentKey;
+	volumeKey: ContentKey;
+	seriesKey: ContentKey;
+	libraryKey: ContentKey;
+	/** Kapitelnummer als Text ("12", "12.5"); leer bei Einzelbänden. */
+	number: string;
+	title: string;
+	pages: number;
+	pagesRead: number;
+	format: ContentFormat;
+	isSpecial: boolean;
+	/** Position in der Anzeigereihenfolge innerhalb des Bandes. */
+	sortOrder: number;
+}
+
+export interface SeriesDetail {
+	series: SeriesInfo;
+	volumes: VolumeInfo[];
+	/** Kapitel ohne Band, Sonderkapitel und Ähnliches, in Anzeigereihenfolge. */
+	looseChapters: ChapterInfo[];
+}
+
+export interface PageDimension {
+	/** Nullbasiert. */
+	page: number;
+	width: number;
+	height: number;
+	isWide: boolean;
+}
+
+/** Beschreibung einer lesbaren Einheit (Kapitel, Band-Datei): Seitenzahl, Maße falls bekannt, Inhaltsart. */
+export interface ReadableUnit {
+	key: ContentKey;
+	seriesKey: ContentKey;
+	volumeKey: ContentKey;
+	libraryKey: ContentKey;
+	format: ContentFormat;
+	pages: number;
+	title: string;
+	/** Nur gefüllt, wenn capabilities.pageDimensions und angefordert. */
+	dimensions?: PageDimension[];
+}
+
+export interface SearchHit {
+	seriesKey: ContentKey;
+	libraryKey: ContentKey;
+	name: string;
+	libraryName: string;
+	format: ContentFormat;
+}
+
+export interface ReadingListInfo {
+	key: ContentKey;
+	title: string;
+	summary: string;
+	itemCount: number;
+	promoted: boolean;
+}
+
+export interface ReadingListEntry {
+	readingListKey: ContentKey;
+	/** Position in der Liste, ab 0. */
+	order: number;
+	/** Kennung des Eintrags in der Quelle (nicht des Kapitels). */
+	itemId: string;
+	chapterKey: ContentKey;
+	volumeKey: ContentKey;
+	seriesKey: ContentKey;
+	libraryKey: ContentKey;
+	seriesName: string;
+	title: string;
+	pagesTotal: number;
+	pagesRead: number;
+}
+
+/** Lesestand einer Einheit, wie ihn die Quelle führt. */
+export interface SourceProgress {
+	chapterKey: ContentKey;
+	seriesKey: ContentKey;
+	volumeKey: ContentKey;
+	libraryKey: ContentKey;
+	/** Nullbasierte Seite. */
+	pageNum: number;
+	/** Nur EPUB: Anker (XPath) in der Seite. */
+	bookScrollId?: string | null;
+	/** Zeitstempel des Servers (ISO 8601, UTC); null, wenn die Quelle keinen liefert. */
+	lastModifiedUtc: string | null;
+}
+
+export interface PageRequest {
+	pageNumber: number;
+	pageSize: number;
+}
+
+export interface ResultPage<T> {
+	items: T[];
+	pageNumber: number;
+	pageSize: number;
+	totalItems: number;
+	totalPages: number;
+}
+
+export interface CallOptions {
+	signal?: AbortSignal;
+}
+
+/** Ergebnis der Verbindungsprüfung (Einrichtung, T-106). */
+export interface SourceStatus {
+	/** Version der Quelle, z. B. "0.9.1.4". */
+	version: string | null;
+	username: string | null;
+	/** Ablauf des Auth Keys (ISO 8601) oder null, wenn er nicht abläuft. */
+	keyExpiresAt: string | null;
+}
+
+export interface ContentSource {
+	/** Quellenkennung, Teil jedes Schlüssels (z. B. "kavita"). */
+	readonly id: string;
+	readonly kind: 'kavita' | 'opds';
+	readonly name: string;
+	readonly capabilities: SourceCapabilities;
+
+	/** Prüft Erreichbarkeit und Zugangsdaten und liest Version, Benutzer und Ablaufdatum. */
+	status(options?: CallOptions): Promise<SourceStatus>;
+
+	libraries(options?: CallOptions): Promise<LibraryInfo[]>;
+	series(
+		request: PageRequest & { libraryKey?: ContentKey } & CallOptions
+	): Promise<ResultPage<SeriesInfo>>;
+	/** "Weiterlesen". */
+	onDeck(
+		request: PageRequest & { libraryKey?: ContentKey } & CallOptions
+	): Promise<ResultPage<SeriesInfo>>;
+	recentlyAdded(request: PageRequest & CallOptions): Promise<ResultPage<SeriesInfo>>;
+	seriesDetail(seriesKey: ContentKey, options?: CallOptions): Promise<SeriesDetail>;
+	/** Nur wenn capabilities.search. */
+	search(query: string, options?: CallOptions): Promise<SearchHit[]>;
+
+	cover(ref: CoverRef, options?: CallOptions): Promise<Blob>;
+
+	/** Beschreibt eine lesbare Einheit. */
+	describeUnit(
+		chapterKey: ContentKey,
+		options?: CallOptions & { includeDimensions?: boolean }
+	): Promise<ReadableUnit>;
+	/** Holt eine Seite (nullbasiert) unverändert, wie die Quelle sie liefert. */
+	fetchPage(chapterKey: ContentKey, page: number, options?: CallOptions): Promise<Blob>;
+
+	/** Nur wenn capabilities.progressSync. */
+	getProgress(chapterKey: ContentKey, options?: CallOptions): Promise<SourceProgress>;
+	saveProgress(progress: SourceProgress, options?: CallOptions): Promise<void>;
+
+	/** Nur wenn capabilities.readingLists. */
+	readingLists(request: PageRequest & CallOptions): Promise<ResultPage<ReadingListInfo>>;
+	readingList(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListInfo>;
+	readingListItems(readingListKey: ContentKey, options?: CallOptions): Promise<ReadingListEntry[]>;
+}
+
+/** Wird geworfen, wenn eine Quelle eine Fähigkeit nicht hat, die der Aufrufer ohne Prüfung nutzt. */
+export class UnsupportedError extends Error {
+	readonly capability: keyof SourceCapabilities;
+	constructor(capability: keyof SourceCapabilities, sourceId: string) {
+		super(`Quelle "${sourceId}" unterstützt "${capability}" nicht`);
+		this.name = 'UnsupportedError';
+		this.capability = capability;
+	}
+}
+
+/** Hilfe für Aufrufer, die eine Fähigkeit ohne vorherige Prüfung voraussetzen. */
+export function requireCapability(
+	source: ContentSource,
+	capability: keyof SourceCapabilities
+): void {
+	if (!source.capabilities[capability]) throw new UnsupportedError(capability, source.id);
+}

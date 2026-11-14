@@ -1,0 +1,75 @@
+// Integrationstest: der echte Client gegen den Mock-Kavita-Server (T-010) über HTTP.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_KEY, createMockKavita } from '../../mock-kavita/src/server.ts';
+import { createKavitaApi } from './api.ts';
+import { NotFoundError, UnauthorizedError } from './errors.ts';
+
+const mock = createMockKavita({ pageWidth: 120, pageHeight: 180, random: () => 0.5 });
+let base = '';
+
+beforeAll(async () => {
+	base = `http://127.0.0.1:${await mock.listen(0)}`;
+});
+afterAll(() => mock.close());
+
+const api = (key: string | undefined = DEFAULT_KEY) =>
+	createKavitaApi({ baseUrl: base, getAuthKey: () => key });
+
+describe('Client gegen Mock-Kavita', () => {
+	it('prüft Erreichbarkeit, Key und Version (A-01 bis A-03)', async () => {
+		const a = api();
+		await a.health();
+		expect((await a.authKeyExpires()).expiresAt).toMatch(/^2099/);
+		expect((await a.serverInfo()).kavitaVersion).toBe('0.9.1.22');
+	});
+
+	it('listet Bibliotheken und Serien seitenweise (A-05, A-06)', async () => {
+		const a = api();
+		expect((await a.libraries()).map((l) => l.id)).toEqual([1, 2]);
+		const first = await a.seriesPage({ libraryId: 2, pageNumber: 1, pageSize: 2 });
+		expect(first.items).toHaveLength(2);
+		expect(first.totalItems).toBe(3);
+		expect(first.totalPages).toBe(2);
+		const second = await a.seriesPage({ libraryId: 2, pageNumber: 2, pageSize: 2 });
+		expect(second.items).toHaveLength(1);
+	});
+
+	it('liefert Bände mit Kapiteln und chapter-info mit Seitenmaßen (A-11, A-16)', async () => {
+		const a = api();
+		const volumes = await a.volumes(1);
+		expect(volumes[0]?.chapters?.[0]?.id).toBe(101);
+		const info = await a.chapterInfo(101, { includeDimensions: true });
+		expect(info.pages).toBe(30);
+		expect(info.pageDimensions).toHaveLength(30);
+		expect(Array.isArray(info.doublePairs)).toBe(false);
+	});
+
+	it('lädt Cover und Seitenbilder als Blob (A-13, A-17)', async () => {
+		const a = api();
+		expect((await a.cover('series', 1)).size).toBeGreaterThan(100);
+		expect((await a.cover('readinglist', 1)).size).toBeGreaterThan(100);
+		expect((await a.pageImage(101, 0)).type).toBe('image/png');
+	});
+
+	it('meldet Fortschritt und liest ihn zurück (A-19, A-20)', async () => {
+		const a = api();
+		await a.saveProgress({ libraryId: 1, seriesId: 1, volumeId: 11, chapterId: 101, pageNum: 5 });
+		expect((await a.getProgress(101)).pageNum).toBe(5);
+	});
+
+	it('liefert Leselisten mit Einträgen in Reihenfolge (A-36 bis A-38)', async () => {
+		const a = api();
+		const lists = await a.readingLists({ pageNumber: 1, pageSize: 20 });
+		expect(lists.items.length).toBeGreaterThan(0);
+		const id = lists.items[0]?.id as number;
+		expect((await a.readingList(id)).id).toBe(id);
+		const items = await a.readingListItems(id);
+		const orders = items.map((i) => i.order ?? 0);
+		expect(orders).toEqual([...orders].sort((x, y) => x - y));
+	});
+
+	it('bildet 404 und 401 auf Fehlerklassen ab', async () => {
+		await expect(api().series(9999)).rejects.toBeInstanceOf(NotFoundError);
+		await expect(api('falscher-key').libraries()).rejects.toBeInstanceOf(UnauthorizedError);
+	});
+});

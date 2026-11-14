@@ -1,0 +1,133 @@
+// Kavita-Quelle gegen den Mock-Kavita-Server (T-010) über HTTP.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DEFAULT_KEY, createMockKavita } from '../../../../../packages/mock-kavita/src/server.ts';
+import { NotFoundError, OfflineError, UnauthorizedError } from './errors.ts';
+import { KAVITA_CAPABILITIES, createKavitaSource, formatOf, libraryKindOf } from './kavita.ts';
+import { createSourceFromRecord } from './registry.ts';
+import { kavitaSourceRecord } from './kavita.ts';
+import { SourceRegistry } from './registry.ts';
+import { createFakeSource } from './fake-source.ts';
+
+const mock = createMockKavita({ pageWidth: 120, pageHeight: 180, random: () => 0.5 });
+let base = '';
+
+beforeAll(async () => {
+	base = `http://127.0.0.1:${await mock.listen(0)}`;
+});
+afterAll(() => mock.close());
+
+const source = (key: string | undefined = DEFAULT_KEY, id?: string) =>
+	createKavitaSource({ baseUrl: base, getAuthKey: () => key, id });
+
+describe('Kavita-Quelle', () => {
+	it('bildet Formate und Bibliotheksarten ab', () => {
+		expect(formatOf(0)).toBe('image');
+		expect(formatOf(1)).toBe('image');
+		expect(formatOf(3)).toBe('epub');
+		expect(formatOf(4)).toBe('pdf');
+		expect(formatOf(undefined)).toBe('image');
+		expect(libraryKindOf(0)).toBe('manga');
+		expect(libraryKindOf(5)).toBe('comicVine');
+		expect(libraryKindOf(99)).toBe('other');
+	});
+
+	it('meldet Fähigkeiten und prüft die Verbindung', async () => {
+		const s = source();
+		expect(s.capabilities).toEqual(KAVITA_CAPABILITIES);
+		const status = await s.status();
+		expect(status.version).toBe('0.9.1.22');
+		expect(status.username).toBeTruthy();
+		expect(status.keyExpiresAt).toMatch(/^2099/);
+	});
+
+	it('liefert Schlüssel der Form kavita:<Zahl> und seitenweise Serien', async () => {
+		const s = source();
+		const libs = await s.libraries();
+		expect(libs.map((l) => l.key)).toEqual(['kavita:1', 'kavita:2']);
+		const page = await s.series({ libraryKey: 'kavita:2', pageNumber: 1, pageSize: 2 });
+		expect(page.items).toHaveLength(2);
+		expect(page.totalItems).toBe(3);
+		for (const item of page.items) {
+			expect(item.key).toMatch(/^kavita:\d+$/);
+			expect(item.libraryKey).toBe('kavita:2');
+		}
+	});
+
+	it('baut die Serienansicht mit Bänden und Kapiteln', async () => {
+		const s = source();
+		const detail = await s.seriesDetail('kavita:1');
+		expect(detail.series.key).toBe('kavita:1');
+		const chapters = [...detail.volumes.flatMap((v) => v.chapters), ...detail.looseChapters];
+		expect(chapters.length).toBeGreaterThan(0);
+		for (const c of chapters) {
+			expect(c.key).toMatch(/^kavita:\d+$/);
+			expect(c.seriesKey).toBe('kavita:1');
+			expect(c.volumeKey).toMatch(/^kavita:\d+$/);
+		}
+		expect(chapters.map((c) => c.key)).toContain('kavita:101');
+	});
+
+	it('beschreibt Einheiten, holt Seiten und Cover', async () => {
+		const s = source();
+		const unit = await s.describeUnit('kavita:101', { includeDimensions: true });
+		expect(unit.pages).toBeGreaterThan(0);
+		expect(unit.dimensions?.length).toBe(unit.pages);
+		expect(unit.dimensions?.[0]?.page).toBe(0);
+		expect((await s.fetchPage('kavita:101', 0)).type).toBe('image/png');
+		expect((await s.cover({ art: 'series', key: 'kavita:1' })).size).toBeGreaterThan(100);
+	});
+
+	it('liest und schreibt den Lesestand', async () => {
+		const s = source();
+		const before = await s.getProgress('kavita:101');
+		await s.saveProgress({ ...before, pageNum: 7 });
+		expect((await s.getProgress('kavita:101')).pageNum).toBe(7);
+	});
+
+	it('liefert Leselisten in Reihenfolge', async () => {
+		const s = source();
+		const lists = await s.readingLists({ pageNumber: 1, pageSize: 20 });
+		expect(lists.items.length).toBeGreaterThan(0);
+		const key = lists.items[0]!.key;
+		const items = await s.readingListItems(key);
+		expect(items.map((i) => i.order)).toEqual(items.map((i) => i.order).sort((a, b) => a - b));
+		expect(items[0]?.readingListKey).toBe(key);
+	});
+
+	it('lehnt Schlüssel anderer Quellen ab, bevor eine Anfrage hinausgeht', async () => {
+		await expect(source().seriesDetail('komga:1')).rejects.toThrow(/gehört nicht zur Quelle/);
+		await expect(source().fetchPage('kavita:abc', 0)).rejects.toThrow(/Ganzzahl/);
+	});
+
+	it('trägt eine eigene Quellenkennung in die Schlüssel', async () => {
+		const page = await source(DEFAULT_KEY, 'zweit').series({ pageNumber: 1, pageSize: 5 });
+		expect(page.items[0]?.key).toMatch(/^zweit:\d+$/);
+	});
+
+	it('bildet Fehler auf die Klassen ab', async () => {
+		await expect(source().seriesDetail('kavita:9999')).rejects.toBeInstanceOf(NotFoundError);
+		await expect(source('falsch').libraries()).rejects.toBeInstanceOf(UnauthorizedError);
+		const unreachable = createKavitaSource({
+			baseUrl: 'http://127.0.0.1:1',
+			getAuthKey: () => 'x'
+		});
+		await expect(unreachable.libraries()).rejects.toBeInstanceOf(OfflineError);
+	});
+});
+
+describe('Quellen aus Datensätzen', () => {
+	it('baut eine Kavita-Quelle aus dem Datensatz und registriert sie neben einer zweiten', () => {
+		const record = kavitaSourceRecord(1);
+		expect(record).toMatchObject({
+			id: 'kavita',
+			kind: 'kavita',
+			authKind: 'authkey',
+			credential: null
+		});
+		const kavita = createSourceFromRecord(record, { getAuthKey: () => DEFAULT_KEY, baseUrl: base });
+		const registry = new SourceRegistry();
+		registry.register(kavita);
+		registry.register(createFakeSource({ id: 'zweit' }));
+		expect(registry.forKey('kavita:5')).toBe(kavita);
+	});
+});

@@ -17,3 +17,7 @@ packages/mock-kavita/fixtures/
 
 # Binärdateien und Erzeugtes
 *.png
+
+# Von Kavita übernommene Spezifikation und daraus erzeugte Typen (D-14)
+packages/kavita-api/openapi.json
+packages/kavita-api/src/generated/
