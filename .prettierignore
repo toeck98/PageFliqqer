@@ -25,3 +25,6 @@ packages/kavita-api/src/generated/
 # Von Paraglide erzeugte Nachrichtenfunktionen (nicht eingecheckt)
 apps/web/src/lib/paraglide/
 apps/web/project.inlang/cache/
+
+# Von release-please maschinell erzeugt (D-17)
+CHANGELOG.md
