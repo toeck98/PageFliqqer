@@ -18,14 +18,14 @@
 		"test:e2e:chromium": "E2E_BROWSER=chromium playwright test"
 	},
 	"devDependencies": {
-		"@axe-core/playwright": "4.14.0",
-		"@inlang/plugin-message-format": "4.6.0",
-		"@playwright/test": "1.65.0",
+		"@axe-core/playwright": "4.14.1",
+		"@inlang/plugin-message-format": "4.6.4",
+		"@playwright/test": "1.66.0",
 		"@sveltejs/adapter-static": "4.0.1",
-		"@sveltejs/kit": "3.2.0",
-		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@sveltejs/kit": "3.5.3",
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@types/node": "24.19.2",
-		"fake-indexeddb": "6.2.8",
+		"fake-indexeddb": "6.2.9",
 		"svelte": "5.57.3",
 		"svelte-check": "4.7.8",
 		"typescript": "~6.0.3",
@@ -33,14 +33,14 @@
 		"vitest": "5.1.0"
 	},
 	"dependencies": {
-		"@inlang/paraglide-js": "3.2.2",
+		"@inlang/paraglide-js": "3.5.1",
 		"@pagefliqqer/kavita-api": "workspace:*",
 		"@tailwindcss/vite": "4.3.5",
-		"bits-ui": "2.21.0",
+		"bits-ui": "2.24.1",
 		"dexie": "4.4.7",
-		"dompurify": "3.4.17",
+		"dompurify": "3.5.1",
 		"tailwindcss": "4.3.5",
-		"valibot": "1.5.0",
-		"virtua": "0.54.2"
+		"valibot": "1.6.0",
+		"virtua": "0.56.0"
 	}
 }
