@@ -154,7 +154,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["TokenRequestDto"];
+                        "application/json": components["schemas"]["TokenRequestDto"];
+                        "text/json": components["schemas"]["TokenRequestDto"];
+                    };
                 };
             };
         };
@@ -841,49 +845,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Account/confirm-migration-email": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["ConfirmMigrationEmailDto"];
-                    "text/json": components["schemas"]["ConfirmMigrationEmailDto"];
-                    "application/*+json": components["schemas"]["ConfirmMigrationEmailDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["UserDto"];
-                        "application/json": components["schemas"]["UserDto"];
-                        "text/json": components["schemas"]["UserDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/Account/resend-confirmation-email": {
         parameters: {
             query?: never;
@@ -935,7 +896,47 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    authKeyName?: string;
+                    authKeyId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Account/kobo-sync-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the Kobo Sync url for this user */
+        get: {
+            parameters: {
+                query?: {
+                    authKeyId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -1077,6 +1078,39 @@ export interface paths {
                         "application/json": components["schemas"]["AuthKeyDto"];
                         "text/json": components["schemas"]["AuthKeyDto"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Account/rotate-all-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -2525,6 +2559,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Chapter/restore-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns information to restore chapters in the Kobo Sync UI */
+        get: {
+            parameters: {
+                query?: {
+                    syncPointId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ChapterRestoreInfoDto"][];
+                        "application/json": components["schemas"]["ChapterRestoreInfoDto"][];
+                        "text/json": components["schemas"]["ChapterRestoreInfoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Chapter/delete-multiple": {
         parameters: {
             query?: never;
@@ -3141,7 +3215,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    id?: number;
+                    seriesId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3181,7 +3255,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    id?: number;
+                    volumeId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3221,7 +3295,127 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    id?: number;
+                    chapterId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColorScapeDto"];
+                        "application/json": components["schemas"]["ColorScapeDto"];
+                        "text/json": components["schemas"]["ColorScapeDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ColorScape/person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the color scape for a person */
+        get: {
+            parameters: {
+                query?: {
+                    personId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColorScapeDto"];
+                        "application/json": components["schemas"]["ColorScapeDto"];
+                        "text/json": components["schemas"]["ColorScapeDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ColorScape/reading-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the color scape for a reading list */
+        get: {
+            parameters: {
+                query?: {
+                    readingListId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColorScapeDto"];
+                        "application/json": components["schemas"]["ColorScapeDto"];
+                        "text/json": components["schemas"]["ColorScapeDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ColorScape/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the color scape for a collection */
+        get: {
+            parameters: {
+                query?: {
+                    collectionId?: number;
                 };
                 header?: never;
                 path?: never;
@@ -5914,6 +6108,8 @@ export interface paths {
             parameters: {
                 query?: {
                     convert?: boolean;
+                    /** @description Kobo Device Id is injected by Kavita for Optimizations */
+                    koboDeviceId?: string;
                 };
                 header?: never;
                 path: {
@@ -6067,7 +6263,7 @@ export interface paths {
             };
         };
         /**
-         * Called when a book is deleted from the Kobo. No-Op for Kavita books
+         * Called when a book is deleted from the Kobo. Will no longer be synced to the Kobo. Can be restored in the UI
          *
          *     Not intended for use beyond Kobo devices
          */
@@ -6092,6 +6288,113 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/Kobo/{apiKey}/v1/library/tags/{tagId}/items/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dummy implementation of some tags endpoints (may happen when switching kavita servers)
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tagId: string;
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/Kobo/{apiKey}/v1/library/tags/{tagId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dummy implementation of some tags endpoints (may happen when switching kavita servers)
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tagId: string;
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Dummy implementation of some tags endpoints (may happen when switching kavita servers)
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tagId: string;
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6130,12 +6433,13 @@ export interface paths {
                 };
             };
         };
+        put?: never;
         /**
          * Updates review for a book. Doesn't work 100%. Reviews are a bit weird on Kobo, needs more work
          *
          *     Not intended for use beyond Kobo devices
          */
-        put: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -6156,7 +6460,43 @@ export interface paths {
                 };
             };
         };
-        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/Kobo/{apiKey}/v1/products/{bookId}/rating/{rating}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookId: string;
+                    rating: number;
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6411,6 +6751,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/Kobo/{apiKey}/v1/user/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dummy implementation to reduce failure when forward is off. Returns an empty pagination response
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/Kobo/{apiKey}/v1/user/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dummy implementation to reduce failure when forward is off. Returns an empty pagination response
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/Kobo/{apiKey}/v1/analytics/gettests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dummy implementation
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Dummy implementation
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v3/content/{bookId}/annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns annotations for the given book
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    bookId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update an annotation
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v3/content/checkforchanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check if the given books have had any changes since their last ETag
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Koreader/{apiKey}/users/auth": {
         parameters: {
             query?: never;
@@ -6613,7 +7201,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Library/has-files-at-root": {
+    "/api/Library/check-folders": {
         parameters: {
             query?: never;
             header?: never;
@@ -6622,7 +7210,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** For each root, checks if there are any supported files at root to warn the user during library creation about an invalid setup */
+        /**
+         * For each root, what the server sees there: missing, unreadable, empty, files at the root, and files per type,
+         *     so the admin can be warned before saving a library that would scan nothing
+         * @description This is built just for the Kavita UI
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6632,9 +7224,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["CheckForFilesInFolderRootsDto"];
-                    "text/json": components["schemas"]["CheckForFilesInFolderRootsDto"];
-                    "application/*+json": components["schemas"]["CheckForFilesInFolderRootsDto"];
+                    "application/json": components["schemas"]["CheckFoldersDto"];
+                    "text/json": components["schemas"]["CheckFoldersDto"];
+                    "application/*+json": components["schemas"]["CheckFoldersDto"];
                 };
             };
             responses: {
@@ -6644,13 +7236,55 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": string[];
-                        "application/json": string[];
-                        "text/json": string[];
+                        "text/plain": components["schemas"]["FolderCheckDto"][];
+                        "application/json": components["schemas"]["FolderCheckDto"][];
+                        "text/json": components["schemas"]["FolderCheckDto"][];
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Library/empty-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the user can see any series. When they can't and are an admin, also each library's last scan outcome,
+         *     with folder checks for libraries that scanned fine but found nothing
+         * @description This is built just for the Kavita UI
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LibraryEmptyStateDto"];
+                        "application/json": components["schemas"]["LibraryEmptyStateDto"];
+                        "text/json": components["schemas"]["LibraryEmptyStateDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9867,7 +10501,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find a person by name or alias against a query string */
+        /**
+         * Find a person by name or alias against a query string
+         * @description Non-admins should use /all
+         */
         get: {
             parameters: {
                 query?: {
@@ -16387,6 +17024,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Series/clear-external-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset all external ids for the given series (Hardcover, Mangabaka, etc.) */
+        post: {
+            parameters: {
+                query?: {
+                    seriesId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Server/clear-cache": {
         parameters: {
             query?: never;
@@ -16610,7 +17283,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Triggers the scheduling of the convert media job. This will convert all media to the target encoding (except for PNG). Only one job will run at a time. */
+        /** Triggers the scheduling of the convert media job. This will convert all media to the target encoding. Only one job will run at a time. */
         post: {
             parameters: {
                 query?: never;
@@ -16866,7 +17539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pull the Changelog for Kavita from Github and display */
+        /** Pull the Changelog for Kavita from GitHub and display */
         get: {
             parameters: {
                 query?: {
@@ -17285,6 +17958,44 @@ export interface paths {
             cookie?: never;
         };
         /** Returns the base url for this instance (if set) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Settings/hostname": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the Host name if set, empty string if not */
         get: {
             parameters: {
                 query?: never;
@@ -17796,6 +18507,110 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Settings/kobo-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The image steps a new Kobo starts with, and whether image processing is turned off for every Kobo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KoboServerDefaultsDto"];
+                        "application/json": components["schemas"]["KoboServerDefaultsDto"];
+                        "text/json": components["schemas"]["KoboServerDefaultsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Saves the defaults. Only Kobos syncing for the first time take the image steps; existing profiles keep theirs */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["KoboServerDefaultsDto"];
+                    "text/json": components["schemas"]["KoboServerDefaultsDto"];
+                    "application/*+json": components["schemas"]["KoboServerDefaultsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KoboServerDefaultsDto"];
+                        "application/json": components["schemas"]["KoboServerDefaultsDto"];
+                        "text/json": components["schemas"]["KoboServerDefaultsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Settings/kobo-image-processing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Kobo downloads run the image steps. False when an admin turned image processing off */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": boolean;
+                        "application/json": boolean;
+                        "text/json": boolean;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18657,7 +19472,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns reading history events for a give or all users, broken up by day, and format */
+        /**
+         * Returns reading history events for a give or all users, broken up by day, and format
+         * @description Requires admin role to access others stats
+         */
         get: {
             parameters: {
                 query?: {
@@ -19225,9 +20043,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["MostReadAuthorsDto"];
-                        "application/json": components["schemas"]["MostReadAuthorsDto"];
-                        "text/json": components["schemas"]["MostReadAuthorsDto"];
+                        "text/plain": components["schemas"]["MostReadAuthorsDto"][];
+                        "application/json": components["schemas"]["MostReadAuthorsDto"][];
+                        "text/json": components["schemas"]["MostReadAuthorsDto"][];
                     };
                 };
             };
@@ -19753,7 +20571,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validates the external source by host is unique (for this user) */
+        /** True when another of this user's external sources has the same name or host. Create and update enforce the same rule */
         post: {
             parameters: {
                 query?: never;
@@ -19761,6 +20579,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
+            /** @description Id is the source being edited, 0 for a new one */
             requestBody?: {
                 content: {
                     "application/json": components["schemas"]["ExternalSourceDto"];
@@ -20488,7 +21307,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Downloads a SiteTheme from upstream */
+        /** Downloads a SiteTheme from the theme repo */
         post: {
             parameters: {
                 query?: never;
@@ -21434,6 +22253,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Users/kobo-sync-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns all sync points for the currently active user */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KoboSyncPointDto"][];
+                        "application/json": components["schemas"]["KoboSyncPointDto"][];
+                        "text/json": components["schemas"]["KoboSyncPointDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Users/kobo-sync-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The collections and reading lists the current user's Kobo sync sends to their devices. Empty without a Kobo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KoboSyncSourcesDto"];
+                        "application/json": components["schemas"]["KoboSyncSourcesDto"];
+                        "text/json": components["schemas"]["KoboSyncSourcesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Users/kobo-sync-point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a kobo sync point by id */
+        delete: {
+            parameters: {
+                query?: {
+                    syncPointId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Users/kobo-sync-point/undo-remove-books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo removal of books for the given sync point */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UndoKoboRemoveBookDto"];
+                    "text/json": components["schemas"]["UndoKoboRemoveBookDto"];
+                    "application/*+json": components["schemas"]["UndoKoboRemoveBookDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Users/kobo-sync-point/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update the conversion profile of one of the user's Kobos */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["KoboDeviceProfileDto"];
+                    "text/json": components["schemas"]["KoboDeviceProfileDto"];
+                    "application/*+json": components["schemas"]["KoboDeviceProfileDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KoboDeviceProfileDto"];
+                        "application/json": components["schemas"]["KoboDeviceProfileDto"];
+                        "text/json": components["schemas"]["KoboDeviceProfileDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Users/names": {
         parameters: {
             query?: never;
@@ -21985,10 +23000,6 @@ export interface components {
             summary?: string | null;
             promoted?: boolean;
             ageRating?: components["schemas"]["AgeRating"];
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
-            coverImageLocked?: boolean;
             /** Format: int32 */
             itemCount?: number;
             owner?: string | null;
@@ -21999,16 +23010,23 @@ export interface components {
             /** Format: int32 */
             totalSourceCount?: number;
             missingSeriesFromSource?: string | null;
+            hasCoverImage?: boolean;
+            coverImageLocked?: boolean;
         };
         AppUserKoboSyncPreferences: {
             /** Format: int32 */
             syncItemLimit?: number;
             forwardToKoboStore?: boolean;
-            allLibraries?: boolean;
+            createOnDeckCollection?: boolean;
+            librarySyncEnabled?: boolean;
             syncLibraries?: number[] | null;
+            readingListSyncEnabled?: boolean;
+            syncReadingLists?: number[] | null;
+            collectionSyncEnabled?: boolean;
+            syncCollections?: number[] | null;
             /** Format: int32 */
-            syncCollection?: number;
-            readonly isSyncingCollection?: boolean;
+            managedCollection?: number;
+            readonly hasManagedCollection?: boolean;
         };
         AppUserOpdsPreferences: {
             embedProgressIndicator?: boolean;
@@ -22089,9 +23107,10 @@ export interface components {
          *     - `1` — JWT
          *     - `2` — AuthKey
          *     - `3` — OIDC
+         *     - `4` — KoboDevice
          * @enum {integer}
          */
-        AuthenticationType: 0 | 1 | 2 | 3;
+        AuthenticationType: 0 | 1 | 2 | 3 | 4;
         AuthorChapterDto: {
             /** Format: int32 */
             libraryId?: number;
@@ -22216,10 +23235,8 @@ export interface components {
             /** Format: int32 */
             id?: number;
             name: string | null;
+            hasCoverImage?: boolean;
             coverImageLocked?: boolean;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
-            coverImage?: string | null;
             aliases?: string[] | null;
             description?: string | null;
             asin?: string | null;
@@ -22343,6 +23360,7 @@ export interface components {
             success?: components["schemas"]["CblImportResult"];
             successfulInserts?: components["schemas"]["CblBookResult"][] | null;
             isUpdate?: boolean;
+            isPromoted?: boolean;
             /** Format: int32 */
             readingListId?: number;
         };
@@ -22371,6 +23389,9 @@ export interface components {
         CblMatchTier: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | -1;
         CblReValidateRequestDto: {
             fileName?: string | null;
+            provider?: components["schemas"]["ReadingListProvider"];
+            repoPath?: string | null;
+            downloadUrl?: string | null;
         };
         /**
          * Format: int32
@@ -22520,9 +23541,7 @@ export interface components {
             releaseDateLocked?: boolean;
             titleNameLocked?: boolean;
             sortOrderLocked?: boolean;
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
+            hasCoverImage?: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
             aniListId?: number;
@@ -22567,6 +23586,16 @@ export interface components {
                 [key: string]: number;
             } | null;
         };
+        ChapterRestoreInfoDto: {
+            /** Format: int32 */
+            chapterId?: number;
+            /** Format: int32 */
+            seriesId?: number;
+            seriesTitle?: string | null;
+            title?: string | null;
+            /** Format: date-time */
+            removedAtUtc?: string;
+        };
         /**
          * Format: int32
          * @description Members:
@@ -22576,8 +23605,10 @@ export interface components {
          * @enum {integer}
          */
         CharacterRole: 0 | 1 | 2;
-        CheckForFilesInFolderRootsDto: {
-            roots?: string[] | null;
+        CheckFoldersDto: {
+            roots: string[];
+            excludePatterns?: string[] | null;
+            libraryType?: components["schemas"]["LibraryType"];
         };
         ClientDeviceDto: {
             /** Format: int32 */
@@ -22616,9 +23647,10 @@ export interface components {
          *     - `5` — Librera
          *     - `6` — OPDS Client (OpdsClient)
          *     - `7` — Kobo
+         *     - `8` — Tooling
          * @enum {integer}
          */
-        ClientDeviceType: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+        ClientDeviceType: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
         ClientDeviceTypeStatCount: {
             value?: components["schemas"]["ClientDeviceType"];
             /** Format: int64 */
@@ -22659,10 +23691,6 @@ export interface components {
         ConfirmEmailUpdateDto: {
             email: string;
             token: string;
-        };
-        ConfirmMigrationEmailDto: {
-            email?: string | null;
-            token?: string | null;
         };
         ConfirmPasswordResetDto: {
             email: string;
@@ -22864,15 +23892,25 @@ export interface components {
             errorMessage?: string | null;
             emailAddress?: string | null;
         };
+        EmptyLibraryDto: {
+            /** Format: int32 */
+            libraryId?: number;
+            libraryName?: string | null;
+            outcome?: components["schemas"]["ScanOutcome"];
+            fileTypes?: components["schemas"]["FileTypeGroup"][] | null;
+            folderChecks?: components["schemas"]["FolderCheckDto"][] | null;
+            isScanning?: boolean;
+        };
         /**
          * Format: int32
          * @description Members:
          *     - `0` — PNG
          *     - `1` — WebP (WEBP)
          *     - `2` — AVIF
+         *     - `3` — JPEG
          * @enum {integer}
          */
-        EncodeFormat: 0 | 1 | 2;
+        EncodeFormat: 0 | 1 | 2 | 3;
         EpubFontDto: {
             /** Format: int32 */
             id?: number;
@@ -23066,6 +24104,13 @@ export interface components {
             /** Format: int64 */
             totalFiles?: number;
         };
+        FileTypeCountDto: {
+            fileTypeGroup?: components["schemas"]["FileTypeGroup"];
+            /** Format: int32 */
+            count?: number;
+            /** Format: int32 */
+            excluded?: number;
+        };
         /**
          * Format: int32
          * @description Members:
@@ -23118,6 +24163,18 @@ export interface components {
          * @enum {integer}
          */
         FilterEntityType: 0 | 1 | 2 | 3;
+        FolderCheckDto: {
+            path: string | null;
+            exists?: boolean;
+            readable?: boolean;
+            isEmpty?: boolean;
+            hasFilesAtRoot?: boolean;
+            fileCounts?: components["schemas"]["FileTypeCountDto"][] | null;
+            countCapped?: boolean;
+            timedOut?: boolean;
+            /** Format: int32 */
+            unreadableFolderCount?: number;
+        };
         /**
          * Format: int32
          * @description Members:
@@ -23594,6 +24651,7 @@ export interface components {
             readStatus?: components["schemas"]["ScrobbleReadStatus"];
             provider?: components["schemas"]["ScrobbleProvider"];
             libraryType?: components["schemas"]["LibraryType"];
+            extraInformation?: string | null;
         };
         /**
          * Format: int32
@@ -23622,9 +24680,9 @@ export interface components {
          * Format: int32
          * @description Members:
          *     - `0` — Disabled
-         *     - `1` — FileMissing
-         *     - `2` — HashMismatch
-         *     - `3` — VersionCheckFailed
+         *     - `1` — File Missing (FileMissing)
+         *     - `2` — Hash Mismatch (HashMismatch)
+         *     - `3` — Version Check Failed (VersionCheckFailed)
          * @enum {integer}
          */
         KepubifyOffReason: 0 | 1 | 2 | 3;
@@ -23649,6 +24707,82 @@ export interface components {
             meta?: boolean;
             alt?: boolean;
             controllerSequence?: string[] | null;
+        };
+        /**
+         * Format: int32
+         * @description Members:
+         *     - `0` — Off
+         *     - `1` — Margins
+         *     - `2` — Margins and Page Numbers (MarginsAndPageNumbers)
+         * @enum {integer}
+         */
+        KoboCropMode: 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @description Members:
+         *     - `0` — Custom
+         *     - `1` — Libra Colour (LibraColour)
+         *     - `2` — Clara Colour (ClaraColour)
+         *     - `3` — Libra 2 / Libra H2O (LibraTwo)
+         *     - `4` — Clara BW / Clara 2E / Clara HD (ClaraBw)
+         *     - `5` — Sage / Forma (Sage)
+         *     - `6` — Elipsa / Aura ONE (Elipsa)
+         * @enum {integer}
+         */
+        KoboDevicePreset: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        KoboDeviceProfileDto: {
+            /** Format: int32 */
+            id: number;
+            preset: components["schemas"]["KoboDevicePreset"];
+            readingDirectionOverride?: components["schemas"]["ReadingDirection"];
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            isGreyscale: boolean;
+            koboDeviceId?: string | null;
+            koboModelId?: string | null;
+            imageSteps: components["schemas"]["KoboImageStepDto"];
+        };
+        KoboImageStepDto: {
+            /** Format: int32 */
+            quality: number;
+            allowUpscale: boolean;
+            blackLevel: boolean;
+            autoContrast: boolean;
+            /** Format: float */
+            gamma?: number | null;
+            cropMargins: components["schemas"]["KoboCropMode"];
+            spreads: components["schemas"]["KoboSpreadMode"];
+        };
+        KoboServerDefaultsDto: {
+            imageSteps: components["schemas"]["KoboImageStepDto"];
+            disableImageProcessing: boolean;
+        };
+        /**
+         * Format: int32
+         * @description Members:
+         *     - `0` — Leave
+         *     - `1` — Split
+         *     - `2` — Rotate
+         *     - `3` — Split and Rotate (SplitAndRotate)
+         * @enum {integer}
+         */
+        KoboSpreadMode: 0 | 1 | 2 | 3;
+        KoboSyncPointDto: {
+            /** Format: int32 */
+            id?: number;
+            deviceId?: string | null;
+            clientDevice?: components["schemas"]["ClientDeviceDto"];
+            profile?: components["schemas"]["KoboDeviceProfileDto"];
+            /** Format: int32 */
+            removedChapterCount?: number;
+            /** Format: date-time */
+            lastSync?: string;
+        };
+        KoboSyncSourcesDto: {
+            collectionIds?: number[] | null;
+            readingListIds?: number[] | null;
         };
         KoreaderBookDto: {
             document?: string | null;
@@ -23685,7 +24819,6 @@ export interface components {
             type?: components["schemas"]["LibraryType"];
             /** Format: date-time */
             lastScanned?: string;
-            coverImage?: string | null;
             folderWatchMode?: components["schemas"]["FolderWatchMode"];
             includeInDashboard?: boolean;
             includeInRecommended?: boolean;
@@ -23703,11 +24836,16 @@ export interface components {
             inheritWebLinksFromFirstChapter?: boolean;
             defaultLanguage?: string | null;
             metadataProvider?: components["schemas"]["MetadataProvider"];
+            hasCoverImage?: boolean;
         };
         LibraryDtoStatCount: {
             value?: components["schemas"]["LibraryDto"];
             /** Format: int64 */
             count?: number;
+        };
+        LibraryEmptyStateDto: {
+            hasSeries?: boolean;
+            libraries?: components["schemas"]["EmptyLibraryDto"][] | null;
         };
         LibraryScanEndedEventBodyDto: {
             /** Format: int32 */
@@ -23731,6 +24869,8 @@ export interface components {
             newProblemFiles?: number;
             recentProblemFiles?: components["schemas"]["ScanIssueSummaryItemDto"][] | null;
             endsJob?: boolean;
+            missingRoots?: string[] | null;
+            outcome?: components["schemas"]["ScanOutcome"];
         };
         /**
          * Format: int32
@@ -23992,7 +25132,6 @@ export interface components {
             created?: string;
             /** Format: date-time */
             createdUtc?: string;
-            coverImage?: string | null;
         };
         /**
          * Format: int32
@@ -24283,10 +25422,8 @@ export interface components {
             /** Format: int32 */
             id?: number;
             name: string | null;
+            hasCoverImage?: boolean;
             coverImageLocked?: boolean;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
-            coverImage?: string | null;
             aliases?: string[] | null;
             description?: string | null;
             asin?: string | null;
@@ -24467,11 +25604,6 @@ export interface components {
         RatingDto: {
             /** Format: int32 */
             averageScore?: number;
-            /**
-             * Format: int32
-             * @deprecated
-             */
-            favoriteCount?: number;
             provider?: components["schemas"]["ScrobbleProvider"];
             authority?: components["schemas"]["RatingAuthority"];
             providerUrl?: string | null;
@@ -24604,9 +25736,6 @@ export interface components {
             summary?: string | null;
             promoted?: boolean;
             coverImageLocked?: boolean;
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
             /** Format: int32 */
             itemCount?: number;
             /** Format: int32 */
@@ -24631,6 +25760,7 @@ export interface components {
             totalItemsAtImport?: number;
             tags?: components["schemas"]["ReadingListTagDto"][] | null;
             canSync?: boolean;
+            hasCoverImage?: boolean;
         };
         ReadingListFilterDto: {
             /** Format: int32 */
@@ -24766,7 +25896,7 @@ export interface components {
         /**
          * Format: int32
          * @description Members:
-         *     - `0` — File (None)
+         *     - `0` — Kavita (None)
          *     - `1` — File
          *     - `2` — Url
          * @enum {integer}
@@ -24969,6 +26099,7 @@ export interface components {
             userName: string;
             password: string;
             oldPassword?: string | null;
+            logoutOtherDevices?: boolean;
         };
         /**
          * Format: int32
@@ -25022,6 +26153,18 @@ export interface components {
             seriesId?: number | null;
             seriesName?: string | null;
         };
+        /**
+         * Format: int32
+         * @description Members:
+         *     - `0` — Completed
+         *     - `1` — Completed Empty (CompletedEmpty)
+         *     - `2` — Root Empty (RootEmpty)
+         *     - `3` — Root Unreadable (RootUnreadable)
+         *     - `4` — Root Missing (RootMissing)
+         *     - `5` — Failed
+         * @enum {integer}
+         */
+        ScanOutcome: 0 | 1 | 2 | 3 | 4 | 5;
         ScheduledFolderScanDto: {
             /** Format: int32 */
             libraryId?: number | null;
@@ -25044,6 +26187,7 @@ export interface components {
         ScrobbleErrorDto: {
             comment?: string | null;
             details?: string | null;
+            provider?: components["schemas"]["ScrobbleProvider"];
             /** Format: int32 */
             seriesId?: number;
             /** Format: int32 */
@@ -25283,13 +26427,11 @@ export interface components {
             lowestFolderPath?: string | null;
             /** Format: date-time */
             lastFolderScanned?: string;
+            hasCoverImage?: boolean;
             dontMatch?: boolean;
             isBlacklisted?: boolean;
             isStandAlone?: boolean;
             metadataProviderOverride?: components["schemas"]["MetadataProvider"];
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
             /** Format: int32 */
             aniListId?: number;
             /** Format: int64 */
@@ -25471,6 +26613,7 @@ export interface components {
         ServerInfoSlimDto: {
             installId: string | null;
             isDocker?: boolean;
+            isWindows?: boolean;
             kavitaVersion: string | null;
             /** Format: date-time */
             firstInstallDate?: string | null;
@@ -25482,6 +26625,7 @@ export interface components {
             taskBackup?: string | null;
             taskCleanup?: string | null;
             taskCblSync?: string | null;
+            taskCompositeCovers?: string | null;
             loggingLevel?: string | null;
             /** Format: int32 */
             port?: number;
@@ -25716,9 +26860,7 @@ export interface components {
             releaseDateLocked?: boolean;
             titleNameLocked?: boolean;
             sortOrderLocked?: boolean;
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
+            hasCoverImage?: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
             aniListId?: number;
@@ -25855,9 +26997,7 @@ export interface components {
             releaseDateLocked?: boolean;
             titleNameLocked?: boolean;
             sortOrderLocked?: boolean;
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
+            hasCoverImage?: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
             aniListId?: number;
@@ -25922,6 +27062,11 @@ export interface components {
             booksTime?: number;
             /** Format: float */
             mangaTime?: number;
+        };
+        UndoKoboRemoveBookDto: {
+            /** Format: int32 */
+            syncPointId?: number;
+            undoBookIds?: number[] | null;
         };
         UpcomingTaskDto: {
             taskId: string | null;
@@ -25999,8 +27144,8 @@ export interface components {
         };
         UpdateClientDeviceNameDto: {
             /** Format: int32 */
-            deviceId?: number;
-            name?: string | null;
+            deviceId: number;
+            name: string;
         };
         UpdateDefaultThemeDto: {
             /** Format: int32 */
@@ -26303,9 +27448,7 @@ export interface components {
             /** Format: date-time */
             createdUtc?: string;
             authKeys?: components["schemas"]["AuthKeyDto"][] | null;
-            coverImage?: string | null;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
+            hasCoverImage?: boolean;
         };
         UserParams: {
             /** Format: int32 */
@@ -26504,10 +27647,8 @@ export interface components {
             avgHoursToRead?: number;
             /** Format: int64 */
             wordCount?: number;
-            coverImage?: string | null;
             coverImageLocked?: boolean;
-            primaryColor?: string | null;
-            secondaryColor?: string | null;
+            hasCoverImage?: boolean;
             /** Format: int32 */
             aniListId?: number;
             /** Format: int64 */
