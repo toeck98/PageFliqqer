@@ -16,6 +16,12 @@ const variants = {
 	'native-windows': read('deploy/native-windows/Caddyfile')
 };
 
+/** Alle ausgelieferten Caddyfiles, auch das für Staging. */
+const allCaddyfiles = { ...variants, staging: read('deploy/docker/Caddyfile.staging') };
+
+/** Der globale Optionsblock: "{" allein auf einer Zeile bis zur ersten "}" am Zeilenanfang. */
+const globalBlock = (text: string) => /^\{\n[\s\S]*?\n\}$/m.exec(text)?.[0] ?? '';
+
 /** Regeln ohne Kommentare und Leerzeilen; Pfade der Varianten durch Platzhalter ersetzt. */
 function rules(text: string): string[] {
 	return text
@@ -71,10 +77,35 @@ describe('Native Caddyfiles: Zusammenbau', () => {
 		expect(text).toContain('root * {$READER_WEB_ROOT}');
 	});
 
-	it.each(Object.entries(variants))('%s: Zugriffsprotokolle bleiben aus', (_name, text) => {
-		// Weder ein log-Block noch eine Ausgabe des Auth Keys; nur log_skip für die Bildabrufe ist erlaubt.
-		expect(text).not.toMatch(/^\s*log\s*(\{|$)/m);
+	it.each(Object.entries(allCaddyfiles))('%s: Zugriffsprotokolle bleiben aus', (_name, text) => {
+		// Der einzige log-Block ist der Filter des Standardprotokolls im globalen Block; ein "log" in einem
+		// Site-Block würde das Zugriffsprotokoll einschalten.
+		const outside = text.replace(globalBlock(text), '');
+		expect(outside).not.toMatch(/^\s*log(\s+\S+)?\s*(\{|$)/m);
 		expect(text).not.toMatch(/^\s*output\b/m);
+	});
+
+	it.each(Object.entries(allCaddyfiles))(
+		'%s: entfernt den Auth Key aus dem Fehlerprotokoll (S-01)',
+		(_name, text) => {
+			const global = globalBlock(text);
+			expect(text.match(/^\s*log \{$/gm)).toHaveLength(1);
+			expect(global).toContain('format filter {');
+			expect(global).toMatch(/^\s*request>headers>X-Api-Key delete$/m);
+			expect(global).toMatch(/request>uri query \{\s*delete apiKey\s*\}/);
+		}
+	);
+
+	it.each([
+		'deploy/docker/entrypoint.sh',
+		'deploy/native-linux/render-config.sh',
+		'deploy/native-windows/New-ReaderConfig.ps1'
+	])('%s: erzeugt keinen zweiten log-Block oder globalen Block', (path) => {
+		// global.caddy wird in den globalen Block importiert und darf deshalb nur Optionen wie email enthalten.
+		const script = read(path);
+		expect(script).not.toMatch(/\blog\s*\{/);
+		expect(script).not.toContain('format filter');
+		expect(script).not.toContain('admin off');
 	});
 
 	it('Windows: die Umgebungsvariablen aus dem Caddyfile erzeugt New-ReaderConfig.ps1', () => {

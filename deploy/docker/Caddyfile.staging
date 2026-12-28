@@ -10,6 +10,20 @@
 
 {
 	admin off
+	# Auch ohne Zugriffsprotokoll schreibt Caddy bei Fehlern (z. B. Kavita nicht erreichbar, http.log.error) die
+	# Anfrage samt Headern und URI ins Standardprotokoll. Der Filter entfernt den Auth Key daraus (S-01,
+	# docs/security-review.md). "wrap json" ist das Format, das Caddy ohne Terminal ohnehin verwendet.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Api-Key delete
+				request>uri query {
+					delete apiKey
+				}
+			}
+		}
+	}
 }
 
 {$READER_SITE_ADDRESS::80} {
@@ -17,7 +31,7 @@
 
 	# Allowlist laut plan.yaml (architecture.proxy.api_allowlist). path_regexp vergleicht
 	# unter Beachtung der Groß-/Kleinschreibung (der path-Matcher von Caddy täte das nicht).
-	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$))
+	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|ReadingList(/|$)|want-to-read(/|$))
 
 	header {
 		X-Content-Type-Options nosniff

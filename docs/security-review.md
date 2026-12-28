@@ -1,6 +1,8 @@
 # Sicherheitsprüfung P8 (T-804)
 
 Referenz: `T-804`, `NFR-04`, `NFR-05`, `NFR-09`, `D-05`, `D-06`. Stand: 2026-11-14, Branch `agent/p8-hardening`.
+Nachtrag 2026-12-28 zu S-01 und S-02, Branch `fix/s01-s02-caddy-hardening`; die übrigen Befunde wurden dabei nicht neu
+geprüft.
 
 ## Wie geprüft wurde, und was nicht
 
@@ -9,6 +11,8 @@ Tests. Sie ist **kein Penetrationstest** und wurde **nicht gegen eine laufende P
 
 - Caddy konnte in der Entwicklungsumgebung nicht gestartet werden (kein Caddy, kein Container-Image verfügbar). Die
   Caddyfiles sind nur durch Textprüfung in Vitest abgedeckt, **nicht von Caddy selbst eingelesen** (`caddy validate`).
+  Das gilt auch für den Nachtrag vom 2026-12-28: `caddy` ist nicht installiert, und ein Container stand nicht zur
+  Verfügung. `caddy validate` wurde **nicht ausgeführt**, der Live-Test zu S-01 **nicht gemessen**.
 - Der E2E-Lauf mit WebKit (`apps/web/e2e/security.spec.ts`), der die CSP gegen den lokalen Proxy prüft, wurde in dieser
   Sitzung **nicht ausgeführt**; die CI führt ihn bei jedem Pull Request aus.
 - Auf einem iPad und gegen einen echten Kavita-Server wurde nichts gemessen („nicht gemessen“).
@@ -19,26 +23,26 @@ oder ein dokumentierter Schutz fehlt; **niedrig** = Härtung, geringe Auswirkung
 
 ## Ergebnis in Kürze
 
-| Abnahmekriterium                                       | Ergebnis                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keine offenen Befunde mit hoher Schwere                | Nach dieser Durchsicht **keine** Befunde mit hoher Schwere offen. Mittlere Befunde sind offen: S-01 (Prüfung mit laufendem Caddy nötig), der Rest von S-02 (Entscheidung des Auftraggebers), S-04 und S-05 (Einstellungen auf GitHub).                                                    |
-| Allowlist enthält keinen Pfad, den die App nicht nutzt | **Teilweise erfüllt** (S-02): Drei unbenutzte Gruppen wurden entfernt. Zwei (`Rating/`, `Annotation`) bleiben, weil der Plan sie als optionale Vertragsendpunkte verlangt; Entscheidung des Auftraggebers nötig. Ein Test hält den Zustand fest. Restrisiko: Gruppen sind Präfixe (S-03). |
+| Abnahmekriterium                                       | Ergebnis                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keine offenen Befunde mit hoher Schwere                | Nach dieser Durchsicht **keine** Befunde mit hoher Schwere offen. Mittlere Befunde sind offen: S-01 (umgesetzt, Prüfung mit Caddy steht aus), S-04 und S-05 (Einstellungen auf GitHub).                                         |
+| Allowlist enthält keinen Pfad, den die App nicht nutzt | **Auf Ebene der Gruppen erfüllt** (S-02 behoben): Alle fünf unbenutzten Gruppen wurden entfernt, ein Test lässt keine Ausnahme mehr zu. Restrisiko: Gruppen sind Präfixe und geben mehr Pfade frei, als die App aufruft (S-03). |
 
 ## Befunde
 
-| ID   | Schwere | Status                                    | Befund                                                                                                                                    |
-| ---- | ------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| S-01 | mittel  | **offen, nicht reproduziert**             | Caddy kann bei Fehlern des Upstreams die Anfrage samt Header `X-Api-Key` und Query `apiKey` ins Fehlerprotokoll schreiben                 |
-| S-02 | mittel  | **teilweise behoben, Entscheidung offen** | Allowlist enthielt fünf Gruppen, die die App nicht aufruft; drei entfernt, zwei (`Rating/`, `Annotation`) bleiben wegen des Plan-Vertrags |
-| S-03 | niedrig | offen (Empfehlung)                        | Allowlist-Gruppen sind Präfixe und lassen mehr Endpunkte zu als die App nutzt                                                             |
-| S-04 | mittel  | **offen** (Einstellung auf GitHub)        | Dependabot-Sicherheitsmeldungen und Code Scanning sind für das Repository nicht aktiv                                                     |
-| S-05 | mittel  | **offen** (Einstellung auf GitHub)        | Ruleset für den Hauptzweig nicht angewendet; Standardzweig ist `agent/p0-foundation`, Workflows erwarten `main`                           |
-| S-06 | niedrig | offen (Empfehlung)                        | Workflow `kavita-api-drift` verarbeitet fremde Daten mit Schreibrechten                                                                   |
-| S-07 | niedrig | offen (Empfehlung)                        | Docker-Updater prüft keine Image-Signatur; Herkunftsnachweise privater Repositories ungeklärt                                             |
-| S-08 | niedrig | offen                                     | `pnpm audit --prod`: zwei Meldungen (moderate, low) in Build-Werkzeugen                                                                   |
-| S-09 | Hinweis | –                                         | Header: kein `Permissions-Policy`, HSTS ohne `includeSubDomains`; Reader-Container läuft als root                                         |
+| ID   | Schwere | Status                             | Befund                                                                                                                    |
+| ---- | ------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| S-01 | mittel  | **umgesetzt, Prüfung offen**       | Caddy kann bei Fehlern des Upstreams die Anfrage samt Header `X-Api-Key` und Query `apiKey` ins Fehlerprotokoll schreiben |
+| S-02 | mittel  | **behoben**                        | Allowlist enthielt fünf Gruppen, die die App nicht aufruft; alle entfernt                                                 |
+| S-03 | niedrig | offen (Empfehlung)                 | Allowlist-Gruppen sind Präfixe und lassen mehr Endpunkte zu als die App nutzt                                             |
+| S-04 | mittel  | **offen** (Einstellung auf GitHub) | Dependabot-Sicherheitsmeldungen und Code Scanning sind für das Repository nicht aktiv                                     |
+| S-05 | mittel  | **offen** (Einstellung auf GitHub) | Ruleset für den Hauptzweig nicht angewendet; Standardzweig ist `agent/p0-foundation`, Workflows erwarten `main`           |
+| S-06 | niedrig | offen (Empfehlung)                 | Workflow `kavita-api-drift` verarbeitet fremde Daten mit Schreibrechten                                                   |
+| S-07 | niedrig | offen (Empfehlung)                 | Docker-Updater prüft keine Image-Signatur; Herkunftsnachweise privater Repositories ungeklärt                             |
+| S-08 | niedrig | offen                              | `pnpm audit --prod`: zwei Meldungen (moderate, low) in Build-Werkzeugen                                                   |
+| S-09 | Hinweis | –                                  | Header: kein `Permissions-Policy`, HSTS ohne `includeSubDomains`; Reader-Container läuft als root                         |
 
-### S-01 – Auth Key im Fehlerprotokoll von Caddy (mittel, offen)
+### S-01 – Auth Key im Fehlerprotokoll von Caddy (mittel, umgesetzt, Prüfung offen)
 
 **Beobachtung/Annahme.** Der Auth Key gelangt über den Header `x-api-key` zu Caddy; für `/api/Reader/image` und
 `/api/Reader/thumbnail` setzt Caddy ihn zusätzlich in den Query (`apiKey`). Zugriffsprotokolle sind aus, und für die
@@ -54,62 +58,84 @@ bekannt ist, und ist vor einer Entscheidung zu prüfen.
 **Auswirkung.** Nur Personen mit Zugriff auf Docker-Logs bzw. das Journal des Servers können den Schlüssel lesen; der
 Schlüssel erlaubt Zugriff auf die Kavita-Daten dieses Nutzers (Lesen und Lesestand). Daher mittel, nicht hoch.
 
-**Prüfung.** Kavita stoppen, `curl -H 'x-api-key: TESTKEY0123456789' 'https://<host>/api/Reader/image?chapterId=1&page=0'`
-aufrufen, danach `docker compose logs reader` bzw. `journalctl -u caddy` nach `TESTKEY` durchsuchen.
-
-**Vorschlag zur Behebung (nicht übernommen, weil hier nicht verifizierbar).** Im globalen Block aller drei Caddyfiles
-das Standardprotokoll filtern; die Syntax ist vor der Übernahme mit `caddy validate` zu prüfen:
+**Umgesetzt (2026-12-28).** Der globale Block aller vier Caddyfiles (`deploy/docker/Caddyfile`, `Caddyfile.staging`,
+`deploy/native-linux/Caddyfile`, `deploy/native-windows/Caddyfile`) filtert das Standardprotokoll:
 
 ```
-{
-	admin off
-	log {
-		format filter {
-			wrap console
-			fields {
-				request>headers>X-Api-Key delete
-				request>uri query {
-					delete apiKey
-				}
+log {
+	format filter {
+		wrap json
+		fields {
+			request>headers>X-Api-Key delete
+			request>uri query {
+				delete apiKey
 			}
 		}
 	}
 }
 ```
 
-Ein ungeprüfter Eingriff in das produktive Caddyfile könnte den Start verhindern; deshalb steht die Änderung nicht im
-Code. Nach der Übernahme gehören ein Test (`caddyfile.test.ts`: Block vorhanden) und die oben beschriebene Prüfung dazu.
-Bis dahin: Zugriff auf die Protokolle des Servers beschränken und Protokolle nicht an Dritte weitergeben.
+- `wrap json` statt `wrap console` aus dem früheren Vorschlag: Ohne Terminal (Docker, journald, Windows-Dienst)
+  protokolliert Caddy ohnehin als JSON, das Format ändert sich also nicht.
+- Der Block steht fest in den Caddyfiles. Die erzeugte `global.caddy` wird in denselben globalen Block importiert und
+  enthält weiterhin nur `email`; es entsteht kein zweiter Block. Die Skripte zur Konfiguration sind unverändert.
+- Die Tests (`caddyfile.test.ts`, `caddyfile-variants.test.ts`) prüfen nur den Text, nicht das Verhalten von Caddy.
 
-### S-02 – Allowlist zu breit (mittel, teilweise behoben)
+**Noch offen.** `caddy validate` wurde **nicht ausgeführt**, der Live-Test **nicht gemessen** (kein Caddy vorhanden).
+Die CI startet Caddy nicht, und der Release-Workflow baut das Image, ohne es zu starten. Ein Syntaxfehler fiele erst
+beim Start auf (`entrypoint.sh` bricht dann ab). Deshalb **vor dem Zusammenführen** prüfen, z. B.:
+
+```
+docker build -f deploy/docker/Dockerfile -t reader-s01 .
+docker run --rm -e TLS_MODE=off -e KAVITA_UPSTREAM=http://127.0.0.1:9 -p 8080:80 reader-s01
+```
+
+Das Startskript führt `caddy validate` selbst aus; `KAVITA_UPSTREAM` zeigt absichtlich ins Leere. Danach in einer
+zweiten Konsole mit einem erfundenen Schlüssel aufrufen und die Ausgabe des Containers nach `TESTKEY` durchsuchen
+(erwartet: Fehlereinträge ohne Treffer):
+
+```
+curl -H 'x-api-key: TESTKEY0123456789' 'http://127.0.0.1:8080/api/Reader/image?chapterId=1&page=0'
+curl -H 'x-api-key: TESTKEY0123456789' 'http://127.0.0.1:8080/api/Library/libraries?apiKey=TESTKEY0123456789'
+```
+
+**Mögliches Restrisiko: OPDS (nicht geprüft).** Mit `OPDS_KAVITA=on` setzt Caddy den Schlüssel in den **Pfad**
+(`/api/opds/<Schlüssel>/…`). Der Filter entfernt Header und Query-Parameter, keine Pfadteile. Nach unserem
+Kenntnisstand enthält `http.log.error` die ursprüngliche Anfrage vor dem Umschreiben; Meldungen von `reverse_proxy`
+selbst (z. B. bei abgebrochener Antwort oder im Debug-Level) könnten aber die weitergeleitete URI enthalten. Die
+Prüfung deshalb mit `-e OPDS_KAVITA=on` und `http://127.0.0.1:8080/opds/kavita/` wiederholen.
+
+**Bestehende Installationen.** Docker erhält das Caddyfile mit dem neuen Image. Die nativen Update-Skripte tauschen
+das Caddyfile **nicht** aus: `install.sh` bzw. `Install-Reader.ps1` aus der neuen Version erneut ausführen.
+
+Bis zur Prüfung: Zugriff auf die Protokolle des Servers beschränken und Protokolle nicht an Dritte weitergeben. Bereits
+geschriebene Protokolle können Schlüssel enthalten; der Filter wirkt nicht rückwirkend.
+
+### S-02 – Allowlist zu breit (mittel, behoben)
 
 Abgleich der Allowlist (`architecture.proxy.api_allowlist`, vier Caddyfiles) mit den Pfaden, die der Client
 (`packages/kavita-api/src/api.ts`) und die Web-App tatsächlich aufrufen, sowie mit `architecture.api_contract`:
 
-| Gruppe der Allowlist                                            | Von der App genutzt?                                                                                                                                                                                                                                 |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Health`, `Plugin/`, `Server/server-info-slim`                  | ja (`/api/Health`, `/api/Plugin/authkey-expires`, `/api/Server/server-info-slim`)                                                                                                                                                                    |
-| `Account/refresh-account`, `Library/libraries`                  | ja                                                                                                                                                                                                                                                   |
-| `Series/`, `Search/`, `Image/`, `Reader/`, `Book/`, `Download/` | ja (jeweils mehrere Endpunkte)                                                                                                                                                                                                                       |
-| `Collection`, `ReadingList`, `want-to-read`                     | ja                                                                                                                                                                                                                                                   |
-| `Volume`, `Chapter`                                             | **nein**, entfernt (nicht im Vertrag; Bänden und Kapiteln begegnet die App über `Series/volumes` und `Reader/…`)                                                                                                                                     |
-| `reading-profile`                                               | **nein**, entfernt (nicht im Vertrag; Übernahme von Reading Profiles ist eine optionale, nicht umgesetzte Aufgabe)                                                                                                                                   |
-| `Rating/`, `Annotation`                                         | **nein, aber geblieben:** Die Endpunkte A-47 bis A-52 stehen im Vertrag (`architecture.api_contract`, „optional“), und `pnpm plan:validate` verlangt jeden Vertragsendpunkt in der Allowlist. Sie gehören zu Funktionen, die noch nicht gebaut sind. |
+| Gruppe der Allowlist                                            | Von der App genutzt?                                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Health`, `Plugin/`, `Server/server-info-slim`                  | ja (`/api/Health`, `/api/Plugin/authkey-expires`, `/api/Server/server-info-slim`)                                  |
+| `Account/refresh-account`, `Library/libraries`                  | ja                                                                                                                 |
+| `Series/`, `Search/`, `Image/`, `Reader/`, `Book/`, `Download/` | ja (jeweils mehrere Endpunkte)                                                                                     |
+| `Collection`, `ReadingList`, `want-to-read`                     | ja                                                                                                                 |
+| `Volume`, `Chapter`                                             | **nein**, entfernt (nicht im Vertrag; Bänden und Kapiteln begegnet die App über `Series/volumes` und `Reader/…`)   |
+| `reading-profile`                                               | **nein**, entfernt (nicht im Vertrag; Übernahme von Reading Profiles ist eine optionale, nicht umgesetzte Aufgabe) |
+| `Rating/`, `Annotation`                                         | **nein**, entfernt am 2026-12-28 samt den optionalen Vertragsendpunkten A-47 bis A-52                              |
 
-**Entscheidung offen (Auftraggeber):** Entweder A-47 bis A-52 aus dem Vertrag nehmen und `Rating/` und `Annotation` aus
-Allowlist und Caddyfiles entfernen (dann ist das Abnahmekriterium vollständig erfüllt; `allowlist.test.ts` verlangt dann in
-der Ausnahmeliste keine Einträge mehr), oder die Freigabe bis zur Umsetzung der Funktionen bewusst behalten. Beide Gruppen
-enthalten schreibende Endpunkte (`POST`, `DELETE`); solange die Funktionen fehlen, öffnet die Freigabe ohne Nutzen eine
-zusätzliche Fläche, begrenzt nur durch die Rechte des Auth Keys in Kavita. Ich habe den Vertrag nicht ohne Rückfrage
-verändert.
+**Behoben (2026-12-28, Entscheidung des Auftraggebers).** A-47 bis A-52 sind aus `architecture.api_contract` entfernt,
+`/api/Rating/` und `/api/Annotation` aus `architecture.proxy.api_allowlist` und allen vier Caddyfiles. Damit entfallen
+auch die schreibenden Endpunkte (`POST`, `DELETE`) dieser Gruppen. Die Outbox-Arten `rating` und `annotation` bleiben in
+Schema und Sicherung, damit bestehende Daten kompatibel bleiben. Wer die Funktionen baut (T-613, T-614), muss
+Endpunkte, Allowlist und Caddyfiles wieder ergänzen.
 
-Geändert: `deploy/docker/Caddyfile`, `Caddyfile.staging`, `deploy/native-linux/Caddyfile`,
-`deploy/native-windows/Caddyfile`, `plan/plan.yaml` und `caddyfile.test.ts`. Neuer Test
-`packages/kavita-api/src/allowlist.test.ts` (läuft mit `pnpm test`): Jeder im Quelltext gefundene Pfad ist freigegeben,
-jede Gruppe wird von mindestens einem Pfad genutzt (Ausnahme: ausdrücklich `Rating` und `Annotation`, nur solange sie im
-Vertrag ausschließlich als „optional“ stehen), plan.yaml und alle Caddyfiles nennen dieselben Gruppen, und jeder genutzte
-Pfad steht in `architecture.api_contract` (NFR-12). Wer später die Funktionen baut, braucht keine Änderung an der Liste;
-wer eine neue Gruppe freigibt, muss sie nutzen oder in den Vertrag aufnehmen.
+Geändert in T-804 und im Nachtrag: die vier Caddyfiles, `plan/plan.yaml` und `caddyfile.test.ts`. Der Test
+`packages/kavita-api/src/allowlist.test.ts` (läuft mit `pnpm test`) prüft: Jeder im Quelltext gefundene Pfad ist
+freigegeben, jede Gruppe wird von mindestens einem Pfad genutzt (ohne Ausnahme), plan.yaml und alle vier Caddyfiles
+nennen dieselben Gruppen, und jeder genutzte Pfad steht in `architecture.api_contract` (NFR-12).
 
 Nicht Teil des Abgleichs: der Übersetzungsdienst; er spricht Kavita direkt über `KAVITA_UPSTREAM` an, nicht über die
 Allowlist.
@@ -254,8 +280,8 @@ Keine Auswirkung auf die ausgelieferte App erkennbar; bei einer neuen Version vo
 
 ## Offene Punkte für den Betreiber (Zusammenfassung)
 
-1. S-01 prüfen (Fehlerprotokoll von Caddy) und ggf. den Filterblock übernehmen.
-   S-02 entscheiden: Rating/Annotation aus Vertrag und Allowlist nehmen oder bewusst behalten.
+1. S-01 prüfen: `caddy validate` und Live-Test (Fehlerprotokoll von Caddy, auch mit OPDS); native Installationen mit
+   dem Installationsskript aktualisieren.
 2. S-04: Dependabot-Alerts einschalten; Code Scanning, sobald möglich.
 3. S-05: `main` als Standardzweig anlegen, Ruleset anwenden.
 4. S-07: Entscheiden, ob `--skip-attestation` nötig ist (hängt vom Tarif ab).

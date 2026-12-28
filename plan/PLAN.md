@@ -556,9 +556,9 @@ flowchart LR
 | `/opds/{name}/*` | Eintrag aus OPDS_UPSTREAMS | nur konfigurierte Namen, alles andere 404 |
 | `/*` | statische Dateien | unbekannte Pfade liefern die SPA-Fallback-Seite |
 
-Freigegebene API-Präfixe: `/api/Health`, `/api/Plugin/`, `/api/Server/server-info-slim`, `/api/Account/refresh-account`, `/api/Library/libraries`, `/api/Series/`, `/api/Search/`, `/api/Image/`, `/api/Reader/`, `/api/Book/`, `/api/Download/`, `/api/Collection`, `/api/Rating/`, `/api/Annotation`, `/api/ReadingList`, `/api/want-to-read`
+Freigegebene API-Präfixe: `/api/Health`, `/api/Plugin/`, `/api/Server/server-info-slim`, `/api/Account/refresh-account`, `/api/Library/libraries`, `/api/Series/`, `/api/Search/`, `/api/Image/`, `/api/Reader/`, `/api/Book/`, `/api/Download/`, `/api/Collection`, `/api/ReadingList`, `/api/want-to-read`
 
-Caddy vergleicht Pfade unter Beachtung der Groß-/Kleinschreibung; der Client verwendet exakt die Schreibweise der openapi.json. Die Liste enthält nur Gruppen, aus denen die App mindestens einen Endpunkt aufruft, mit einer Ausnahme (T-804, Test packages/kavita-api/src/allowlist.test.ts gleicht sie mit dem Quelltext ab): Rating/ und Annotation stehen im Vertrag als optionale Endpunkte (A-47 bis A-52), die der Validator (plan:validate) in der Liste verlangt, die App ruft sie aber noch nicht auf. Wer diese Funktionen nicht bauen will, nimmt A-47 bis A-52 aus dem Vertrag und die beiden Gruppen aus der Liste und aus allen Caddyfiles. Volume, Chapter und reading-profile wurden in T-804 entfernt (nicht im Vertrag, nicht genutzt).
+Caddy vergleicht Pfade unter Beachtung der Groß-/Kleinschreibung; der Client verwendet exakt die Schreibweise der openapi.json. Die Liste enthält nur Gruppen, aus denen die App mindestens einen Endpunkt aufruft (Test packages/kavita-api/src/allowlist.test.ts gleicht sie mit dem Quelltext ab). Volume, Chapter und reading-profile (T-804) sowie Rating/ und Annotation (S-02, mit den früheren optionalen Vertragsendpunkten, siehe docs/security-review.md) wurden entfernt. Wer Bewertungen (T-613) oder EPUB-Markierungen (T-614) baut, nimmt Endpunkte und Gruppe wieder auf.
 
 | Cache-Regel für | Header |
 | --- | --- |
@@ -644,12 +644,6 @@ Geprüft gegen: Kavita openapi.json, Branch develop, Version 0.9.1.22, abgerufen
 | A-44 | POST | `/api/ReadingList/update-by-chapter` | Body UpdateReadingListByChapterDto | Kapitel zur Leseliste hinzufügen (Bearbeiten, optional) |
 | A-45 | POST | `/api/ReadingList/update-position` | Body UpdateReadingListPosition | Eintrag verschieben (Bearbeiten, optional) |
 | A-46 | POST | `/api/ReadingList/delete-item` | Body UpdateReadingListPosition | Eintrag entfernen (Bearbeiten, optional) |
-| A-47 | POST | `/api/Rating/series` | Body UpdateRatingDto | Serie bewerten (optional) |
-| A-48 | POST | `/api/Rating/chapter` | Body UpdateRatingDto | Kapitel bewerten (optional) |
-| A-49 | GET | `/api/Annotation/all` | chapterId | EPUB-Markierungen eines Kapitels (optional) |
-| A-50 | POST | `/api/Annotation/create` | Body AnnotationDto | EPUB-Markierung anlegen (optional) |
-| A-51 | POST | `/api/Annotation/update` | Body AnnotationDto | EPUB-Markierung ändern (optional) |
-| A-52 | DELETE | `/api/Annotation` | annotationId | EPUB-Markierung löschen (optional) |
 | A-53 | POST | `/api/Reader/mark-read` | Body MarkReadDto {seriesId} | Serie als gelesen markieren (T-606) |
 | A-54 | POST | `/api/Reader/mark-unread` | Body MarkReadDto {seriesId} | Serie als ungelesen markieren (T-606) |
 | A-55 | POST | `/api/Reader/mark-volume-read` | Body MarkVolumeReadDto {seriesId, volumeId} | Band als gelesen markieren (T-606) |
@@ -1953,7 +1947,7 @@ Abnahme:
 
 #### T-613 Bewerten am Ende (optional)
 
-Auf der Zwischenseite nach dem letzten Kapitel einer Serie oder dem letzten Listeneintrag eine Sterne-Abfrage mit 'Überspringen'. Senden über A-47 bzw. A-48, offline als Outbox-Eintrag der Art rating. Abschaltbar in den Einstellungen.
+Auf der Zwischenseite nach dem letzten Kapitel einer Serie oder dem letzten Listeneintrag eine Sterne-Abfrage mit 'Überspringen'. Senden über POST /api/Rating/series bzw. /api/Rating/chapter, offline als Outbox-Eintrag der Art rating. Abschaltbar in den Einstellungen. Vorher die Endpunkte in architecture.api_contract und die Gruppe in der Proxy-Allowlist samt Caddyfiles wieder aufnehmen (S-02).
 
 Ergebnisse: `apps/web/src/lib/reader/RatingPrompt.svelte`, `apps/web/src/lib/sync/rating.ts`
 
@@ -1963,7 +1957,7 @@ Abnahme:
 
 #### T-614 Markierungen in EPUBs (optional)
 
-Zuerst klären, wie Kavita Markierungen ablegt (AnnotationDto mit xPath, endingXPath, selectedText) und ob sich das mit der Positionslogik aus T-506 deckt. Dann: Textauswahl im EPUB-Viewer markieren, Notiz, Liste der Markierungen; Laden über A-49, Anlegen, Ändern und Löschen über A-50 bis A-52, offline als Outbox-Einträge der Art annotation.
+Zuerst klären, wie Kavita Markierungen ablegt (AnnotationDto mit xPath, endingXPath, selectedText) und ob sich das mit der Positionslogik aus T-506 deckt. Dann: Textauswahl im EPUB-Viewer markieren, Notiz, Liste der Markierungen; Laden über GET /api/Annotation/all, Anlegen, Ändern und Löschen über /api/Annotation/create, /api/Annotation/update und DELETE /api/Annotation, offline als Outbox-Einträge der Art annotation. Vorher die Endpunkte in architecture.api_contract und die Gruppe in der Proxy-Allowlist samt Caddyfiles wieder aufnehmen (S-02).
 
 Ergebnisse: `apps/web/src/lib/epub/annotations.ts`, `apps/web/src/lib/epub/AnnotationSheet.svelte`
 
@@ -2166,7 +2160,7 @@ Abnahme:
 - Keine offenen Befunde mit hoher Schwere.
 - Allowlist enthält keinen Pfad, den die App nicht nutzt.
 
-Hinweis: Durchsicht von Quelltext, Konfiguration, Workflows und GitHub-Einstellungen abgeschlossen (docs/security-review.md); kein Penetrationstest, kein laufender Caddy, kein Gerät. Allowlist um drei unbenutzte Gruppen bereinigt (S-02, Test packages/kavita-api/src/allowlist.test.ts); Rating/ und Annotation bleiben, weil der Vertrag sie als optional enthält und plan:validate sie verlangt (Kriterium "keinen ungenutzten Pfad" damit nur teilweise erfüllt, Entscheidung offen). Keine offenen Befunde hoher Schwere. Offen, mittlere Schwere: S-01 (Auth Key im Fehlerprotokoll von Caddy möglich, nicht reproduziert), S-04 (Dependabot-Alerts und Code Scanning nicht aktiv), S-05 (Ruleset nicht angewendet, Standardzweig nicht main). CodeQL- und Dependabot-Befunde waren nicht einsehbar. CSP im Betrieb auf dem iPad nicht gemessen.
+Hinweis: Durchsicht von Quelltext, Konfiguration, Workflows und GitHub-Einstellungen abgeschlossen (docs/security-review.md); kein Penetrationstest, kein laufender Caddy, kein Gerät. Allowlist um fünf unbenutzte Gruppen bereinigt (S-02, behoben; Test packages/kavita-api/src/allowlist.test.ts). Keine offenen Befunde hoher Schwere. S-01 (Auth Key im Fehlerprotokoll von Caddy): Log-Filter in allen Caddyfiles eingebaut, aber weder mit caddy validate noch gegen einen laufenden Caddy geprüft. Offen, mittlere Schwere: S-04 (Dependabot-Alerts und Code Scanning nicht aktiv), S-05 (Ruleset nicht angewendet, Standardzweig nicht main). CodeQL- und Dependabot-Befunde waren nicht einsehbar. CSP im Betrieb auf dem iPad nicht gemessen.
 
 #### T-805 Leistung und Speicher auf dem iPad messen
 

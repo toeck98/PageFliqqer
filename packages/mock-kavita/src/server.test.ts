@@ -355,7 +355,7 @@ describe('Vertrag', () => {
 			method: m[2] as string,
 			path: (m[3] ?? m[4]) as string
 		}));
-		expect(eps.length).toBe(59);
+		expect(eps.length).toBe(53);
 		const missing: string[] = [];
 		for (const e of eps) {
 			const path = e.path.replace('{seriesId}', '1').replace('{chapterId}', '401');
