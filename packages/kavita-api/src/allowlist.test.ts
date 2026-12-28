@@ -69,6 +69,7 @@ const groupName = (alternative: string) => alternative.replace(/[($].*$/, '').re
 
 const files = [
 	'deploy/docker/Caddyfile',
+	'deploy/docker/Caddyfile.staging',
 	'deploy/native-linux/Caddyfile',
 	'deploy/native-windows/Caddyfile'
 ];
@@ -88,36 +89,17 @@ describe('Allowlist gegen die tatsächlich genutzten Endpunkte (T-804)', () => {
 		expect(blocked).toEqual([]);
 	});
 
-	// Ausnahme: Gruppen, deren Endpunkte im Vertrag ausschließlich als "optional" stehen (Rating A-47/A-48, Annotation
-	// A-49 bis A-52). Der Plan-Validator verlangt jeden Vertragsendpunkt in der Allowlist; die App ruft diese noch nicht auf.
-	// Die Ausnahme ist hier ausdrücklich benannt, damit keine weitere Gruppe unbemerkt dazukommt.
-	const optionalOnlyGroups = (): string[] => {
-		const plan = parse(readFileSync(join(root, 'plan/plan.yaml'), 'utf8')) as {
-			architecture: { api_contract: { endpoints: { path: string; purpose: string }[] } };
-		};
-		const byGroup = new Map<string, boolean[]>();
-		for (const e of plan.architecture.api_contract.endpoints) {
-			const group = e.path.replace(/^\/api\//, '').split('/')[0] ?? '';
-			byGroup.set(group, [...(byGroup.get(group) ?? []), /optional/.test(e.purpose)]);
-		}
-		return [...byGroup].filter(([, flags]) => flags.every(Boolean)).map(([group]) => group);
-	};
-
-	it.each(files)(
-		'%s: enthält keine Gruppe, die die App nicht nutzt (außer optionalen Vertragsgruppen)',
-		(file) => {
-			const { alternatives } = caddyAllowlist(file);
-			const unused = alternatives
-				.filter((alt) => {
-					const re = new RegExp(`^/api/(${alt})`);
-					return !used.some((p) => re.test(p.replace(/\{\}/g, '1')));
-				})
-				.map(groupName)
-				.sort();
-			expect(unused).toEqual(['Annotation', 'Rating']);
-			expect(optionalOnlyGroups()).toEqual(expect.arrayContaining(unused));
-		}
-	);
+	it.each(files)('%s: enthält keine Gruppe, die die App nicht nutzt', (file) => {
+		const { alternatives } = caddyAllowlist(file);
+		const unused = alternatives
+			.filter((alt) => {
+				const re = new RegExp(`^/api/(${alt})`);
+				return !used.some((p) => re.test(p.replace(/\{\}/g, '1')));
+			})
+			.map(groupName)
+			.sort();
+		expect(unused).toEqual([]);
+	});
 
 	it('plan.yaml (architecture.proxy.api_allowlist) und Caddyfile nennen dieselben Gruppen', () => {
 		const plan = parse(readFileSync(join(root, 'plan/plan.yaml'), 'utf8')) as {

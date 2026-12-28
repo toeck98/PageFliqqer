@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Prüft die Caddy-Konfiguration (T-103) ohne Caddy zu starten: Allowlist für /api/ und Aufteilung der CSP.
+// Prüft die Caddy-Konfiguration (T-103) ohne Caddy zu starten: Allowlist für /api/, Filter des Fehlerprotokolls
+// und Aufteilung der CSP.
 const caddyfile = readFileSync(
 	fileURLToPath(new URL('../../../../../deploy/docker/Caddyfile', import.meta.url)),
 	'utf8'
@@ -32,9 +33,6 @@ describe('Caddyfile: Allowlist für /api/', () => {
 		'/api/Book/12/book-page',
 		'/api/Download/chapter',
 		'/api/Collection',
-		// Optionale Endpunkte des Vertrags (A-47 bis A-52), die der Plan-Validator in der Allowlist verlangt.
-		'/api/Rating/overall',
-		'/api/Annotation',
 		'/api/ReadingList/lists',
 		'/api/want-to-read'
 	])('lässt %s durch', (path) => {
@@ -56,6 +54,10 @@ describe('Caddyfile: Allowlist für /api/', () => {
 		'/api/Volume/12',
 		'/api/Chapter',
 		'/api/reading-profile',
+		'/api/Rating/series',
+		'/api/Rating/chapter',
+		'/api/Annotation',
+		'/api/Annotation/all',
 		'/api/'
 	])('sperrt %s', (path) => {
 		expect(allowed.test(path)).toBe(false);
@@ -81,6 +83,23 @@ describe('Caddyfile: apiKey für Bildabrufe', () => {
 		expect(block).toContain('log_skip');
 		expect(block).toContain('uri query apiKey {http.request.header.x-api-key}');
 		expect(block).toContain('read_timeout 180s');
+	});
+});
+
+describe('Caddyfile: Auth Key im Fehlerprotokoll (S-01)', () => {
+	// Der globale Block ist der Block ohne Adresse.
+	const global = /^\{\n[\s\S]*?\n\}$/m.exec(caddyfile)?.[0] ?? '';
+
+	it('filtert das Standardprotokoll im globalen Block', () => {
+		expect(global).toMatch(/\n\tlog \{\n\t\tformat filter \{\n\t\t\twrap json\n\t\t\tfields \{/);
+	});
+
+	it('entfernt den Header X-Api-Key in der kanonischen Schreibweise', () => {
+		expect(global).toMatch(/^\s*request>headers>X-Api-Key delete$/m);
+	});
+
+	it('entfernt den Query-Parameter apiKey aus der URI', () => {
+		expect(global).toMatch(/request>uri query \{\s*delete apiKey\s*\}/);
 	});
 });
 

@@ -1,8 +1,9 @@
 # mock-kavita
 
-Mock-Kavita-Server für Entwicklung und CI (T-010). Beantwortet alle 59 Endpunkte aus
+Mock-Kavita-Server für Entwicklung und CI (T-010). Beantwortet alle 53 Endpunkte aus
 `plan/plan.yaml` (`architecture.api_contract`) mit **synthetischen** Daten; es steckt kein
 urheberrechtlich geschütztes Material darin (Seitenbilder werden aus Farbe und Seitenzahl erzeugt).
+Die Routen für `Rating` und `Annotation` bleiben für T-613/T-614 im Mock, stehen aber nicht im Vertrag.
 
 ```sh
 pnpm --filter mock-kavita start      # http://127.0.0.1:5001

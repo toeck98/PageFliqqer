@@ -16,6 +16,20 @@
 
 {
 	admin off
+	# Auch ohne Zugriffsprotokoll schreibt Caddy bei Fehlern (z. B. Kavita nicht erreichbar, http.log.error) die
+	# Anfrage samt Headern und URI ins Standardprotokoll. Der Filter entfernt den Auth Key daraus (S-01,
+	# docs/security-review.md). "wrap json" ist das Format, das Caddy ohne Terminal ohnehin verwendet.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Api-Key delete
+				request>uri query {
+					delete apiKey
+				}
+			}
+		}
+	}
 	# Enthält "email <ACME_EMAIL>" oder ist leer (von New-ReaderConfig.ps1 erzeugt).
 	import {$READER_CONFIG_DIR}/global.caddy
 }
@@ -44,7 +58,7 @@
 
 	# Allowlist laut plan.yaml (architecture.proxy.api_allowlist). path_regexp vergleicht
 	# unter Beachtung der Groß-/Kleinschreibung (der path-Matcher von Caddy täte das nicht).
-	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|Rating/|Annotation(/|$)|ReadingList(/|$)|want-to-read(/|$))
+	@kavita_api path_regexp kavita ^/api/(Health(/|$)|Plugin/|Server/server-info-slim$|Account/refresh-account$|Library/libraries$|Series/|Search/|Image/|Reader/|Book/|Download/|Collection(/|$)|ReadingList(/|$)|want-to-read(/|$))
 
 	# Kavita 0.9.1.4 (T-008, gemessen): /api/Reader/image und /api/Reader/thumbnail verlangen den Parameter
 	# apiKey im Query (nur mit Header x-api-key: 400, mit leerem apiKey: 401). Der Browser sendet weiterhin

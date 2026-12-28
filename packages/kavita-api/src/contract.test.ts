@@ -16,8 +16,8 @@ const contract = readPlanContract();
 const clone = (): OpenApiSpec => structuredClone(spec);
 
 describe('Vertrag gegen die eingecheckte openapi.json (NFR-12)', () => {
-	it('liest alle 59 Endpunkte aus plan.yaml', () => {
-		expect(contract).toHaveLength(59);
+	it('liest alle 53 Endpunkte aus plan.yaml', () => {
+		expect(contract).toHaveLength(53);
 		expect(contract[0]).toEqual({ id: 'A-01', method: 'GET', path: '/api/Health' });
 	});
 
@@ -33,9 +33,11 @@ describe('Vertrag gegen die eingecheckte openapi.json (NFR-12)', () => {
 
 	it('schlägt fehl, wenn nur die Methode eines Pfads fehlt', () => {
 		const broken = clone();
-		const item = broken.paths?.['/api/Annotation'];
-		delete item?.delete;
-		expect(findMissingEndpoints(broken, contract).map((e) => e.id)).toEqual(['A-52']);
+		// Der Pfad bleibt (mit DELETE) erhalten, nur das im Vertrag genutzte GET fehlt.
+		const item = broken.paths?.['/api/ReadingList'];
+		delete item?.get;
+		expect(item?.delete).toBeDefined();
+		expect(findMissingEndpoints(broken, contract).map((e) => e.id)).toEqual(['A-37']);
 	});
 
 	it('unterscheidet Groß- und Kleinschreibung der Pfade (wie die Allowlist in Caddy)', () => {
