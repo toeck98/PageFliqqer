@@ -6394,7 +6394,32 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
+        /**
+         * Dummy implementation of some tags endpoints (may happen when switching kavita servers)
+         *
+         *     Not intended for use beyond Kobo devices
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tagId: string;
+                    apiKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -22854,19 +22879,19 @@ export interface components {
     schemas: {
         ALMediaTitle: {
             englishTitle?: string | null;
-            romajiTitle?: string | null;
-            nativeTitle?: string | null;
-            preferredTitle?: string | null;
+            romajiTitle: string;
+            nativeTitle: string;
+            preferredTitle: string;
         };
         ActivitySnapshotDto: {
             /** Format: uuid */
-            bootId?: string;
+            bootId: string;
             /** Format: date-time */
-            startedUtc?: string;
+            startedUtc: string;
             running?: components["schemas"]["SignalRMessageDto"][] | null;
             scheduled?: components["schemas"]["ScheduledScanDto"][] | null;
             /** Format: int32 */
-            scheduledTotal?: number;
+            scheduledTotal: number;
             scheduledFolderScans?: components["schemas"]["ScheduledFolderScanDto"][] | null;
             upcoming?: components["schemas"]["UpcomingTaskDto"][] | null;
             recentJobs?: components["schemas"]["RecentJobDto"][] | null;
@@ -22895,7 +22920,7 @@ export interface components {
          */
         AgeRating: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | -1;
         AgeRatingDto: {
-            value?: components["schemas"]["AgeRating"];
+            value: components["schemas"]["AgeRating"];
             title: string | null;
         };
         AgeRestrictionDto: {
@@ -22904,7 +22929,7 @@ export interface components {
         };
         AnnotationDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             xPath: string | null;
             endingXPath?: string | null;
             selectedText?: string | null;
@@ -22914,12 +22939,12 @@ export interface components {
             chapterTitle?: string | null;
             context?: string | null;
             /** Format: int32 */
-            highlightCount?: number;
-            containsSpoiler?: boolean;
+            highlightCount: number;
+            containsSpoiler: boolean;
             /** Format: int32 */
-            pageNumber?: number;
+            pageNumber: number;
             /** Format: int32 */
-            selectedSlotIndex?: number;
+            selectedSlotIndex: number;
             likes?: number[] | null;
             seriesName?: string | null;
             libraryName?: string | null;
@@ -22934,22 +22959,22 @@ export interface components {
             /** Format: int32 */
             ownerUserId: number;
             ownerUsername?: string | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
         };
         AnnotationFilterDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            statements?: components["schemas"]["AnnotationFilterStatementDto"][] | null;
-            combination?: components["schemas"]["FilterCombination"];
+            statements: components["schemas"]["AnnotationFilterStatementDto"][];
+            combination: components["schemas"]["FilterCombination"];
             sortOptions?: components["schemas"]["AnnotationSortOptionDto"];
-            entityType?: components["schemas"]["FilterEntityType"];
+            entityType: components["schemas"]["FilterEntityType"];
             /** Format: int32 */
-            limitTo?: number;
+            limitTo: number;
         };
         /**
          * Format: int32
@@ -22967,8 +22992,8 @@ export interface components {
          */
         AnnotationFilterField: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
         AnnotationFilterStatementDto: {
-            comparison?: components["schemas"]["FilterComparison"];
-            field?: components["schemas"]["AnnotationFilterField"];
+            comparison: components["schemas"]["FilterComparison"];
+            field: components["schemas"]["AnnotationFilterField"];
             value?: string | null;
         };
         /**
@@ -22982,77 +23007,77 @@ export interface components {
          */
         AnnotationSortField: 1 | 2 | 3 | 4;
         AnnotationSortOptionDto: {
-            sortField?: components["schemas"]["AnnotationSortField"];
-            isAscending?: boolean;
+            sortField: components["schemas"]["AnnotationSortField"];
+            isAscending: boolean;
         };
         ApiUsageDto: {
-            apiName?: components["schemas"]["KavitaPlusApiName"];
+            apiName: components["schemas"]["KavitaPlusApiName"];
             /** Format: int64 */
-            lifetimeCount?: number;
+            lifetimeCount: number;
             /** Format: int64 */
-            last30DaysCount?: number;
+            last30DaysCount: number;
             dailyBuckets?: components["schemas"]["DailyBucketDto"][] | null;
         };
         AppUserCollectionDto: {
             /** Format: int32 */
-            id?: number;
-            title?: string | null;
+            id: number;
+            title: string;
             summary?: string | null;
-            promoted?: boolean;
-            ageRating?: components["schemas"]["AgeRating"];
+            promoted: boolean;
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: int32 */
-            itemCount?: number;
+            itemCount: number;
             owner?: string | null;
             /** Format: date-time */
-            lastSyncUtc?: string;
-            source?: components["schemas"]["ScrobbleProvider"];
+            lastSyncUtc: string;
+            source: components["schemas"]["ScrobbleProvider"];
             sourceUrl?: string | null;
             /** Format: int32 */
-            totalSourceCount?: number;
+            totalSourceCount: number;
             missingSeriesFromSource?: string | null;
-            hasCoverImage?: boolean;
-            coverImageLocked?: boolean;
+            hasCoverImage: boolean;
+            coverImageLocked: boolean;
         };
         AppUserKoboSyncPreferences: {
             /** Format: int32 */
-            syncItemLimit?: number;
-            forwardToKoboStore?: boolean;
-            createOnDeckCollection?: boolean;
-            librarySyncEnabled?: boolean;
+            syncItemLimit: number;
+            forwardToKoboStore: boolean;
+            createOnDeckCollection: boolean;
+            librarySyncEnabled: boolean;
             syncLibraries?: number[] | null;
-            readingListSyncEnabled?: boolean;
+            readingListSyncEnabled: boolean;
             syncReadingLists?: number[] | null;
-            collectionSyncEnabled?: boolean;
+            collectionSyncEnabled: boolean;
             syncCollections?: number[] | null;
             /** Format: int32 */
-            managedCollection?: number;
-            readonly hasManagedCollection?: boolean;
+            managedCollection: number;
+            readonly hasManagedCollection: boolean;
         };
         AppUserOpdsPreferences: {
-            embedProgressIndicator?: boolean;
-            includeContinueFrom?: boolean;
+            embedProgressIndicator: boolean;
+            includeContinueFrom: boolean;
         };
         AppUserSocialPreferences: {
-            shareReviews?: boolean;
-            shareAnnotations?: boolean;
-            viewOtherAnnotations?: boolean;
+            shareReviews: boolean;
+            shareAnnotations: boolean;
+            viewOtherAnnotations: boolean;
             socialLibraries?: number[] | null;
-            socialMaxAgeRating?: components["schemas"]["AgeRating"];
-            socialIncludeUnknowns?: boolean;
-            shareProfile?: boolean;
+            socialMaxAgeRating: components["schemas"]["AgeRating"];
+            socialIncludeUnknowns: boolean;
+            shareProfile: boolean;
         };
         AuditLogMatchExternalIdsParamsDto: {
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int64 */
-            mangaBakaId?: number;
-            mangaBakaEditionId?: string | null;
+            mangaBakaId: number;
+            mangaBakaEditionId: string;
             /** Format: int32 */
-            cbrId?: number;
+            cbrId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
         };
         /**
          * Format: int32
@@ -23077,16 +23102,16 @@ export interface components {
         AuditSubjectType: 0 | 1 | 2 | 3 | 4 | 5;
         AuthKeyDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             key: string | null;
             name: string | null;
             /** Format: date-time */
-            createdAtUtc?: string;
+            createdAtUtc: string;
             /** Format: date-time */
             expiresAtUtc?: string | null;
             /** Format: date-time */
             lastAccessedAtUtc?: string | null;
-            provider?: components["schemas"]["AuthKeyProvider"];
+            provider: components["schemas"]["AuthKeyProvider"];
         };
         AuthKeyExpiresAtDto: {
             /** Format: date-time */
@@ -23113,11 +23138,11 @@ export interface components {
         AuthenticationType: 0 | 1 | 2 | 3 | 4;
         AuthorChapterDto: {
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             title?: string | null;
         };
         AuthorityValidationDto: {
@@ -23138,24 +23163,24 @@ export interface components {
             title?: string | null;
             part?: string | null;
             /** Format: int32 */
-            page?: number;
+            page: number;
             children?: components["schemas"]["BookChapterItem"][] | null;
         };
         BookInfoDto: {
             bookTitle?: string | null;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            volumeId?: number;
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            volumeId: number;
+            seriesFormat: components["schemas"]["MangaFormat"];
             seriesName?: string | null;
             chapterNumber?: string | null;
             volumeNumber?: string | null;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            pages?: number;
-            isSpecial?: boolean;
+            pages: number;
+            isSpecial: boolean;
             chapterTitle?: string | null;
             seriesPublicationStatus?: components["schemas"]["PublicationStatus"];
         };
@@ -23170,7 +23195,7 @@ export interface components {
         BookPageLayoutMode: 0 | 1 | 2;
         BookmarkDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -23180,21 +23205,21 @@ export interface components {
             /** Format: int32 */
             chapterId: number;
             /** Format: int32 */
-            imageOffset?: number;
+            imageOffset: number;
             xPath?: string | null;
             series?: components["schemas"]["SeriesDto"];
             chapterTitle?: string | null;
         };
         BookmarkInfoDto: {
-            seriesName?: string | null;
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            seriesName: string;
+            seriesFormat: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            libraryType?: components["schemas"]["LibraryType"];
+            libraryId: number;
+            libraryType: components["schemas"]["LibraryType"];
             /** Format: int32 */
-            pages?: number;
+            pages: number;
             pageDimensions?: components["schemas"]["FileDimensionDto"][] | null;
             doublePairs?: {
                 [key: string]: number;
@@ -23202,13 +23227,13 @@ export interface components {
         };
         BookmarkSearchResultDto: {
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             seriesName?: string | null;
             localizedSeriesName?: string | null;
         };
@@ -23224,42 +23249,42 @@ export interface components {
         BreakPoint: 0 | 768 | 1280 | 1440;
         BrowseGenreDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             title: string | null;
             /** Format: int32 */
-            seriesCount?: number;
+            seriesCount: number;
             /** Format: int32 */
-            chapterCount?: number;
+            chapterCount: number;
         };
         BrowsePersonDto: {
             /** Format: int32 */
-            id?: number;
-            name: string | null;
-            hasCoverImage?: boolean;
-            coverImageLocked?: boolean;
-            aliases?: string[] | null;
+            id: number;
+            name: string;
+            hasCoverImage: boolean;
+            coverImageLocked: boolean;
+            aliases: string[];
             description?: string | null;
             asin?: string | null;
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             hardcoverId?: string | null;
             webLinks?: string[] | null;
             roles?: components["schemas"]["PersonRole"][] | null;
             /** Format: int32 */
-            seriesCount?: number;
+            seriesCount: number;
             /** Format: int32 */
-            chapterCount?: number;
+            chapterCount: number;
         };
         BrowseTagDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             title: string | null;
             /** Format: int32 */
-            seriesCount?: number;
+            seriesCount: number;
             /** Format: int32 */
-            chapterCount?: number;
+            chapterCount: number;
         };
         BulkActionDto: {
             ids?: number[] | null;
@@ -23278,8 +23303,8 @@ export interface components {
             seriesIds?: number[] | null;
         };
         BulkSetSeriesProfiles: {
-            profileIds?: number[] | null;
-            seriesIds?: number[] | null;
+            profileIds: number[];
+            seriesIds: number[];
         };
         BulkUpdateSideNavStreamVisibilityDto: {
             ids: number[] | null;
@@ -23289,44 +23314,44 @@ export interface components {
             volumeIds?: number[] | null;
         };
         CancelKavitaPlusLicenseDto: {
-            email: string | null;
+            email: string;
             comment?: string | null;
         };
         CblBookResult: {
             /** Format: int32 */
-            order?: number;
-            series?: string | null;
-            volume?: string | null;
-            number?: string | null;
+            order: number;
+            series: string;
+            volume: string;
+            number: string;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            seriesId?: number;
-            readingListName?: string | null;
-            reason?: components["schemas"]["CblImportReason"];
+            seriesId: number;
+            readingListName: string;
+            reason: components["schemas"]["CblImportReason"];
             matchTier?: components["schemas"]["CblMatchTier"];
             /** Format: int32 */
-            chapterId?: number;
-            chapterTitle?: string | null;
-            matchedSeriesName?: string | null;
-            libraryType?: components["schemas"]["LibraryType"];
-            chapterNumber?: string | null;
-            candidates?: components["schemas"]["CblSeriesCandidate"][] | null;
+            chapterId: number;
+            chapterTitle: string;
+            matchedSeriesName: string;
+            libraryType: components["schemas"]["LibraryType"];
+            chapterNumber: string;
+            candidates: components["schemas"]["CblSeriesCandidate"][];
         };
         CblFinalizeRequestDto: {
-            fileName?: string | null;
-            decisions?: components["schemas"]["CblImportDecisions"];
-            provider?: components["schemas"]["ReadingListProvider"];
+            fileName: string;
+            decisions: components["schemas"]["CblImportDecisions"];
+            provider: components["schemas"]["ReadingListProvider"];
             repoPath?: string | null;
             downloadUrl?: string | null;
             sha?: string | null;
-            promote?: boolean;
+            promote: boolean;
         };
         CblImportDecisions: {
             itemResolutions?: {
                 [key: string]: components["schemas"]["CblItemDecision"];
             } | null;
-            saveAsRemapRules?: boolean;
+            saveAsRemapRules: boolean;
         };
         /**
          * Format: int32
@@ -23357,20 +23382,20 @@ export interface components {
             cblName?: string | null;
             fileName?: string | null;
             results?: components["schemas"]["CblBookResult"][] | null;
-            success?: components["schemas"]["CblImportResult"];
+            success: components["schemas"]["CblImportResult"];
             successfulInserts?: components["schemas"]["CblBookResult"][] | null;
-            isUpdate?: boolean;
-            isPromoted?: boolean;
+            isUpdate: boolean;
+            isPromoted: boolean;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
         };
         CblItemDecision: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
         };
         /**
          * Format: int32
@@ -23388,8 +23413,8 @@ export interface components {
          */
         CblMatchTier: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | -1;
         CblReValidateRequestDto: {
-            fileName?: string | null;
-            provider?: components["schemas"]["ReadingListProvider"];
+            fileName: string;
+            provider: components["schemas"]["ReadingListProvider"];
             repoPath?: string | null;
             downloadUrl?: string | null;
         };
@@ -23405,36 +23430,36 @@ export interface components {
         CblRepoBrowseResultDto: {
             items?: components["schemas"]["CblRepoItemDto"][] | null;
             rateLimit?: components["schemas"]["GithubRateLimitDto"];
-            fromCache?: boolean;
+            fromCache: boolean;
         };
         CblRepoImportRequestDto: {
             items?: components["schemas"]["CblRepoItemDto"][] | null;
         };
         CblRepoItemDto: {
-            name?: string | null;
-            path?: string | null;
-            isDirectory?: boolean;
-            sha?: string | null;
+            name: string;
+            path: string;
+            isDirectory: boolean;
+            sha: string;
             /** Format: int64 */
-            size?: number;
+            size: number;
             downloadUrl?: string | null;
             /** Format: int32 */
             existingReadingListId?: number | null;
-            readonly alreadySynced?: boolean;
+            readonly alreadySynced: boolean;
         };
         CblSavedFileDto: {
-            name?: string | null;
-            fileName?: string | null;
-            provider?: components["schemas"]["ReadingListProvider"];
+            name: string;
+            fileName: string;
+            provider: components["schemas"]["ReadingListProvider"];
             repoPath?: string | null;
             downloadUrl?: string | null;
             sha?: string | null;
         };
         CblSeriesCandidate: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             seriesName?: string | null;
         };
         ChangeEmailOnLicenseDto: {
@@ -23443,143 +23468,143 @@ export interface components {
         };
         ChapterDetailPlusDto: {
             /** Format: float */
-            rating?: number;
-            hasBeenRated?: boolean;
-            reviews?: components["schemas"]["UserReviewDto"][] | null;
-            ratings?: components["schemas"]["RatingDto"][] | null;
+            rating: number;
+            hasBeenRated: boolean;
+            reviews: components["schemas"]["UserReviewDto"][];
+            ratings: components["schemas"]["RatingDto"][];
         };
         ChapterDto: {
             /** Format: int32 */
-            id?: number;
-            range?: string | null;
+            id: number;
+            range: string;
             /** @deprecated */
-            number?: string | null;
+            number: string;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             /** Format: float */
-            sortOrder?: number;
+            sortOrder: number;
             /** Format: int32 */
-            pages?: number;
-            isSpecial?: boolean;
-            title?: string | null;
-            files?: components["schemas"]["MangaFileDto"][] | null;
+            pages: number;
+            isSpecial: boolean;
+            title: string;
+            files: components["schemas"]["MangaFileDto"][];
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            totalReads?: number;
+            totalReads: number;
             /** Format: date-time */
-            lastReadingProgressUtc?: string;
+            lastReadingProgressUtc: string;
             /** Format: date-time */
-            lastReadingProgress?: string;
-            coverImageLocked?: boolean;
+            lastReadingProgress: string;
+            coverImageLocked: boolean;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            releaseDate?: string;
-            titleName?: string | null;
-            summary?: string | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            releaseDate: string;
+            titleName: string;
+            summary: string;
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: int64 */
-            wordCount?: number;
-            volumeTitle?: string | null;
+            wordCount: number;
+            volumeTitle: string;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
-            webLinks?: string | null;
-            isbn?: string | null;
-            writers?: components["schemas"]["PersonDto"][] | null;
-            coverArtists?: components["schemas"]["PersonDto"][] | null;
-            publishers?: components["schemas"]["PersonDto"][] | null;
-            characters?: components["schemas"]["PersonDto"][] | null;
-            pencillers?: components["schemas"]["PersonDto"][] | null;
-            inkers?: components["schemas"]["PersonDto"][] | null;
-            imprints?: components["schemas"]["PersonDto"][] | null;
-            colorists?: components["schemas"]["PersonDto"][] | null;
-            letterers?: components["schemas"]["PersonDto"][] | null;
-            editors?: components["schemas"]["PersonDto"][] | null;
-            translators?: components["schemas"]["PersonDto"][] | null;
-            teams?: components["schemas"]["PersonDto"][] | null;
-            locations?: components["schemas"]["PersonDto"][] | null;
-            genres?: components["schemas"]["GenreTagDto"][] | null;
-            tags?: components["schemas"]["TagDto"][] | null;
-            publicationStatus?: components["schemas"]["PublicationStatus"];
+            avgHoursToRead: number;
+            webLinks: string;
+            isbn: string;
+            writers: components["schemas"]["PersonDto"][];
+            coverArtists: components["schemas"]["PersonDto"][];
+            publishers: components["schemas"]["PersonDto"][];
+            characters: components["schemas"]["PersonDto"][];
+            pencillers: components["schemas"]["PersonDto"][];
+            inkers: components["schemas"]["PersonDto"][];
+            imprints: components["schemas"]["PersonDto"][];
+            colorists: components["schemas"]["PersonDto"][];
+            letterers: components["schemas"]["PersonDto"][];
+            editors: components["schemas"]["PersonDto"][];
+            translators: components["schemas"]["PersonDto"][];
+            teams: components["schemas"]["PersonDto"][];
+            locations: components["schemas"]["PersonDto"][];
+            genres: components["schemas"]["GenreTagDto"][];
+            tags: components["schemas"]["TagDto"][];
+            publicationStatus: components["schemas"]["PublicationStatus"];
             language?: string | null;
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: int32 */
-            totalCount?: number;
-            languageLocked?: boolean;
-            summaryLocked?: boolean;
-            ageRatingLocked?: boolean;
-            publicationStatusLocked?: boolean;
-            genresLocked?: boolean;
-            tagsLocked?: boolean;
-            writerLocked?: boolean;
-            characterLocked?: boolean;
-            coloristLocked?: boolean;
-            editorLocked?: boolean;
-            inkerLocked?: boolean;
-            imprintLocked?: boolean;
-            lettererLocked?: boolean;
-            pencillerLocked?: boolean;
-            publisherLocked?: boolean;
-            translatorLocked?: boolean;
-            teamLocked?: boolean;
-            locationLocked?: boolean;
-            coverArtistLocked?: boolean;
-            releaseDateLocked?: boolean;
-            titleNameLocked?: boolean;
-            sortOrderLocked?: boolean;
-            hasCoverImage?: boolean;
+            totalCount: number;
+            languageLocked: boolean;
+            summaryLocked: boolean;
+            ageRatingLocked: boolean;
+            publicationStatusLocked: boolean;
+            genresLocked: boolean;
+            tagsLocked: boolean;
+            writerLocked: boolean;
+            characterLocked: boolean;
+            coloristLocked: boolean;
+            editorLocked: boolean;
+            inkerLocked: boolean;
+            imprintLocked: boolean;
+            lettererLocked: boolean;
+            pencillerLocked: boolean;
+            publisherLocked: boolean;
+            translatorLocked: boolean;
+            teamLocked: boolean;
+            locationLocked: boolean;
+            coverArtistLocked: boolean;
+            releaseDateLocked: boolean;
+            titleNameLocked: boolean;
+            sortOrderLocked: boolean;
+            hasCoverImage: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
             /** Format: int64 */
-            metronId?: number;
+            metronId: number;
             comicVineId?: string | null;
             /** Format: int32 */
-            mangaBakaId?: number;
+            mangaBakaId: number;
             /** Format: int32 */
-            cbrId?: number;
+            cbrId: number;
         };
         ChapterInfoDto: {
-            chapterNumber?: string | null;
-            volumeNumber?: string | null;
+            chapterNumber: string;
+            volumeNumber: string;
             /** Format: int32 */
-            volumeId?: number;
-            seriesName?: string | null;
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            volumeId: number;
+            seriesName: string;
+            seriesFormat: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            libraryType?: components["schemas"]["LibraryType"];
-            chapterTitle?: string | null;
+            libraryId: number;
+            libraryType: components["schemas"]["LibraryType"];
+            chapterTitle: string;
             /** Format: int32 */
-            pages?: number;
+            pages: number;
             fileName?: string | null;
-            isSpecial?: boolean;
+            isSpecial: boolean;
             subtitle?: string | null;
-            title?: string | null;
+            title: string;
             /** Format: int32 */
-            seriesTotalPages?: number;
+            seriesTotalPages: number;
             /** Format: int32 */
-            seriesTotalPagesRead?: number;
+            seriesTotalPagesRead: number;
             seriesPublicationStatus?: components["schemas"]["PublicationStatus"];
             pageDimensions?: components["schemas"]["FileDimensionDto"][] | null;
             doublePairs?: {
@@ -23588,13 +23613,13 @@ export interface components {
         };
         ChapterRestoreInfoDto: {
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             seriesTitle?: string | null;
             title?: string | null;
             /** Format: date-time */
-            removedAtUtc?: string;
+            removedAtUtc: string;
         };
         /**
          * Format: int32
@@ -23607,22 +23632,22 @@ export interface components {
         CharacterRole: 0 | 1 | 2;
         CheckFoldersDto: {
             roots: string[];
-            excludePatterns?: string[] | null;
-            libraryType?: components["schemas"]["LibraryType"];
+            excludePatterns: string[];
+            libraryType: components["schemas"]["LibraryType"];
         };
         ClientDeviceDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             friendlyName?: string | null;
             uiFingerprint?: string | null;
             currentClientInfo?: components["schemas"]["ClientInfoDto"];
             /** Format: date-time */
-            firstSeenUtc?: string;
+            firstSeenUtc: string;
             /** Format: date-time */
-            lastSeenUtc?: string;
+            lastSeenUtc: string;
             ownerUsername?: string | null;
             /** Format: int32 */
-            ownerUserId?: number;
+            ownerUserId: number;
         };
         /**
          * Format: int32
@@ -23652,19 +23677,19 @@ export interface components {
          */
         ClientDeviceType: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
         ClientDeviceTypeStatCount: {
-            value?: components["schemas"]["ClientDeviceType"];
+            value: components["schemas"]["ClientDeviceType"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         ClientInfoDto: {
-            userAgent?: string | null;
-            ipAddress?: string | null;
-            authType?: components["schemas"]["AuthenticationType"];
-            clientType?: components["schemas"]["ClientDeviceType"];
+            userAgent: string;
+            ipAddress: string;
+            authType: components["schemas"]["AuthenticationType"];
+            clientType: components["schemas"]["ClientDeviceType"];
             appVersion?: string | null;
             browser?: string | null;
             browserVersion?: string | null;
-            platform?: components["schemas"]["ClientDevicePlatform"];
+            platform: components["schemas"]["ClientDevicePlatform"];
             deviceType?: string | null;
             /** Format: int32 */
             screenWidth?: number | null;
@@ -23674,7 +23699,7 @@ export interface components {
         };
         CollectionTagBulkAddDto: {
             /** Format: int32 */
-            collectionTagId?: number;
+            collectionTagId: number;
             collectionTagTitle?: string | null;
             seriesIds?: number[] | null;
         };
@@ -23708,9 +23733,9 @@ export interface components {
         ConflictResolution: 0 | 1 | 2;
         CopySettingsFromLibraryDto: {
             /** Format: int32 */
-            sourceLibraryId?: number;
+            sourceLibraryId: number;
             targetLibraryIds?: number[] | null;
-            includeType?: boolean;
+            includeType: boolean;
         };
         /**
          * Format: int32
@@ -23738,7 +23763,7 @@ export interface components {
             libraryId: number;
             /** Format: int32 */
             pageNumber: number;
-            title: string | null;
+            title: string;
             bookScrollId?: string | null;
             selectedText?: string | null;
         };
@@ -23746,9 +23771,9 @@ export interface components {
             title?: string | null;
         };
         CreateRemapRuleDto: {
-            cblSeriesName?: string | null;
+            cblSeriesName: string;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             cblVolume?: string | null;
             cblNumber?: string | null;
             /** Format: int32 */
@@ -23758,23 +23783,23 @@ export interface components {
         };
         DailyBucketDto: {
             /** Format: date */
-            date?: string;
+            date: string;
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         DashboardStreamDto: {
             /** Format: int32 */
-            id?: number;
-            name: string | null;
-            isProvided?: boolean;
+            id: number;
+            name: string;
+            isProvided: boolean;
             /** Format: int32 */
-            order?: number;
+            order: number;
             smartFilterEncoded?: string | null;
             /** Format: int32 */
             smartFilterId?: number | null;
-            streamType?: components["schemas"]["DashboardStreamType"];
-            visible?: boolean;
-            entityType?: components["schemas"]["FilterEntityType"];
+            streamType: components["schemas"]["DashboardStreamType"];
+            visible: boolean;
+            entityType: components["schemas"]["FilterEntityType"];
         };
         /**
          * Format: int32
@@ -23788,10 +23813,10 @@ export interface components {
         DashboardStreamType: 1 | 2 | 3 | 4;
         DateTimeStatCountWithFormat: {
             /** Format: date-time */
-            value?: string;
+            value: string;
             /** Format: int64 */
-            count?: number;
-            format?: components["schemas"]["MangaFormat"];
+            count: number;
+            format: components["schemas"]["MangaFormat"];
         };
         /**
          * Format: int32
@@ -23807,9 +23832,9 @@ export interface components {
          */
         DayOfWeek: 0 | 1 | 2 | 3 | 4 | 5 | 6;
         DayOfWeekStatCount: {
-            value?: components["schemas"]["DayOfWeek"];
+            value: components["schemas"]["DayOfWeek"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         DecodeFilterDto: {
             encodedFilter?: string | null;
@@ -23829,7 +23854,7 @@ export interface components {
         DeviceClientBreakdownDto: {
             records?: components["schemas"]["ClientDeviceTypeStatCount"][] | null;
             /** Format: int32 */
-            totalCount?: number;
+            totalCount: number;
         };
         DirectoryDto: {
             name?: string | null;
@@ -23843,12 +23868,12 @@ export interface components {
             cssUrl?: string | null;
             cssFile?: string | null;
             previewUrls?: string[] | null;
-            alreadyDownloaded?: boolean;
+            alreadyDownloaded: boolean;
             sha?: string | null;
             path?: string | null;
             author?: string | null;
             lastCompatibleVersion?: string | null;
-            isCompatible?: boolean;
+            isCompatible: boolean;
             description?: string | null;
         };
         /**
@@ -23862,10 +23887,10 @@ export interface components {
         EditionEntryType: 0 | 1 | 2;
         EmailDeviceDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
             emailAddress?: string | null;
-            platform?: components["schemas"]["EmailDevicePlatform"];
+            platform: components["schemas"]["EmailDevicePlatform"];
         };
         /**
          * Format: int32
@@ -23879,27 +23904,27 @@ export interface components {
         EmailDevicePlatform: 0 | 1 | 2 | 3;
         EmailHistoryDto: {
             /** Format: int64 */
-            id?: number;
-            sent?: boolean;
+            id: number;
+            sent: boolean;
             /** Format: date-time */
-            sendDate?: string;
+            sendDate: string;
             emailTemplate?: string | null;
             errorMessage?: string | null;
             toUserName?: string | null;
         };
         EmailTestResultDto: {
-            successful?: boolean;
+            successful: boolean;
             errorMessage?: string | null;
             emailAddress?: string | null;
         };
         EmptyLibraryDto: {
             /** Format: int32 */
-            libraryId?: number;
-            libraryName?: string | null;
+            libraryId: number;
+            libraryName: string;
             outcome?: components["schemas"]["ScanOutcome"];
-            fileTypes?: components["schemas"]["FileTypeGroup"][] | null;
-            folderChecks?: components["schemas"]["FolderCheckDto"][] | null;
-            isScanning?: boolean;
+            fileTypes: components["schemas"]["FileTypeGroup"][];
+            folderChecks: components["schemas"]["FolderCheckDto"][];
+            isScanning: boolean;
         };
         /**
          * Format: int32
@@ -23913,17 +23938,17 @@ export interface components {
         EncodeFormat: 0 | 1 | 2 | 3;
         EpubFontDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             family?: string | null;
             name?: string | null;
-            provider?: components["schemas"]["FontProvider"];
+            provider: components["schemas"]["FontProvider"];
             fileName?: string | null;
             style?: string | null;
             weight?: string | null;
         };
         ExternalChapterDto: {
-            title?: string | null;
-            issueNumber?: string | null;
+            title: string;
+            issueNumber: string;
             /** Format: double */
             criticRating?: number | null;
             /** Format: double */
@@ -23939,8 +23964,8 @@ export interface components {
             /** Format: int32 */
             hardcoverId?: number | null;
             mangaBakaWorkId?: string | null;
-            criticReviews?: components["schemas"]["UserReviewDto"][] | null;
-            userReviews?: components["schemas"]["UserReviewDto"][] | null;
+            criticReviews: components["schemas"]["UserReviewDto"][];
+            userReviews: components["schemas"]["UserReviewDto"][];
         };
         /**
          * Format: int32
@@ -23958,7 +23983,7 @@ export interface components {
          */
         ExternalCoverImageType: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
         ExternalCoverResponseDto: {
-            url: string | null;
+            url: string;
             type?: components["schemas"]["ExternalCoverImageType"];
             /** Format: float */
             number?: number | null;
@@ -23970,11 +23995,11 @@ export interface components {
             format: string | null;
             language?: string | null;
             publisher?: string | null;
-            type?: components["schemas"]["EditionEntryType"];
+            type: components["schemas"]["EditionEntryType"];
             /** Format: int32 */
-            mainCount?: number;
+            mainCount: number;
             /** Format: int32 */
-            totalCount?: number;
+            totalCount: number;
         };
         ExternalMetadataIdsDto: {
             /** Format: int64 */
@@ -23986,7 +24011,7 @@ export interface components {
             mangaBakaEditionId?: string | null;
             /** Format: int32 */
             hardcoverId?: number | null;
-            isStandAlone?: boolean;
+            isStandAlone: boolean;
             /** Format: int32 */
             cbrId?: number | null;
             seriesName?: string | null;
@@ -23994,11 +24019,11 @@ export interface components {
             plusMediaFormat?: components["schemas"]["PlusMediaFormat"];
         };
         ExternalSeriesDetailDto: {
-            name?: string | null;
-            titles?: components["schemas"]["ALMediaTitle"];
-            localizedTitles?: {
+            name: string;
+            titles: components["schemas"]["ALMediaTitle"];
+            localizedTitles: {
                 [key: string]: components["schemas"]["LocalizedTitleDto"][];
-            } | null;
+            };
             /** Format: int32 */
             aniListId?: number | null;
             /** Format: int64 */
@@ -24007,41 +24032,41 @@ export interface components {
             cbrId?: number | null;
             /** Format: int32 */
             hardcoverId?: number | null;
-            isStandAlone?: boolean;
+            isStandAlone: boolean;
             /** Format: int32 */
             mangabakaId?: number | null;
-            synonyms?: string[] | null;
-            plusMediaFormat?: components["schemas"]["PlusMediaFormat"];
+            synonyms: string[];
+            plusMediaFormat: components["schemas"]["PlusMediaFormat"];
             siteUrl?: string | null;
             coverUrl?: string | null;
-            genres?: string[] | null;
-            staff?: components["schemas"]["SeriesStaffDto"][] | null;
-            tags?: components["schemas"]["MetadataTagDto"][] | null;
+            genres: string[];
+            staff: components["schemas"]["SeriesStaffDto"][];
+            tags: components["schemas"]["MetadataTagDto"][];
             summary?: string | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            ageRating: components["schemas"]["AgeRating"];
             ageRatingRaw?: string | null;
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             /** Format: date-time */
             startDate?: string | null;
             /** Format: date-time */
             endDate?: string | null;
             /** Format: int32 */
-            averageScore?: number;
+            averageScore: number;
             /** Format: int32 */
-            chapters?: number;
+            chapters: number;
             /** Format: int32 */
-            volumes?: number;
+            volumes: number;
             relations?: components["schemas"]["SeriesRelationship"][] | null;
             characters?: components["schemas"]["SeriesCharacter"][] | null;
-            ratings?: components["schemas"]["RatingDto"][] | null;
+            ratings: components["schemas"]["RatingDto"][];
             publisher?: string | null;
             chapterDtos?: components["schemas"]["ExternalChapterDto"][] | null;
-            editions?: components["schemas"]["ExternalEditionDto"][] | null;
+            editions: components["schemas"]["ExternalEditionDto"][];
         };
         ExternalSeriesDto: {
-            name: string | null;
-            coverUrl: string | null;
-            url: string | null;
+            name: string;
+            coverUrl: string;
+            url: string;
             summary?: string | null;
             /** Format: int32 */
             aniListId?: number | null;
@@ -24051,15 +24076,15 @@ export interface components {
             malId?: number | null;
             /** Format: int32 */
             hardcoverId?: number | null;
-            provider?: components["schemas"]["ScrobbleProvider"];
-            metadataProvider?: components["schemas"]["MetadataProvider"];
-            recommendationSource?: components["schemas"]["RecommendationSource"];
-            ageRating?: components["schemas"]["AgeRating"];
+            provider: components["schemas"]["ScrobbleProvider"];
+            metadataProvider: components["schemas"]["MetadataProvider"];
+            recommendationSource: components["schemas"]["RecommendationSource"];
+            ageRating: components["schemas"]["AgeRating"];
         };
         ExternalSeriesMatchDto: {
             series?: components["schemas"]["ExternalSeriesDetailDto"];
             /** Format: float */
-            matchRating?: number;
+            matchRating: number;
         };
         ExternalSourceDto: {
             /** Format: int32 */
@@ -24069,47 +24094,47 @@ export interface components {
             apiKey: string | null;
         };
         FieldMappingsDto: {
-            blacklist?: string[] | null;
-            whitelist?: string[] | null;
-            ageRatingMappings?: {
+            blacklist: string[];
+            whitelist: string[];
+            ageRatingMappings: {
                 [key: string]: components["schemas"]["AgeRating"];
-            } | null;
-            fieldMappings?: components["schemas"]["MetadataFieldMappingDto"][] | null;
+            };
+            fieldMappings: components["schemas"]["MetadataFieldMappingDto"][];
         };
         FieldMappingsImportResultDto: {
-            success?: boolean;
+            success: boolean;
             resultingMetadataSettings?: components["schemas"]["MetadataSettingsDto"];
             ageRatingConflicts?: string[] | null;
         };
         FileDimensionDto: {
             /** Format: int32 */
-            width?: number;
+            width: number;
             /** Format: int32 */
-            height?: number;
+            height: number;
             /** Format: int32 */
-            pageNumber?: number;
+            pageNumber: number;
             fileName?: string | null;
-            isWide?: boolean;
+            isWide: boolean;
         };
         FileExtensionBreakdownDto: {
             /** Format: int64 */
-            totalFileSize?: number;
-            fileBreakdown?: components["schemas"]["FileExtensionDto"][] | null;
+            totalFileSize: number;
+            fileBreakdown: components["schemas"]["FileExtensionDto"][];
         };
         FileExtensionDto: {
             extension?: string | null;
-            format?: components["schemas"]["MangaFormat"];
+            format: components["schemas"]["MangaFormat"];
             /** Format: int64 */
-            totalSize?: number;
+            totalSize: number;
             /** Format: int64 */
-            totalFiles?: number;
+            totalFiles: number;
         };
         FileTypeCountDto: {
-            fileTypeGroup?: components["schemas"]["FileTypeGroup"];
+            fileTypeGroup: components["schemas"]["FileTypeGroup"];
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: int32 */
-            excluded?: number;
+            excluded: number;
         };
         /**
          * Format: int32
@@ -24164,16 +24189,16 @@ export interface components {
          */
         FilterEntityType: 0 | 1 | 2 | 3;
         FolderCheckDto: {
-            path: string | null;
-            exists?: boolean;
-            readable?: boolean;
-            isEmpty?: boolean;
-            hasFilesAtRoot?: boolean;
-            fileCounts?: components["schemas"]["FileTypeCountDto"][] | null;
-            countCapped?: boolean;
-            timedOut?: boolean;
+            path: string;
+            exists: boolean;
+            readable: boolean;
+            isEmpty: boolean;
+            hasFilesAtRoot: boolean;
+            fileCounts: components["schemas"]["FileTypeCountDto"][];
+            countCapped: boolean;
+            timedOut: boolean;
             /** Format: int32 */
-            unreadableFolderCount?: number;
+            unreadableFolderCount: number;
         };
         /**
          * Format: int32
@@ -24205,20 +24230,20 @@ export interface components {
          */
         FolderWatchMode: 0 | 1 | 2 | 3;
         FolderWatchStatusDto: {
-            mode?: components["schemas"]["FolderWatchMode"];
-            method?: components["schemas"]["FolderWatchMethod"];
+            mode: components["schemas"]["FolderWatchMode"];
+            method: components["schemas"]["FolderWatchMethod"];
             reason?: components["schemas"]["FolderWatchFallbackReason"];
             folder?: string | null;
             /** Format: int32 */
-            successes?: number;
+            successes: number;
             /** Format: int32 */
-            successesNeeded?: number;
-            needsLibraryScan?: boolean;
-            enableFolderWatching?: boolean;
+            successesNeeded: number;
+            needsLibraryScan: boolean;
+            enableFolderWatching: boolean;
         };
         FontDeleteResultDto: {
-            deleted?: boolean;
-            inUse?: boolean;
+            deleted: boolean;
+            inUse: boolean;
         };
         /**
          * Format: int32
@@ -24230,13 +24255,13 @@ export interface components {
         FontProvider: 1 | 2;
         GenreTagDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             title: string | null;
         };
         GenreTagDtoStatCount: {
             value?: components["schemas"]["GenreTagDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         GithubRateLimitDto: {
             /** Format: int32 */
@@ -24245,56 +24270,56 @@ export interface components {
             limit?: number | null;
             /** Format: date-time */
             resetsAtUtc?: string | null;
-            readonly isLow?: boolean;
-            readonly isExhausted?: boolean;
+            readonly isLow: boolean;
+            readonly isExhausted: boolean;
         };
         GroupedSeriesDto: {
             seriesName?: string | null;
             localizedSeriesName?: string | null;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            libraryType?: components["schemas"]["LibraryType"];
+            libraryId: number;
+            libraryType: components["schemas"]["LibraryType"];
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            id?: number;
-            format?: components["schemas"]["MangaFormat"];
+            id: number;
+            format: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            count?: number;
+            count: number;
         };
         HighlightSlot: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
-            slotNumber?: number;
-            color?: components["schemas"]["RgbaColor"];
+            slotNumber: number;
+            color: components["schemas"]["RgbaColor"];
         };
         HourEstimateRangeDto: {
             /** Format: int32 */
-            minHours?: number;
+            minHours: number;
             /** Format: int32 */
-            maxHours?: number;
+            maxHours: number;
             /** Format: float */
-            avgHours?: number;
+            avgHours: number;
             /** Format: int64 */
-            wordCount?: number;
+            wordCount: number;
             /** Format: int32 */
-            pageCount?: number;
+            pageCount: number;
         };
         IFilterDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            combination?: components["schemas"]["FilterCombination"];
+            combination: components["schemas"]["FilterCombination"];
             /** Format: int32 */
-            limitTo?: number;
-            entityType?: components["schemas"]["FilterEntityType"];
+            limitTo: number;
+            entityType: components["schemas"]["FilterEntityType"];
         };
         /**
          * Format: int32
@@ -24317,21 +24342,21 @@ export interface components {
          */
         ImportMode: 0 | 1;
         ImportSettingsDto: {
-            importMode?: components["schemas"]["ImportMode"];
-            resolution?: components["schemas"]["ConflictResolution"];
-            whitelist?: boolean;
-            blacklist?: boolean;
-            ageRatings?: boolean;
-            fieldMappings?: boolean;
+            importMode: components["schemas"]["ImportMode"];
+            resolution: components["schemas"]["ConflictResolution"];
+            whitelist: boolean;
+            blacklist: boolean;
+            ageRatings: boolean;
+            fieldMappings: boolean;
             ageRatingConflictResolutions?: {
                 [key: string]: components["schemas"]["ConflictResolution"];
             } | null;
         };
         Int32StatCount: {
             /** Format: int32 */
-            value?: number;
+            value: number;
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         InviteUserDto: {
             email: string;
@@ -24341,8 +24366,8 @@ export interface components {
         };
         InviteUserResponse: {
             emailLink?: string | null;
-            emailSent?: boolean;
-            invalidEmail?: boolean;
+            emailSent: boolean;
+            invalidEmail: boolean;
         };
         JobDto: {
             id?: string | null;
@@ -24355,7 +24380,7 @@ export interface components {
         };
         JumpKeyDto: {
             /** Format: int32 */
-            size?: number;
+            size: number;
             key?: string | null;
             title?: string | null;
         };
@@ -24363,8 +24388,8 @@ export interface components {
             fileName?: string | null;
             renderName?: string | null;
             /** Format: float */
-            translationCompletion?: number;
-            isRtL?: boolean;
+            translationCompletion: number;
+            isRtL: boolean;
             hash?: string | null;
         };
         /**
@@ -24394,18 +24419,18 @@ export interface components {
         KavitaPlusAuditCategory: 0 | 1 | 2 | 3 | 4;
         KavitaPlusAuditEntryDto: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            createdUtc?: string;
-            category?: components["schemas"]["KavitaPlusAuditCategory"];
-            eventType?: components["schemas"]["KavitaPlusEventType"];
-            status?: components["schemas"]["AuditStatus"];
+            createdUtc: string;
+            category: components["schemas"]["KavitaPlusAuditCategory"];
+            eventType: components["schemas"]["KavitaPlusEventType"];
+            status: components["schemas"]["AuditStatus"];
             /** Format: int32 */
             seriesId?: number | null;
             /** Format: int32 */
             libraryId?: number | null;
             seriesName?: string | null;
-            subjectType?: components["schemas"]["AuditSubjectType"];
+            subjectType: components["schemas"]["AuditSubjectType"];
             /** Format: int32 */
             subjectId?: number | null;
             /** Format: int32 */
@@ -24420,7 +24445,7 @@ export interface components {
             syncDetails?: components["schemas"]["KavitaPlusAuditSyncDetailsDto"];
             metadataExtras?: components["schemas"]["KavitaPlusAuditMetadataExtrasDto"];
             systemDetails?: components["schemas"]["KavitaPlusAuditSystemDetailsDto"];
-            canRetry?: boolean;
+            canRetry: boolean;
         };
         KavitaPlusAuditFilterDto: {
             category?: components["schemas"]["KavitaPlusAuditCategory"];
@@ -24457,11 +24482,11 @@ export interface components {
         };
         KavitaPlusAuditSeriesInfoDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            seriesName?: string | null;
-            isMatched?: boolean;
+            libraryId: number;
+            seriesName: string;
+            isMatched: boolean;
             /** Format: int32 */
             aniListId?: number | null;
             /** Format: int64 */
@@ -24475,31 +24500,31 @@ export interface components {
             mangaBakaId?: number | null;
             /** Format: int32 */
             cbrId?: number | null;
-            isStandAlone?: boolean;
+            isStandAlone: boolean;
             metadataProvider?: components["schemas"]["MetadataProvider"];
             /** Format: date-time */
             nextRefreshUtc?: string | null;
             /** Format: date-time */
             lastRefreshedUtc?: string | null;
-            recentEvents?: components["schemas"]["KavitaPlusAuditEntryDto"][] | null;
+            recentEvents: components["schemas"]["KavitaPlusAuditEntryDto"][];
         };
         KavitaPlusAuditStatsDto: {
             /** Format: int32 */
-            events24H?: number;
+            events24H: number;
             /** Format: int32 */
-            failures24H?: number;
+            failures24H: number;
             /** Format: int32 */
-            unresolvedMatchFailures?: number;
+            unresolvedMatchFailures: number;
             /** Format: int32 */
-            matchedSeriesCount?: number;
+            matchedSeriesCount: number;
             /** Format: int32 */
-            totalEligibleSeriesCount?: number;
+            totalEligibleSeriesCount: number;
             /** Format: int32 */
-            staleMatchesCount?: number;
+            staleMatchesCount: number;
             /** Format: int32 */
-            blacklistedSeriesCount?: number;
+            blacklistedSeriesCount: number;
             /** Format: int32 */
-            scrobbleQueueCount?: number;
+            scrobbleQueueCount: number;
         };
         KavitaPlusAuditSyncDetailsDto: {
             collectionName?: string | null;
@@ -24519,7 +24544,7 @@ export interface components {
             seriesMatched?: number | null;
         };
         KavitaPlusAuditSystemDetailsDto: {
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             /** Format: date-time */
             validUntilUtc?: string | null;
             userInfo?: components["schemas"]["KavitaPlusUserInfo"];
@@ -24571,23 +24596,23 @@ export interface components {
         KavitaPlusEventType: 0 | 1 | 2 | 3 | 4 | 5 | 10 | 11 | 13 | 20 | 21 | 22 | 30 | 31 | 40 | 41 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 60 | 61 | 62 | 80 | 81;
         KavitaPlusLicenseUsageDto: {
             /** Format: date-time */
-            generatedAtUtc?: string;
+            generatedAtUtc: string;
             stats?: components["schemas"]["ApiUsageDto"][] | null;
         };
         KavitaPlusMyAuditStatsDto: {
             /** Format: int32 */
-            events24H?: number;
+            events24H: number;
             /** Format: int32 */
-            failures24H?: number;
+            failures24H: number;
             /** Format: int32 */
-            scrobbleQueueCount?: number;
+            scrobbleQueueCount: number;
         };
         KavitaPlusProductInfoDto: {
             productName?: string | null;
             /** Format: int64 */
-            priceAmount?: number;
-            priceCurrency?: string | null;
-            billingInterval?: components["schemas"]["KavitaPlusBillingInterval"];
+            priceAmount: number;
+            priceCurrency: string;
+            billingInterval: components["schemas"]["KavitaPlusBillingInterval"];
         };
         /**
          * Format: int32
@@ -24598,10 +24623,10 @@ export interface components {
          */
         KavitaPlusProviderHealthIncidentType: 1 | 2;
         KavitaPlusProviderHealthSnapshotDto: {
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             /** Format: double */
-            avgLatencyMs?: number;
-            status?: components["schemas"]["KavitaPlusProviderHealthStatus"];
+            avgLatencyMs: number;
+            status: components["schemas"]["KavitaPlusProviderHealthStatus"];
             lastIncident?: components["schemas"]["KavitaPlusProviderIncidentDto"];
         };
         /**
@@ -24616,15 +24641,15 @@ export interface components {
         KavitaPlusProviderHealthStatus: 0 | 1 | 2 | 3;
         KavitaPlusProviderIncidentDto: {
             /** Format: date-time */
-            startedAtUtc?: string;
+            startedAtUtc: string;
             /** Format: date-time */
             endedAtUtc?: string | null;
-            type?: components["schemas"]["KavitaPlusProviderHealthIncidentType"];
+            type: components["schemas"]["KavitaPlusProviderHealthIncidentType"];
         };
         KavitaPlusRegisterResultDto: {
-            success?: boolean;
-            isSubscriptionActive?: boolean;
-            errorCode?: components["schemas"]["KavitaPlusRegistrationErrorCode"];
+            success: boolean;
+            isSubscriptionActive: boolean;
+            errorCode: components["schemas"]["KavitaPlusRegistrationErrorCode"];
         };
         /**
          * Format: int32
@@ -24634,9 +24659,10 @@ export interface components {
          *     - `2` — Already Registered (AlreadyRegistered)
          *     - `3` — Subscription Inactive (SubscriptionInactive)
          *     - `4` — Internal Error (InternalError)
+         *     - `5` — Blocked
          * @enum {integer}
          */
-        KavitaPlusRegistrationErrorCode: 0 | 1 | 2 | 3 | 4;
+        KavitaPlusRegistrationErrorCode: 0 | 1 | 2 | 3 | 4 | 5;
         KavitaPlusScrobbleDetailsDto: {
             scrobbleEventType?: components["schemas"]["ScrobbleEventType"];
             /** Format: int32 */
@@ -24649,8 +24675,8 @@ export interface components {
             rating?: number | null;
             reviewBody?: string | null;
             readStatus?: components["schemas"]["ScrobbleReadStatus"];
-            provider?: components["schemas"]["ScrobbleProvider"];
-            libraryType?: components["schemas"]["LibraryType"];
+            provider: components["schemas"]["ScrobbleProvider"];
+            libraryType: components["schemas"]["LibraryType"];
             extraInformation?: string | null;
         };
         /**
@@ -24695,17 +24721,17 @@ export interface components {
          */
         KepubifySource: 0 | 1;
         KepubifyStatusDto: {
-            status?: components["schemas"]["KepubifyCheckStatus"];
-            source?: components["schemas"]["KepubifySource"];
-            path?: string | null;
+            status: components["schemas"]["KepubifyCheckStatus"];
+            source: components["schemas"]["KepubifySource"];
+            path: string;
             reason?: components["schemas"]["KepubifyOffReason"];
         };
         KeyBind: {
-            key: string | null;
-            control?: boolean;
-            shift?: boolean;
-            meta?: boolean;
-            alt?: boolean;
+            key: string;
+            control: boolean;
+            shift: boolean;
+            meta: boolean;
+            alt: boolean;
             controllerSequence?: string[] | null;
         };
         /**
@@ -24740,8 +24766,8 @@ export interface components {
             /** Format: int32 */
             height: number;
             isGreyscale: boolean;
-            koboDeviceId?: string | null;
-            koboModelId?: string | null;
+            koboDeviceId: string;
+            koboModelId: string;
             imageSteps: components["schemas"]["KoboImageStepDto"];
         };
         KoboImageStepDto: {
@@ -24771,33 +24797,33 @@ export interface components {
         KoboSpreadMode: 0 | 1 | 2 | 3;
         KoboSyncPointDto: {
             /** Format: int32 */
-            id?: number;
-            deviceId?: string | null;
+            id: number;
+            deviceId: string;
             clientDevice?: components["schemas"]["ClientDeviceDto"];
             profile?: components["schemas"]["KoboDeviceProfileDto"];
             /** Format: int32 */
-            removedChapterCount?: number;
+            removedChapterCount: number;
             /** Format: date-time */
-            lastSync?: string;
+            lastSync: string;
         };
         KoboSyncSourcesDto: {
-            collectionIds?: number[] | null;
-            readingListIds?: number[] | null;
+            collectionIds: number[];
+            readingListIds: number[];
         };
         KoreaderBookDto: {
             document?: string | null;
             device_id?: string | null;
             device?: string | null;
             /** Format: float */
-            percentage?: number;
+            percentage: number;
             progress?: string | null;
             /** Format: int64 */
-            timestamp?: number;
+            timestamp: number;
         };
         KoreaderProgressUpdateDto: {
             document?: string | null;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         LanguageDto: {
             isoCode: string | null;
@@ -24814,63 +24840,63 @@ export interface components {
         LayoutMode: 1 | 2 | 3;
         LibraryDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            type?: components["schemas"]["LibraryType"];
+            type: components["schemas"]["LibraryType"];
             /** Format: date-time */
-            lastScanned?: string;
-            folderWatchMode?: components["schemas"]["FolderWatchMode"];
-            includeInDashboard?: boolean;
-            includeInRecommended?: boolean;
-            manageCollections?: boolean;
-            manageReadingLists?: boolean;
-            includeInSearch?: boolean;
-            allowScrobbling?: boolean;
-            folders?: string[] | null;
-            collapseSeriesRelationships?: boolean;
-            libraryFileTypes?: components["schemas"]["FileTypeGroup"][] | null;
-            excludePatterns?: string[] | null;
-            allowMetadataMatching?: boolean;
-            enableMetadata?: boolean;
-            removePrefixForSortName?: boolean;
-            inheritWebLinksFromFirstChapter?: boolean;
-            defaultLanguage?: string | null;
-            metadataProvider?: components["schemas"]["MetadataProvider"];
-            hasCoverImage?: boolean;
+            lastScanned: string;
+            folderWatchMode: components["schemas"]["FolderWatchMode"];
+            includeInDashboard: boolean;
+            includeInRecommended: boolean;
+            manageCollections: boolean;
+            manageReadingLists: boolean;
+            includeInSearch: boolean;
+            allowScrobbling: boolean;
+            folders: string[];
+            collapseSeriesRelationships: boolean;
+            libraryFileTypes: components["schemas"]["FileTypeGroup"][];
+            excludePatterns: string[];
+            allowMetadataMatching: boolean;
+            enableMetadata: boolean;
+            removePrefixForSortName: boolean;
+            inheritWebLinksFromFirstChapter: boolean;
+            defaultLanguage: string;
+            metadataProvider: components["schemas"]["MetadataProvider"];
+            hasCoverImage: boolean;
         };
         LibraryDtoStatCount: {
             value?: components["schemas"]["LibraryDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         LibraryEmptyStateDto: {
-            hasSeries?: boolean;
-            libraries?: components["schemas"]["EmptyLibraryDto"][] | null;
+            hasSeries: boolean;
+            libraries: components["schemas"]["EmptyLibraryDto"][];
         };
         LibraryScanEndedEventBodyDto: {
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             libraryName?: string | null;
             /** Format: int32 */
-            seriesAdded?: number;
+            seriesAdded: number;
             /** Format: int32 */
-            seriesRemoved?: number;
+            seriesRemoved: number;
             /** Format: int32 */
-            seriesFailed?: number;
+            seriesFailed: number;
             /** Format: int32 */
-            chaptersAdded?: number;
+            chaptersAdded: number;
             /** Format: int32 */
-            chaptersUpdated?: number;
+            chaptersUpdated: number;
             /** Format: int32 */
-            chaptersRemoved?: number;
+            chaptersRemoved: number;
             /** Format: int32 */
-            problemFiles?: number;
+            problemFiles: number;
             /** Format: int32 */
-            newProblemFiles?: number;
+            newProblemFiles: number;
             recentProblemFiles?: components["schemas"]["ScanIssueSummaryItemDto"][] | null;
-            endsJob?: boolean;
+            endsJob: boolean;
             missingRoots?: string[] | null;
-            outcome?: components["schemas"]["ScanOutcome"];
+            outcome: components["schemas"]["ScanOutcome"];
         };
         /**
          * Format: int32
@@ -24885,11 +24911,11 @@ export interface components {
          */
         LibraryType: 0 | 1 | 2 | 3 | 4 | 5;
         LicenseInfoDto: {
-            state?: components["schemas"]["KavitaPlusSubscriptionState"];
-            isActive?: boolean;
-            isCancelled?: boolean;
+            state: components["schemas"]["KavitaPlusSubscriptionState"];
+            isActive: boolean;
+            isCancelled: boolean;
             /** Format: date-time */
-            expirationDate?: string;
+            expirationDate: string;
             /** Format: date-time */
             nextChargeDate?: string | null;
             /** Format: date-time */
@@ -24899,64 +24925,66 @@ export interface components {
             priceAmount?: number | null;
             priceCurrency?: string | null;
             billingInterval?: components["schemas"]["KavitaPlusBillingInterval"];
-            hasActiveDiscount?: boolean;
-            isValidVersion?: boolean;
-            registeredEmail?: string | null;
+            hasActiveDiscount: boolean;
+            isValidVersion: boolean;
+            registeredEmail: string;
             /** Format: int32 */
-            totalMonthsSubbed?: number;
-            hasLicense?: boolean;
-            installId?: string | null;
-            pastDue?: boolean;
+            totalMonthsSubbed: number;
+            hasLicense: boolean;
+            installId: string;
+            pastDue: boolean;
             discordId?: string | null;
             discordUsername?: string | null;
-            readonly hasDiscordSet?: boolean;
+            readonly hasDiscordSet: boolean;
         };
         LocalizedTitleDto: {
             title?: string | null;
-            isPrimary?: boolean;
-            isOfficial?: boolean;
+            isPrimary: boolean;
+            isOfficial: boolean;
         };
         LoginDto: {
-            username?: string | null;
-            password?: string | null;
+            username: string;
+            password: string;
             apiKey?: string | null;
         };
         MalStackDto: {
-            title: string | null;
+            title: string;
             /** Format: int64 */
             stackId: number;
-            url: string | null;
+            url: string;
             author: string | null;
             /** Format: int32 */
             seriesCount: number;
             /** Format: int32 */
             restackCount: number;
             /** Format: int32 */
-            existingId?: number;
+            existingId: number;
         };
         ManageMatchFilterDto: {
-            matchStateOption?: components["schemas"]["MatchStateOption"];
+            matchStateOption: components["schemas"]["MatchStateOption"];
             /** Format: int32 */
-            libraryType?: number;
+            libraryType: number;
             searchTerm?: string | null;
         };
         ManageMatchSeriesDto: {
             series?: components["schemas"]["SeriesDto"];
-            isMatched?: boolean;
+            isMatched: boolean;
             /** Format: date-time */
-            validUntilUtc?: string;
+            validUntilUtc: string;
         };
         MangaFileDto: {
             /** Format: int32 */
-            id?: number;
-            filePath?: string | null;
+            id: number;
             /** Format: int32 */
-            pages?: number;
+            chapterId: number;
+            filePath: string;
+            /** Format: int32 */
+            pages: number;
             /** Format: int64 */
-            bytes?: number;
-            format?: components["schemas"]["MangaFormat"];
+            bytes: number;
+            format: components["schemas"]["MangaFormat"];
             /** Format: date-time */
-            created?: string;
+            created: string;
             extension?: string | null;
             koreaderHash?: string | null;
         };
@@ -24972,54 +25000,54 @@ export interface components {
          */
         MangaFormat: 0 | 1 | 2 | 3 | 4;
         MangaFormatStatCount: {
-            value?: components["schemas"]["MangaFormat"];
+            value: components["schemas"]["MangaFormat"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         MarkChapterReadDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            chapterId?: number;
-            generateReadingSession?: boolean;
+            chapterId: number;
+            generateReadingSession: boolean;
         };
         MarkMultipleSeriesAsReadDto: {
             seriesIds?: number[] | null;
-            generateReadingSession?: boolean;
+            generateReadingSession: boolean;
         };
         MarkReadDto: {
             /** Format: int32 */
-            seriesId?: number;
-            generateReadingSession?: boolean;
+            seriesId: number;
+            generateReadingSession: boolean;
         };
         MarkVolumeReadDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            volumeId?: number;
-            generateReadingSession?: boolean;
+            volumeId: number;
+            generateReadingSession: boolean;
         };
         MarkVolumesReadDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             volumeIds?: number[] | null;
             chapterIds?: number[] | null;
-            generateReadingSession?: boolean;
+            generateReadingSession: boolean;
         };
         MatchSeriesDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             query?: string | null;
-            isStandAlone?: boolean;
+            isStandAlone: boolean;
             provider?: components["schemas"]["MetadataProvider"];
         };
         MatchSeriesInfoDto: {
-            hasMatch?: boolean;
-            isLegacy?: boolean;
-            plusMediaFormat?: components["schemas"]["PlusMediaFormat"];
-            libraryType?: components["schemas"]["LibraryType"];
-            metadataProvider?: components["schemas"]["MetadataProvider"];
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            hasMatch: boolean;
+            isLegacy: boolean;
+            plusMediaFormat: components["schemas"]["PlusMediaFormat"];
+            libraryType: components["schemas"]["LibraryType"];
+            metadataProvider: components["schemas"]["MetadataProvider"];
+            seriesFormat: components["schemas"]["MangaFormat"];
             /** Format: int32 */
             mangaBakaId?: number | null;
             /** Format: int32 */
@@ -25029,10 +25057,10 @@ export interface components {
             /** Format: int32 */
             cbrId?: number | null;
             mangaBakaEditionId?: string | null;
-            isStandalone?: boolean;
+            isStandalone: boolean;
         };
         MatchSeriesResultDto: {
-            provider?: components["schemas"]["MetadataProvider"];
+            provider: components["schemas"]["MetadataProvider"];
             matches?: components["schemas"]["ExternalSeriesMatchDto"][] | null;
         };
         /**
@@ -25048,33 +25076,33 @@ export interface components {
         MatchStateOption: 0 | 1 | 2 | 3 | 4;
         MatchedExternalSeriesCountDto: {
             /** Format: int32 */
-            totalCount?: number;
+            totalCount: number;
             /** Format: int32 */
-            dontMatchCount?: number;
+            dontMatchCount: number;
             /** Format: int32 */
-            notMatchedCount?: number;
+            notMatchedCount: number;
             /** Format: int32 */
-            erroredCount?: number;
+            erroredCount: number;
         };
         MediaErrorDto: {
             /** Format: int32 */
-            id?: number;
-            extension: string | null;
-            filePath: string | null;
-            details?: string | null;
-            producer?: components["schemas"]["MediaErrorProducer"];
-            reason?: components["schemas"]["MediaErrorReason"];
+            id: number;
+            extension: string;
+            filePath: string;
+            details: string;
+            producer: components["schemas"]["MediaErrorProducer"];
+            reason: components["schemas"]["MediaErrorReason"];
             /** Format: int32 */
             seriesId?: number | null;
             seriesName?: string | null;
             /** Format: int32 */
             libraryId?: number | null;
             libraryName?: string | null;
-            isDismissed?: boolean;
+            isDismissed: boolean;
             /** Format: date-time */
-            lastSeenUtc?: string;
+            lastSeenUtc: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
         };
         /**
          * Format: int32
@@ -25107,31 +25135,31 @@ export interface components {
         MediaErrorReason: 0 | 1 | 2 | 3 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
         MemberDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             username?: string | null;
             email?: string | null;
-            isPending?: boolean;
+            isPending: boolean;
             ageRestriction?: components["schemas"]["AgeRestrictionDto"];
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            lastActive?: string;
+            lastActive: string;
             /** Format: date-time */
-            lastActiveUtc?: string;
+            lastActiveUtc: string;
             libraries?: components["schemas"]["LibraryDto"][] | null;
             roles?: string[] | null;
-            identityProvider?: components["schemas"]["IdentityProvider"];
+            identityProvider: components["schemas"]["IdentityProvider"];
         };
         MemberInfoDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             username?: string | null;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
         };
         /**
          * Format: int32
@@ -25156,7 +25184,7 @@ export interface components {
          */
         MetadataFetchTrigger: 0 | 1 | 2 | 3 | 4;
         MetadataFieldChangeDto: {
-            field?: components["schemas"]["MetadataFieldChangeKind"];
+            field: components["schemas"]["MetadataFieldChangeKind"];
             from?: unknown;
             to?: unknown;
             note?: string | null;
@@ -25184,12 +25212,12 @@ export interface components {
         MetadataFieldChangeKind: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
         MetadataFieldMappingDto: {
             /** Format: int32 */
-            id?: number;
-            sourceType?: components["schemas"]["MetadataFieldType"];
-            destinationType?: components["schemas"]["MetadataFieldType"];
+            id: number;
+            sourceType: components["schemas"]["MetadataFieldType"];
+            destinationType: components["schemas"]["MetadataFieldType"];
             sourceValue?: string | null;
             destinationValue?: string | null;
-            excludeFromSource?: boolean;
+            excludeFromSource: boolean;
         };
         /**
          * Format: int32
@@ -25233,41 +25261,41 @@ export interface components {
          */
         MetadataSettingField: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 20 | 21 | 22 | 23 | 24 | 25 | 40;
         MetadataSettingsDto: {
-            blacklist?: string[] | null;
-            whitelist?: string[] | null;
-            ageRatingMappings?: {
+            blacklist: string[];
+            whitelist: string[];
+            ageRatingMappings: {
                 [key: string]: components["schemas"]["AgeRating"];
-            } | null;
-            fieldMappings?: components["schemas"]["MetadataFieldMappingDto"][] | null;
-            enabled?: boolean;
-            enableExtendedMetadataProcessing?: boolean;
-            enableSummary?: boolean;
-            enablePublicationStatus?: boolean;
-            enableAgeRating?: boolean;
-            enableRelationships?: boolean;
-            enablePeople?: boolean;
-            enableStartDate?: boolean;
-            enableLocalizedName?: boolean;
-            enableName?: boolean;
-            enableCoverImage?: boolean;
-            enableChapterSummary?: boolean;
-            enableChapterReleaseDate?: boolean;
-            enableChapterTitle?: boolean;
-            enableChapterPublisher?: boolean;
-            enableChapterCoverImage?: boolean;
-            enableVolumeCoverImage?: boolean;
-            enableGenres?: boolean;
-            enableTags?: boolean;
-            firstLastPeopleNaming?: boolean;
-            externalAgeRatingMappings?: {
+            };
+            fieldMappings: components["schemas"]["MetadataFieldMappingDto"][];
+            enabled: boolean;
+            enableExtendedMetadataProcessing: boolean;
+            enableSummary: boolean;
+            enablePublicationStatus: boolean;
+            enableAgeRating: boolean;
+            enableRelationships: boolean;
+            enablePeople: boolean;
+            enableStartDate: boolean;
+            enableLocalizedName: boolean;
+            enableName: boolean;
+            enableCoverImage: boolean;
+            enableChapterSummary: boolean;
+            enableChapterReleaseDate: boolean;
+            enableChapterTitle: boolean;
+            enableChapterPublisher: boolean;
+            enableChapterCoverImage: boolean;
+            enableVolumeCoverImage: boolean;
+            enableGenres: boolean;
+            enableTags: boolean;
+            firstLastPeopleNaming: boolean;
+            externalAgeRatingMappings: {
                 [key: string]: components["schemas"]["AgeRating"];
-            } | null;
-            globalLanguageTitleSettings?: components["schemas"]["SeriesNameLanguageDto"];
-            libraryLanguageTitleOverrides?: {
+            };
+            globalLanguageTitleSettings: components["schemas"]["SeriesNameLanguageDto"];
+            libraryLanguageTitleOverrides: {
                 [key: string]: components["schemas"]["SeriesNameLanguageDto"];
-            } | null;
-            overrides?: components["schemas"]["MetadataSettingField"][] | null;
-            personRoles?: components["schemas"]["PersonRole"][] | null;
+            };
+            overrides: components["schemas"]["MetadataSettingField"][];
+            personRoles: components["schemas"]["PersonRole"][];
             filterAboveWeight?: components["schemas"]["TagWeight"];
         };
         MetadataTagDto: {
@@ -25275,24 +25303,24 @@ export interface components {
             readonly description?: string | null;
             /** Format: int32 */
             readonly rank?: number | null;
-            readonly isGeneralSpoiler?: boolean;
-            readonly isMediaSpoiler?: boolean;
-            readonly isAdult?: boolean;
+            readonly isGeneralSpoiler: boolean;
+            readonly isMediaSpoiler: boolean;
+            readonly isAdult: boolean;
             tagWeight?: components["schemas"]["TagWeight"];
         };
         MostReadAuthorsDto: {
             /** Format: int32 */
-            authorId?: number;
+            authorId: number;
             authorName?: string | null;
             /** Format: int32 */
-            totalChaptersRead?: number;
+            totalChaptersRead: number;
             chapters?: components["schemas"]["AuthorChapterDto"][] | null;
         };
         NextExpectedChapterDto: {
             /** Format: float */
-            chapterNumber?: number;
+            chapterNumber: number;
             /** Format: float */
-            volumeNumber?: number;
+            volumeNumber: number;
             /** Format: date-time */
             expectedDate?: string | null;
             title?: string | null;
@@ -25309,29 +25337,29 @@ export interface components {
          */
         OAuthUpstream: 0 | 1 | 2 | 3 | 4;
         OidcConfigDto: {
-            autoLogin?: boolean;
-            disablePasswordAuthentication?: boolean;
-            providerName?: string | null;
-            authority?: string | null;
-            clientId?: string | null;
-            secret?: string | null;
-            provisionAccounts?: boolean;
-            requireVerifiedEmail?: boolean;
-            syncUserSettings?: boolean;
-            rolesPrefix?: string | null;
-            rolesClaim?: string | null;
-            customScopes?: string[] | null;
-            defaultRoles?: string[] | null;
-            defaultLibraries?: number[] | null;
-            defaultAgeRestriction?: components["schemas"]["AgeRating"];
-            defaultIncludeUnknowns?: boolean;
-            readonly enabled?: boolean;
+            autoLogin: boolean;
+            disablePasswordAuthentication: boolean;
+            providerName: string;
+            authority: string;
+            clientId: string;
+            secret: string;
+            provisionAccounts: boolean;
+            requireVerifiedEmail: boolean;
+            syncUserSettings: boolean;
+            rolesPrefix: string;
+            rolesClaim: string;
+            customScopes: string[];
+            defaultRoles: string[];
+            defaultLibraries: number[];
+            defaultAgeRestriction: components["schemas"]["AgeRating"];
+            defaultIncludeUnknowns: boolean;
+            readonly enabled: boolean;
         };
         OidcPublicConfigDto: {
-            autoLogin?: boolean;
-            disablePasswordAuthentication?: boolean;
-            providerName?: string | null;
-            enabled?: boolean;
+            autoLogin: boolean;
+            disablePasswordAuthentication: boolean;
+            providerName: string;
+            enabled: boolean;
         };
         /**
          * Format: int32
@@ -25353,7 +25381,7 @@ export interface components {
         PageSplitOption: 0 | 1 | 2 | 3;
         ParseBulkRequestDto: {
             names?: string[] | null;
-            libraryType?: components["schemas"]["LibraryType"];
+            libraryType: components["schemas"]["LibraryType"];
         };
         ParseBulkResponseDto: {
             results?: {
@@ -25363,19 +25391,19 @@ export interface components {
                 [key: string]: string | null;
             } | null;
             /** Format: int32 */
-            readonly errorCounts?: number;
+            readonly errorCounts: number;
         };
         ParseResultDto: {
             seriesName?: string | null;
             seriesYear?: string | null;
             /** Format: float */
-            minChapterNumber?: number;
+            minChapterNumber: number;
             /** Format: float */
-            maxChapterNumber?: number;
+            maxChapterNumber: number;
             /** Format: float */
-            minVolumeNumber?: number;
+            minVolumeNumber: number;
             /** Format: float */
-            maxVolumeNumber?: number;
+            maxVolumeNumber: number;
         };
         /**
          * Format: int32
@@ -25420,17 +25448,17 @@ export interface components {
         };
         PersonDto: {
             /** Format: int32 */
-            id?: number;
-            name: string | null;
-            hasCoverImage?: boolean;
-            coverImageLocked?: boolean;
-            aliases?: string[] | null;
+            id: number;
+            name: string;
+            hasCoverImage: boolean;
+            coverImageLocked: boolean;
+            aliases: string[];
             description?: string | null;
             asin?: string | null;
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             hardcoverId?: string | null;
             webLinks?: string[] | null;
             roles?: components["schemas"]["PersonRole"][] | null;
@@ -25438,18 +25466,18 @@ export interface components {
         PersonDtoStatCount: {
             value?: components["schemas"]["PersonDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         PersonFilterDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            statements?: components["schemas"]["PersonFilterStatementDto"][] | null;
-            combination?: components["schemas"]["FilterCombination"];
+            statements: components["schemas"]["PersonFilterStatementDto"][];
+            combination: components["schemas"]["FilterCombination"];
             sortOptions?: components["schemas"]["PersonSortOptionDto"];
-            entityType?: components["schemas"]["FilterEntityType"];
+            entityType: components["schemas"]["FilterEntityType"];
             /** Format: int32 */
-            limitTo?: number;
+            limitTo: number;
         };
         /**
          * Format: int32
@@ -25463,8 +25491,8 @@ export interface components {
          */
         PersonFilterField: 1 | 2 | 3 | 4 | 5;
         PersonFilterStatementDto: {
-            comparison?: components["schemas"]["FilterComparison"];
-            field?: components["schemas"]["PersonFilterField"];
+            comparison: components["schemas"]["FilterComparison"];
+            field: components["schemas"]["PersonFilterField"];
             value?: string | null;
         };
         PersonMergeDto: {
@@ -25502,8 +25530,8 @@ export interface components {
          */
         PersonSortField: 1 | 2 | 3;
         PersonSortOptionDto: {
-            sortField?: components["schemas"]["PersonSortField"];
-            isAscending?: boolean;
+            sortField: components["schemas"]["PersonSortField"];
+            isAscending: boolean;
         };
         PersonalToCDto: {
             /** Format: int32 */
@@ -25512,7 +25540,7 @@ export interface components {
             chapterId: number;
             /** Format: int32 */
             pageNumber: number;
-            title: string | null;
+            title: string;
             bookScrollId?: string | null;
             selectedText?: string | null;
             chapterTitle?: string | null;
@@ -25530,19 +25558,19 @@ export interface components {
         PlusMediaFormat: 1 | 2 | 3 | 4 | 5;
         ProfileStatBarDto: {
             /** Format: int32 */
-            booksRead?: number;
+            booksRead: number;
             /** Format: int32 */
-            comicsRead?: number;
+            comicsRead: number;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            wordsRead?: number;
+            wordsRead: number;
             /** Format: int32 */
-            authorsRead?: number;
+            authorsRead: number;
             /** Format: int32 */
-            reviews?: number;
+            reviews: number;
             /** Format: int32 */
-            ratings?: number;
+            ratings: number;
         };
         ProgressDto: {
             /** Format: int32 */
@@ -25558,15 +25586,15 @@ export interface components {
             bookScrollId?: string | null;
             koboSpan?: string | null;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
         };
         PromoteCollectionsDto: {
             collectionIds?: number[] | null;
-            promoted?: boolean;
+            promoted: boolean;
         };
         PromoteReadingListsDto: {
             readingListIds?: number[] | null;
-            promoted?: boolean;
+            promoted: boolean;
         };
         /**
          * Format: int32
@@ -25580,9 +25608,9 @@ export interface components {
          */
         PublicationStatus: 0 | 1 | 2 | 3 | 4;
         PublicationStatusStatCount: {
-            value?: components["schemas"]["PublicationStatus"];
+            value: components["schemas"]["PublicationStatus"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         /**
          * Format: int32
@@ -25603,21 +25631,21 @@ export interface components {
         RatingAuthority: 0 | 1;
         RatingDto: {
             /** Format: int32 */
-            averageScore?: number;
-            provider?: components["schemas"]["ScrobbleProvider"];
-            authority?: components["schemas"]["RatingAuthority"];
+            averageScore: number;
+            provider: components["schemas"]["ScrobbleProvider"];
+            authority: components["schemas"]["RatingAuthority"];
             providerUrl?: string | null;
         };
         ReadStatusTransitionRule: {
-            enabled?: boolean;
+            enabled: boolean;
             /** Format: int32 */
-            days?: number;
-            transitionStatus?: components["schemas"]["ScrobbleReadStatus"];
+            days: number;
+            transitionStatus: components["schemas"]["ScrobbleReadStatus"];
             excludedPublicationStatus?: components["schemas"]["PublicationStatus"][] | null;
         };
         ReadTimeByHourDto: {
             /** Format: date-time */
-            dataSince?: string;
+            dataSince: string;
             stats?: components["schemas"]["Int32StatCount"][] | null;
         };
         /**
@@ -25631,45 +25659,45 @@ export interface components {
         ReaderMode: 0 | 1 | 2;
         ReadingActivityDataDto: {
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            startPage?: number;
+            startPage: number;
             /** Format: int32 */
-            endPage?: number;
+            endPage: number;
             /** Format: date-time */
-            startTimeUtc?: string;
+            startTimeUtc: string;
             /** Format: date-time */
             endTimeUtc?: string | null;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            wordsRead?: number;
+            wordsRead: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
             /** Format: int32 */
-            totalWords?: number;
-            libraryName?: string | null;
-            seriesName?: string | null;
-            chapterTitle?: string | null;
+            totalWords: number;
+            libraryName: string;
+            seriesName: string;
+            chapterTitle: string;
             clientInfo?: components["schemas"]["ClientInfoDto"];
         };
         ReadingActivityGraphEntryDto: {
             /** Format: date-time */
-            date?: string;
+            date: string;
             /** Format: int32 */
-            totalTimeReadingSeconds?: number;
+            totalTimeReadingSeconds: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
             /** Format: int32 */
-            totalWords?: number;
+            totalWords: number;
             /** Format: int32 */
-            totalChaptersFullyRead?: number;
+            totalChaptersFullyRead: number;
         };
         /**
          * Format: int32
@@ -25681,97 +25709,97 @@ export interface components {
         ReadingDirection: 0 | 1;
         ReadingHistoryChapterItemDto: {
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             label?: string | null;
             /** Format: date-time */
-            startTimeUtc?: string;
+            startTimeUtc: string;
             /** Format: date-time */
-            endTimeUtc?: string;
+            endTimeUtc: string;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            wordsRead?: number;
+            wordsRead: number;
             /** Format: int32 */
-            durationSeconds?: number;
+            durationSeconds: number;
             /** Format: int32 */
-            startPage?: number;
+            startPage: number;
             /** Format: int32 */
-            endPage?: number;
+            endPage: number;
             /** Format: int32 */
-            totalPages?: number;
-            completed?: boolean;
+            totalPages: number;
+            completed: boolean;
         };
         ReadingHistoryItemDto: {
             sessionDataIds?: number[] | null;
             /** Format: int32 */
-            sessionId?: number;
-            isGeneratedSession?: boolean;
+            sessionId: number;
+            isGeneratedSession: boolean;
             /** Format: date-time */
-            startTimeUtc?: string;
+            startTimeUtc: string;
             /** Format: date-time */
-            endTimeUtc?: string;
+            endTimeUtc: string;
             /** Format: date-time */
-            localDate?: string;
+            localDate: string;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             seriesName?: string | null;
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            seriesFormat: components["schemas"]["MangaFormat"];
             chapters?: components["schemas"]["ReadingHistoryChapterItemDto"][] | null;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             libraryName?: string | null;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            wordsRead?: number;
+            wordsRead: number;
             /** Format: int32 */
-            durationSeconds?: number;
+            durationSeconds: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         ReadingListDto: {
             /** Format: int32 */
-            id?: number;
-            title?: string | null;
-            summary?: string | null;
-            promoted?: boolean;
-            coverImageLocked?: boolean;
+            id: number;
+            title: string;
+            summary: string;
+            promoted: boolean;
+            coverImageLocked: boolean;
             /** Format: int32 */
-            itemCount?: number;
+            itemCount: number;
             /** Format: int32 */
-            startingYear?: number;
+            startingYear: number;
             /** Format: int32 */
-            startingMonth?: number;
+            startingMonth: number;
             /** Format: int32 */
-            endingYear?: number;
+            endingYear: number;
             /** Format: int32 */
-            endingMonth?: number;
+            endingMonth: number;
             ageRating: components["schemas"]["AgeRating"];
-            ownerUserName?: string | null;
+            ownerUserName: string;
             sourcePath?: string | null;
             downloadUrl?: string | null;
             shaHash?: string | null;
-            provider?: components["schemas"]["ReadingListProvider"];
+            provider: components["schemas"]["ReadingListProvider"];
             /** Format: date-time */
             lastSyncCheckUtc?: string | null;
             /** Format: date-time */
             lastSyncedUtc?: string | null;
             /** Format: int32 */
-            totalItemsAtImport?: number;
-            tags?: components["schemas"]["ReadingListTagDto"][] | null;
-            canSync?: boolean;
-            hasCoverImage?: boolean;
+            totalItemsAtImport: number;
+            tags: components["schemas"]["ReadingListTagDto"][];
+            canSync: boolean;
+            hasCoverImage: boolean;
         };
         ReadingListFilterDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            statements?: components["schemas"]["ReadingListFilterStatementDto"][] | null;
-            combination?: components["schemas"]["FilterCombination"];
+            statements: components["schemas"]["ReadingListFilterStatementDto"][];
+            combination: components["schemas"]["FilterCombination"];
             sortOptions?: components["schemas"]["ReadingListSortOptionDto"];
-            entityType?: components["schemas"]["FilterEntityType"];
+            entityType: components["schemas"]["FilterEntityType"];
             /** Format: int32 */
-            limitTo?: number;
+            limitTo: number;
         };
         /**
          * Format: int32
@@ -25788,39 +25816,39 @@ export interface components {
          */
         ReadingListFilterField: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
         ReadingListFilterStatementDto: {
-            comparison?: components["schemas"]["FilterComparison"];
-            field?: components["schemas"]["ReadingListFilterField"];
+            comparison: components["schemas"]["FilterComparison"];
+            field: components["schemas"]["ReadingListFilterField"];
             value?: string | null;
         };
         ReadingListInfoDto: {
             /** Format: int32 */
-            pages?: number;
+            pages: number;
             /** Format: int64 */
-            wordCount?: number;
-            isAllEpub?: boolean;
+            wordCount: number;
+            isAllEpub: boolean;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
+            avgHoursToRead: number;
         };
         ReadingListItemChapterDto: {
             /** Format: int32 */
-            id?: number;
-            range?: string | null;
+            id: number;
+            range: string;
             titleName?: string | null;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             /** Format: float */
-            sortOrder?: number;
+            sortOrder: number;
             /** Format: int32 */
-            pages?: number;
-            isSpecial?: boolean;
+            pages: number;
+            isSpecial: boolean;
             /** Format: date-time */
-            releaseDate?: string;
+            releaseDate: string;
             summary?: string | null;
             writerName?: string | null;
             /** Format: int32 */
@@ -25831,23 +25859,23 @@ export interface components {
         };
         ReadingListItemDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
-            order?: number;
+            order: number;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             seriesName?: string | null;
             seriesSortName?: string | null;
-            seriesFormat?: components["schemas"]["MangaFormat"];
+            seriesFormat: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /**
              * Format: int32
              * @deprecated
              */
-            pagesTotal?: number;
+            pagesTotal: number;
             /** @deprecated */
             chapterNumber?: string | null;
             /** @deprecated */
@@ -25855,11 +25883,11 @@ export interface components {
             /** @deprecated */
             chapterTitleName?: string | null;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             title?: string | null;
-            libraryType?: components["schemas"]["LibraryType"];
+            libraryType: components["schemas"]["LibraryType"];
             libraryName?: string | null;
             /**
              * Format: date-time
@@ -25867,31 +25895,31 @@ export interface components {
              */
             releaseDate?: string | null;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
             /** Format: date-time */
             lastReadingProgressUtc?: string | null;
             /**
              * Format: int64
              * @deprecated
              */
-            fileSize?: number;
+            fileSize: number;
             /** @deprecated */
             summary?: string | null;
             /** @deprecated */
-            isSpecial?: boolean;
-            chapter?: components["schemas"]["ReadingListItemChapterDto"];
-            volume?: components["schemas"]["ReadingListItemVolumeDto"];
+            isSpecial: boolean;
+            chapter: components["schemas"]["ReadingListItemChapterDto"];
+            volume: components["schemas"]["ReadingListItemVolumeDto"];
         };
         ReadingListItemVolumeDto: {
             /** Format: int32 */
-            id?: number;
-            name?: string | null;
+            id: number;
+            name: string;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
         };
         /**
          * Format: int32
@@ -25913,28 +25941,28 @@ export interface components {
          */
         ReadingListSortField: 1 | 2 | 3 | 4;
         ReadingListSortOptionDto: {
-            sortField?: components["schemas"]["ReadingListSortField"];
-            isAscending?: boolean;
+            sortField: components["schemas"]["ReadingListSortField"];
+            isAscending: boolean;
         };
         ReadingListTagDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             title: string | null;
             normalizedTitle: string | null;
         };
         ReadingPaceDto: {
             /** Format: int32 */
-            hoursRead?: number;
+            hoursRead: number;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            wordsRead?: number;
+            wordsRead: number;
             /** Format: int32 */
-            booksRead?: number;
+            booksRead: number;
             /** Format: int32 */
-            comicsRead?: number;
+            comicsRead: number;
             /** Format: int32 */
-            daysInRange?: number;
+            daysInRange: number;
         };
         /**
          * Format: int32
@@ -25947,25 +25975,25 @@ export interface components {
         ReadingProfileKind: 0 | 1 | 2;
         ReadingSessionDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            startTimeUtc?: string;
+            startTimeUtc: string;
             /** Format: date-time */
             endTimeUtc?: string | null;
-            isActive?: boolean;
+            isActive: boolean;
             activityData?: components["schemas"]["ReadingActivityDataDto"][] | null;
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             username?: string | null;
         };
         RecentJobDto: {
             correlationId: string | null;
             /** Format: date-time */
-            startedUtc?: string;
+            startedUtc: string;
             /** Format: date-time */
-            endedUtc?: string;
+            endedUtc: string;
             steps?: components["schemas"]["SignalRMessageDto"][] | null;
-            completed?: boolean;
+            completed: boolean;
             scanSummaries?: components["schemas"]["LibraryScanEndedEventBodyDto"][] | null;
         };
         RecommendationDto: {
@@ -25983,15 +26011,15 @@ export interface components {
         RecommendationSource: 1 | 2 | 3;
         RecommendedSeriesDto: {
             series: components["schemas"]["SeriesDto"];
-            source?: components["schemas"]["RecommendationSource"];
+            source: components["schemas"]["RecommendationSource"];
         };
         RefreshSeriesDto: {
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            seriesId?: number;
-            forceUpdate?: boolean;
-            forceColorscape?: boolean;
+            seriesId: number;
+            forceUpdate: boolean;
+            forceColorscape: boolean;
         };
         RegisterDto: {
             username: string;
@@ -26000,7 +26028,7 @@ export interface components {
         };
         RelatedSeriesDto: {
             /** Format: int32 */
-            sourceSeriesId?: number;
+            sourceSeriesId: number;
             sequels?: components["schemas"]["SeriesDto"][] | null;
             prequels?: components["schemas"]["SeriesDto"][] | null;
             spinOffs?: components["schemas"]["SeriesDto"][] | null;
@@ -26040,34 +26068,34 @@ export interface components {
         RelationKind: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 16;
         RemapRuleDto: {
             /** Format: int32 */
-            id?: number;
-            normalizedCblSeriesName?: string | null;
-            cblSeriesName?: string | null;
+            id: number;
+            normalizedCblSeriesName: string;
+            cblSeriesName: string;
             cblVolume?: string | null;
             cblNumber?: string | null;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             volumeId?: number | null;
-            volumeNumber?: string | null;
+            volumeNumber: string;
             /** Format: int32 */
             chapterId?: number | null;
-            kind?: components["schemas"]["CblRemapRuleKind"];
-            chapterRange?: string | null;
-            chapterTitleName?: string | null;
-            chapterIsSpecial?: boolean;
-            libraryType?: components["schemas"]["LibraryType"];
-            seriesNameAtMapping?: string | null;
+            kind: components["schemas"]["CblRemapRuleKind"];
+            chapterRange: string;
+            chapterTitleName: string;
+            chapterIsSpecial: boolean;
+            libraryType: components["schemas"]["LibraryType"];
+            seriesNameAtMapping: string;
             /** Format: int32 */
-            appUserId?: number;
-            isGlobal?: boolean;
-            createdByUserName?: string | null;
+            appUserId: number;
+            isGlobal: boolean;
+            createdByUserName: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
         };
         RemoveBookmarkForSeriesDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
         };
         RenewKavitaPlusLicenseDto: {
             /** Format: email */
@@ -26076,22 +26104,22 @@ export interface components {
         };
         RereadChapterDto: {
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             label?: string | null;
             format?: components["schemas"]["MangaFormat"];
         };
         RereadDto: {
             shouldPrompt: boolean;
-            timePrompt?: boolean;
-            fullReread?: boolean;
+            timePrompt: boolean;
+            fullReread: boolean;
             /** Format: int32 */
-            daysSinceLastRead?: number;
+            daysSinceLastRead: number;
             chapterOnContinue?: components["schemas"]["RereadChapterDto"];
             chapterOnReread?: components["schemas"]["RereadChapterDto"];
         };
@@ -26099,7 +26127,7 @@ export interface components {
             userName: string;
             password: string;
             oldPassword?: string | null;
-            logoutOtherDevices?: boolean;
+            logoutOtherDevices: boolean;
         };
         /**
          * Format: int32
@@ -26112,13 +26140,13 @@ export interface components {
         ReviewScrobbleTarget: 0 | 1 | 2;
         RgbaColor: {
             /** Format: int32 */
-            r?: number;
+            r: number;
             /** Format: int32 */
-            g?: number;
+            g: number;
             /** Format: int32 */
-            b?: number;
+            b: number;
             /** Format: float */
-            a?: number;
+            a: number;
         };
         RotateAuthKeyRequestDto: {
             /** Format: int32 */
@@ -26127,7 +26155,7 @@ export interface components {
             expiresUtc?: string | null;
         };
         RunMetadataMappingsRequestDto: {
-            allLibraries?: boolean;
+            allLibraries: boolean;
             includedLibraries?: number[] | null;
             excludedLibraries?: number[] | null;
         };
@@ -26144,11 +26172,11 @@ export interface components {
         ScanFolderDto: {
             apiKey?: string | null;
             folderPath?: string | null;
-            abortOnNoSeriesMatch?: boolean;
+            abortOnNoSeriesMatch: boolean;
         };
         ScanIssueSummaryItemDto: {
-            filePath?: string | null;
-            reason?: components["schemas"]["MediaErrorReason"];
+            filePath: string;
+            reason: components["schemas"]["MediaErrorReason"];
             /** Format: int32 */
             seriesId?: number | null;
             seriesName?: string | null;
@@ -26168,12 +26196,12 @@ export interface components {
         ScheduledFolderScanDto: {
             /** Format: int32 */
             libraryId?: number | null;
-            fromFolderWatcher?: boolean;
+            fromFolderWatcher: boolean;
             /** Format: date-time */
             runAtUtc?: string | null;
             folders: string[] | null;
             /** Format: int32 */
-            folderCount?: number;
+            folderCount: number;
         };
         ScheduledScanDto: {
             jobId: string | null;
@@ -26182,51 +26210,51 @@ export interface components {
             /** Format: int32 */
             seriesId?: number | null;
             /** Format: date-time */
-            runAtUtc?: string;
+            runAtUtc: string;
         };
         ScrobbleErrorDto: {
             comment?: string | null;
             details?: string | null;
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             chapterId?: number | null;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: date-time */
-            created?: string;
+            created: string;
         };
         ScrobbleEventDto: {
             /** Format: int64 */
-            id?: number;
-            seriesName?: string | null;
+            id: number;
+            seriesName: string;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            isProcessed?: boolean;
+            libraryId: number;
+            isProcessed: boolean;
             /** Format: float */
             volumeNumber?: number | null;
             /** Format: int32 */
             chapterNumber?: number | null;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: float */
             rating?: number | null;
             readStatus?: components["schemas"]["ScrobbleReadStatus"];
-            scrobbleEventType?: components["schemas"]["ScrobbleEventType"];
-            scrobbleProvider?: components["schemas"]["ScrobbleProvider"];
-            isErrored?: boolean;
+            scrobbleEventType: components["schemas"]["ScrobbleEventType"];
+            scrobbleProvider: components["schemas"]["ScrobbleProvider"];
+            isErrored: boolean;
             errorDetails?: string | null;
         };
         ScrobbleEventFilter: {
-            field?: components["schemas"]["ScrobbleEventSortField"];
-            isDescending?: boolean;
+            field: components["schemas"]["ScrobbleEventSortField"];
+            isDescending: boolean;
             query?: string | null;
-            includeReviews?: boolean;
+            includeReviews: boolean;
         };
         /**
          * Format: int32
@@ -26256,13 +26284,13 @@ export interface components {
         ScrobbleHoldDto: {
             seriesName?: string | null;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
         };
         /**
          * Format: int32
@@ -26277,28 +26305,28 @@ export interface components {
          */
         ScrobbleProvider: 0 | 1 | 2 | 4 | 5 | 6;
         ScrobbleProviderDto: {
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             userName?: string | null;
             authenticationToken?: string | null;
             refreshToken?: string | null;
             /** Format: date-time */
-            validUntilUtc?: string;
+            validUntilUtc: string;
             /** Format: date-time */
-            lastSyncedUtc?: string;
-            hasRunScrobbleEventGeneration?: boolean;
+            lastSyncedUtc: string;
+            hasRunScrobbleEventGeneration: boolean;
             /** Format: date-time */
-            scrobbleEventGenerationRan?: string;
+            scrobbleEventGenerationRan: string;
             settings?: components["schemas"]["ScrobbleProviderSettingsDto"];
         };
         ScrobbleProviderSettingsDto: {
-            progressScrobbling?: boolean;
-            wantToReadSync?: boolean;
-            ratingScrobbling?: boolean;
-            reviewsScrobbling?: boolean;
-            reviewScrobbleTarget?: components["schemas"]["ReviewScrobbleTarget"];
-            allLibraries?: boolean;
+            progressScrobbling: boolean;
+            wantToReadSync: boolean;
+            ratingScrobbling: boolean;
+            reviewsScrobbling: boolean;
+            reviewScrobbleTarget: components["schemas"]["ReviewScrobbleTarget"];
+            allLibraries: boolean;
             libraries?: number[] | null;
-            highestAgeRating?: components["schemas"]["AgeRating"];
+            highestAgeRating: components["schemas"]["AgeRating"];
             inactiveSeriesRule?: components["schemas"]["ReadStatusTransitionRule"];
             droppedSeriesRule?: components["schemas"]["ReadStatusTransitionRule"];
         };
@@ -26316,21 +26344,21 @@ export interface components {
         ScrobbleReadStatus: 0 | 1 | 2 | 3 | 4 | 5;
         SearchResultDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             name?: string | null;
             originalName?: string | null;
             sortName?: string | null;
             localizedName?: string | null;
-            format?: components["schemas"]["MangaFormat"];
+            format: components["schemas"]["MangaFormat"];
             libraryName?: string | null;
             /** Format: int32 */
-            libraryId?: number;
+            libraryId: number;
             /** Format: int32 */
-            releaseYear?: number;
+            releaseYear: number;
             /** Format: int32 */
-            volumeCount?: number;
+            volumeCount: number;
             /** Format: int32 */
-            chapterCount?: number;
+            chapterCount: number;
         };
         SearchResultGroupDto: {
             libraries?: components["schemas"]["LibraryDto"][] | null;
@@ -26347,110 +26375,110 @@ export interface components {
         };
         SendSeriesToEmailDeviceDto: {
             /** Format: int32 */
-            deviceId?: number;
+            deviceId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
         };
         SendToEmailDeviceDto: {
             /** Format: int32 */
-            deviceId?: number;
+            deviceId: number;
             chapterIds?: number[] | null;
         };
         SeriesByIdsDto: {
             seriesIds?: number[] | null;
         };
         SeriesCharacter: {
-            name?: string | null;
-            description: string | null;
-            url: string | null;
+            name: string;
+            description: string;
+            url: string;
             imageUrl?: string | null;
-            role?: components["schemas"]["CharacterRole"];
+            role: components["schemas"]["CharacterRole"];
         };
         SeriesDetailDto: {
-            specials?: components["schemas"]["ChapterDto"][] | null;
-            chapters?: components["schemas"]["ChapterDto"][] | null;
-            volumes?: components["schemas"]["VolumeDto"][] | null;
-            storylineChapters?: components["schemas"]["ChapterDto"][] | null;
-            libraryType?: components["schemas"]["LibraryType"];
+            specials: components["schemas"]["ChapterDto"][];
+            chapters: components["schemas"]["ChapterDto"][];
+            volumes: components["schemas"]["VolumeDto"][];
+            storylineChapters: components["schemas"]["ChapterDto"][];
+            libraryType: components["schemas"]["LibraryType"];
             /** Format: int32 */
-            unreadCount?: number;
+            unreadCount: number;
             /** Format: int32 */
-            totalCount?: number;
+            totalCount: number;
         };
         SeriesDetailPlusDto: {
             recommendations?: components["schemas"]["RecommendationDto"];
-            reviews?: components["schemas"]["UserReviewDto"][] | null;
+            reviews: components["schemas"]["UserReviewDto"][];
             ratings?: components["schemas"]["RatingDto"][] | null;
             series?: components["schemas"]["ExternalSeriesDetailDto"];
         };
         SeriesDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
             originalName?: string | null;
             localizedName?: string | null;
             sortName?: string | null;
             /** Format: int32 */
-            pages?: number;
-            coverImageLocked?: boolean;
+            pages: number;
+            coverImageLocked: boolean;
             /** Format: date-time */
-            lastChapterAdded?: string;
+            lastChapterAdded: string;
             /** Format: date-time */
-            lastChapterAddedUtc?: string;
+            lastChapterAddedUtc: string;
             /** Format: float */
-            userRating?: number;
-            hasUserRated?: boolean;
+            userRating: number;
+            hasUserRated: boolean;
             /** Format: int32 */
-            totalReads?: number;
+            totalReads: number;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: date-time */
-            latestReadDate?: string;
-            format?: components["schemas"]["MangaFormat"];
+            latestReadDate: string;
+            format: components["schemas"]["MangaFormat"];
             /** Format: date-time */
-            created?: string;
-            sortNameLocked?: boolean;
-            localizedNameLocked?: boolean;
-            nameLocked?: boolean;
+            created: string;
+            sortNameLocked: boolean;
+            localizedNameLocked: boolean;
+            nameLocked: boolean;
             /** Format: int64 */
-            wordCount?: number;
+            wordCount: number;
             /** Format: int32 */
-            libraryId?: number;
-            libraryName?: string | null;
+            libraryId: number;
+            libraryName: string;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
-            folderPath?: string | null;
+            avgHoursToRead: number;
+            folderPath: string;
             lowestFolderPath?: string | null;
             /** Format: date-time */
-            lastFolderScanned?: string;
-            hasCoverImage?: boolean;
-            dontMatch?: boolean;
-            isBlacklisted?: boolean;
-            isStandAlone?: boolean;
+            lastFolderScanned: string;
+            hasCoverImage: boolean;
+            dontMatch: boolean;
+            isBlacklisted: boolean;
+            isStandAlone: boolean;
             metadataProviderOverride?: components["schemas"]["MetadataProvider"];
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
             /** Format: int64 */
-            metronId?: number;
+            metronId: number;
             comicVineId?: string | null;
             /** Format: int32 */
-            mangaBakaId?: number;
-            mangaBakaEditionId?: string | null;
+            mangaBakaId: number;
+            mangaBakaEditionId: string;
             /** Format: int32 */
-            cbrId?: number;
+            cbrId: number;
         };
         SeriesDtoStatCount: {
             value?: components["schemas"]["SeriesDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         /**
          * Format: int32
@@ -26494,90 +26522,90 @@ export interface components {
          */
         SeriesFilterField: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34;
         SeriesFilterStatementDto: {
-            comparison?: components["schemas"]["FilterComparison"];
-            field?: components["schemas"]["SeriesFilterField"];
+            comparison: components["schemas"]["FilterComparison"];
+            field: components["schemas"]["SeriesFilterField"];
             value?: string | null;
         };
         SeriesFilterV2Dto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
-            statements?: components["schemas"]["SeriesFilterStatementDto"][] | null;
-            combination?: components["schemas"]["FilterCombination"];
+            statements: components["schemas"]["SeriesFilterStatementDto"][];
+            combination: components["schemas"]["FilterCombination"];
             sortOptions?: components["schemas"]["SeriesSortOptionDto"];
-            entityType?: components["schemas"]["FilterEntityType"];
+            entityType: components["schemas"]["FilterEntityType"];
             /** Format: int32 */
-            limitTo?: number;
+            limitTo: number;
         };
         SeriesMetadataDto: {
             /** Format: int32 */
-            id?: number;
-            summary?: string | null;
-            genres?: components["schemas"]["GenreTagDto"][] | null;
-            tags?: components["schemas"]["TagDto"][] | null;
-            writers?: components["schemas"]["PersonDto"][] | null;
-            coverArtists?: components["schemas"]["PersonDto"][] | null;
-            publishers?: components["schemas"]["PersonDto"][] | null;
-            characters?: components["schemas"]["PersonDto"][] | null;
-            pencillers?: components["schemas"]["PersonDto"][] | null;
-            inkers?: components["schemas"]["PersonDto"][] | null;
-            imprints?: components["schemas"]["PersonDto"][] | null;
-            colorists?: components["schemas"]["PersonDto"][] | null;
-            letterers?: components["schemas"]["PersonDto"][] | null;
-            editors?: components["schemas"]["PersonDto"][] | null;
-            translators?: components["schemas"]["PersonDto"][] | null;
-            teams?: components["schemas"]["PersonDto"][] | null;
-            locations?: components["schemas"]["PersonDto"][] | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            id: number;
+            summary: string;
+            genres: components["schemas"]["GenreTagDto"][];
+            tags: components["schemas"]["TagDto"][];
+            writers: components["schemas"]["PersonDto"][];
+            coverArtists: components["schemas"]["PersonDto"][];
+            publishers: components["schemas"]["PersonDto"][];
+            characters: components["schemas"]["PersonDto"][];
+            pencillers: components["schemas"]["PersonDto"][];
+            inkers: components["schemas"]["PersonDto"][];
+            imprints: components["schemas"]["PersonDto"][];
+            colorists: components["schemas"]["PersonDto"][];
+            letterers: components["schemas"]["PersonDto"][];
+            editors: components["schemas"]["PersonDto"][];
+            translators: components["schemas"]["PersonDto"][];
+            teams: components["schemas"]["PersonDto"][];
+            locations: components["schemas"]["PersonDto"][];
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: int32 */
-            releaseYear?: number;
-            language?: string | null;
+            releaseYear: number;
+            language: string;
             /** Format: int32 */
-            maxCount?: number;
+            maxCount: number;
             /** Format: int32 */
-            totalCount?: number;
-            publicationStatus?: components["schemas"]["PublicationStatus"];
-            webLinks?: string | null;
-            languageLocked?: boolean;
-            summaryLocked?: boolean;
-            ageRatingLocked?: boolean;
-            publicationStatusLocked?: boolean;
-            genresLocked?: boolean;
-            tagsLocked?: boolean;
-            writerLocked?: boolean;
-            characterLocked?: boolean;
-            coloristLocked?: boolean;
-            editorLocked?: boolean;
-            inkerLocked?: boolean;
-            imprintLocked?: boolean;
-            lettererLocked?: boolean;
-            pencillerLocked?: boolean;
-            publisherLocked?: boolean;
-            translatorLocked?: boolean;
-            teamLocked?: boolean;
-            locationLocked?: boolean;
-            coverArtistLocked?: boolean;
-            releaseYearLocked?: boolean;
+            totalCount: number;
+            publicationStatus: components["schemas"]["PublicationStatus"];
+            webLinks: string;
+            languageLocked: boolean;
+            summaryLocked: boolean;
+            ageRatingLocked: boolean;
+            publicationStatusLocked: boolean;
+            genresLocked: boolean;
+            tagsLocked: boolean;
+            writerLocked: boolean;
+            characterLocked: boolean;
+            coloristLocked: boolean;
+            editorLocked: boolean;
+            inkerLocked: boolean;
+            imprintLocked: boolean;
+            lettererLocked: boolean;
+            pencillerLocked: boolean;
+            publisherLocked: boolean;
+            translatorLocked: boolean;
+            teamLocked: boolean;
+            locationLocked: boolean;
+            coverArtistLocked: boolean;
+            releaseYearLocked: boolean;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
         };
         SeriesNameLanguageDto: {
-            name?: string | null;
-            localizedName?: string | null;
+            name: string;
+            localizedName: string;
         };
         SeriesRelationship: {
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int32 */
             malId?: number | null;
             /** Format: int32 */
             mangabakaId?: number | null;
-            seriesName?: components["schemas"]["ALMediaTitle"];
-            relation?: components["schemas"]["RelationKind"];
-            provider?: components["schemas"]["ScrobbleProvider"];
-            format?: components["schemas"]["PlusMediaFormat"];
-            series?: components["schemas"]["ExternalSeriesDetailDto"];
-            metadataProvider?: components["schemas"]["MetadataProvider"];
+            seriesName: components["schemas"]["ALMediaTitle"];
+            relation: components["schemas"]["RelationKind"];
+            provider: components["schemas"]["ScrobbleProvider"];
+            format: components["schemas"]["PlusMediaFormat"];
+            series: components["schemas"]["ExternalSeriesDetailDto"];
+            metadataProvider: components["schemas"]["MetadataProvider"];
         };
         /**
          * Format: int32
@@ -26597,109 +26625,109 @@ export interface components {
          */
         SeriesSortField: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
         SeriesSortOptionDto: {
-            sortField?: components["schemas"]["SeriesSortField"];
-            isAscending?: boolean;
+            sortField: components["schemas"]["SeriesSortField"];
+            isAscending: boolean;
         };
         SeriesStaffDto: {
-            name: string | null;
+            name: string;
             firstName?: string | null;
             lastName?: string | null;
-            url: string | null;
-            role: string | null;
+            url: string;
+            role: string;
             imageUrl?: string | null;
             gender?: string | null;
             description?: string | null;
         };
         ServerInfoSlimDto: {
-            installId: string | null;
-            isDocker?: boolean;
-            isWindows?: boolean;
-            kavitaVersion: string | null;
+            installId: string;
+            isDocker: boolean;
+            isWindows: boolean;
+            kavitaVersion: string;
             /** Format: date-time */
             firstInstallDate?: string | null;
             firstInstallVersion?: string | null;
         };
         ServerSettingDto: {
-            cacheDirectory?: string | null;
-            taskScan?: string | null;
-            taskBackup?: string | null;
-            taskCleanup?: string | null;
-            taskCblSync?: string | null;
-            taskCompositeCovers?: string | null;
-            loggingLevel?: string | null;
+            cacheDirectory: string;
+            taskScan: string;
+            taskBackup: string;
+            taskCleanup: string;
+            taskCblSync: string;
+            taskCompositeCovers: string;
+            loggingLevel: string;
             /** Format: int32 */
-            port?: number;
-            ipAddresses?: string | null;
-            allowStatCollection?: boolean;
-            enableOpds?: boolean;
-            baseUrl?: string | null;
-            bookmarksDirectory?: string | null;
-            installVersion?: string | null;
-            installId?: string | null;
-            encodeMediaAs?: components["schemas"]["EncodeFormat"];
+            port: number;
+            ipAddresses: string;
+            allowStatCollection: boolean;
+            enableOpds: boolean;
+            baseUrl: string;
+            bookmarksDirectory: string;
+            installVersion: string;
+            installId: string;
+            encodeMediaAs: components["schemas"]["EncodeFormat"];
             /** Format: int32 */
-            totalBackups?: number;
-            enableFolderWatching?: boolean;
+            totalBackups: number;
+            enableFolderWatching: boolean;
             /** Format: int32 */
-            totalLogs?: number;
-            hostName?: string | null;
+            totalLogs: number;
+            hostName: string;
             /** Format: int64 */
-            cacheSize?: number;
+            cacheSize: number;
             /** Format: int32 */
-            onDeckProgressDays?: number;
+            onDeckProgressDays: number;
             /** Format: int32 */
-            onDeckUpdateDays?: number;
-            coverImageSize?: components["schemas"]["CoverImageSize"];
-            pdfRenderResolution?: components["schemas"]["PdfRenderResolution"];
-            smtpConfig?: components["schemas"]["SmtpConfigDto"];
-            oidcConfig?: components["schemas"]["OidcConfigDto"];
-            enableKobo?: boolean;
-            enableKepubify?: boolean;
+            onDeckUpdateDays: number;
+            coverImageSize: components["schemas"]["CoverImageSize"];
+            pdfRenderResolution: components["schemas"]["PdfRenderResolution"];
+            smtpConfig: components["schemas"]["SmtpConfigDto"];
+            oidcConfig: components["schemas"]["OidcConfigDto"];
+            enableKobo: boolean;
+            enableKepubify: boolean;
             /** Format: date-time */
             firstInstallDate?: string | null;
             firstInstallVersion?: string | null;
             /** Format: int32 */
-            statsApiHits?: number;
+            statsApiHits: number;
         };
         ServerStatisticsDto: {
             /** Format: int64 */
-            chapterCount?: number;
+            chapterCount: number;
             /** Format: int64 */
-            volumeCount?: number;
+            volumeCount: number;
             /** Format: int64 */
-            seriesCount?: number;
+            seriesCount: number;
             /** Format: int64 */
-            totalFiles?: number;
+            totalFiles: number;
             /** Format: int64 */
-            totalSize?: number;
+            totalSize: number;
             /** Format: int64 */
-            totalGenres?: number;
+            totalGenres: number;
             /** Format: int64 */
-            totalTags?: number;
+            totalTags: number;
             /** Format: int64 */
-            totalPeople?: number;
+            totalPeople: number;
             /** Format: int64 */
-            totalReadingTime?: number;
+            totalReadingTime: number;
         };
         SideNavStreamDto: {
             /** Format: int32 */
-            id?: number;
-            name: string | null;
-            isProvided?: boolean;
+            id: number;
+            name: string;
+            isProvided: boolean;
             /** Format: int32 */
-            order?: number;
+            order: number;
             smartFilterEncoded?: string | null;
             /** Format: int32 */
             smartFilterId?: number | null;
             /** Format: int32 */
-            externalSourceId?: number;
+            externalSourceId: number;
             externalSource?: components["schemas"]["ExternalSourceDto"];
-            streamType?: components["schemas"]["SideNavStreamType"];
-            visible?: boolean;
+            streamType: components["schemas"]["SideNavStreamType"];
+            visible: boolean;
             /** Format: int32 */
             libraryId?: number | null;
             library?: components["schemas"]["LibraryDto"];
-            entityType?: components["schemas"]["FilterEntityType"];
+            entityType: components["schemas"]["FilterEntityType"];
         };
         /**
          * Format: int32
@@ -26718,25 +26746,25 @@ export interface components {
         SideNavStreamType: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
         SignalRMessageDto: {
             body?: unknown;
-            name: string | null;
-            title?: string | null;
-            subTitle?: string | null;
-            eventType?: string | null;
-            progress?: string | null;
+            name: string;
+            title: string;
+            subTitle: string;
+            eventType: string;
+            progress: string;
             /** Format: date-time */
-            eventTimeUtc?: string;
+            eventTimeUtc: string;
             priority?: components["schemas"]["MessageEventPriority"];
             code?: string | null;
             correlationId?: string | null;
         };
         SiteThemeDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name: string | null;
             normalizedName: string | null;
             fileName: string | null;
-            isDefault?: boolean;
-            provider?: components["schemas"]["ThemeProvider"];
+            isDefault: boolean;
+            provider: components["schemas"]["ThemeProvider"];
             previewUrls?: string[] | null;
             description?: string | null;
             author?: string | null;
@@ -26745,7 +26773,7 @@ export interface components {
         };
         SmartFilterDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name: string | null;
             filter: string | null;
             entityType: components["schemas"]["FilterEntityType"];
@@ -26757,272 +26785,272 @@ export interface components {
             password?: string | null;
             host?: string | null;
             /** Format: int32 */
-            port?: number;
-            enableSsl?: boolean;
+            port: number;
+            enableSsl: boolean;
             /** Format: int32 */
-            sizeLimit?: number;
-            customizedTemplates?: boolean;
+            sizeLimit: number;
+            customizedTemplates: boolean;
         };
         SpreadStatsDto: {
             buckets?: components["schemas"]["StatBucketDto"][] | null;
             /** Format: int32 */
-            totalCount?: number;
+            totalCount: number;
         };
         StandaloneChapterDto: {
             /** Format: int32 */
-            id?: number;
-            range?: string | null;
+            id: number;
+            range: string;
             /** @deprecated */
-            number?: string | null;
+            number: string;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             /** Format: float */
-            sortOrder?: number;
+            sortOrder: number;
             /** Format: int32 */
-            pages?: number;
-            isSpecial?: boolean;
-            title?: string | null;
-            files?: components["schemas"]["MangaFileDto"][] | null;
+            pages: number;
+            isSpecial: boolean;
+            title: string;
+            files: components["schemas"]["MangaFileDto"][];
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            totalReads?: number;
+            totalReads: number;
             /** Format: date-time */
-            lastReadingProgressUtc?: string;
+            lastReadingProgressUtc: string;
             /** Format: date-time */
-            lastReadingProgress?: string;
-            coverImageLocked?: boolean;
+            lastReadingProgress: string;
+            coverImageLocked: boolean;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            releaseDate?: string;
-            titleName?: string | null;
-            summary?: string | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            releaseDate: string;
+            titleName: string;
+            summary: string;
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: int64 */
-            wordCount?: number;
+            wordCount: number;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
-            webLinks?: string | null;
-            isbn?: string | null;
-            writers?: components["schemas"]["PersonDto"][] | null;
-            coverArtists?: components["schemas"]["PersonDto"][] | null;
-            publishers?: components["schemas"]["PersonDto"][] | null;
-            characters?: components["schemas"]["PersonDto"][] | null;
-            pencillers?: components["schemas"]["PersonDto"][] | null;
-            inkers?: components["schemas"]["PersonDto"][] | null;
-            imprints?: components["schemas"]["PersonDto"][] | null;
-            colorists?: components["schemas"]["PersonDto"][] | null;
-            letterers?: components["schemas"]["PersonDto"][] | null;
-            editors?: components["schemas"]["PersonDto"][] | null;
-            translators?: components["schemas"]["PersonDto"][] | null;
-            teams?: components["schemas"]["PersonDto"][] | null;
-            locations?: components["schemas"]["PersonDto"][] | null;
-            genres?: components["schemas"]["GenreTagDto"][] | null;
-            tags?: components["schemas"]["TagDto"][] | null;
-            publicationStatus?: components["schemas"]["PublicationStatus"];
+            avgHoursToRead: number;
+            webLinks: string;
+            isbn: string;
+            writers: components["schemas"]["PersonDto"][];
+            coverArtists: components["schemas"]["PersonDto"][];
+            publishers: components["schemas"]["PersonDto"][];
+            characters: components["schemas"]["PersonDto"][];
+            pencillers: components["schemas"]["PersonDto"][];
+            inkers: components["schemas"]["PersonDto"][];
+            imprints: components["schemas"]["PersonDto"][];
+            colorists: components["schemas"]["PersonDto"][];
+            letterers: components["schemas"]["PersonDto"][];
+            editors: components["schemas"]["PersonDto"][];
+            translators: components["schemas"]["PersonDto"][];
+            teams: components["schemas"]["PersonDto"][];
+            locations: components["schemas"]["PersonDto"][];
+            genres: components["schemas"]["GenreTagDto"][];
+            tags: components["schemas"]["TagDto"][];
+            publicationStatus: components["schemas"]["PublicationStatus"];
             language?: string | null;
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: int32 */
-            totalCount?: number;
-            languageLocked?: boolean;
-            summaryLocked?: boolean;
-            ageRatingLocked?: boolean;
-            publicationStatusLocked?: boolean;
-            genresLocked?: boolean;
-            tagsLocked?: boolean;
-            writerLocked?: boolean;
-            characterLocked?: boolean;
-            coloristLocked?: boolean;
-            editorLocked?: boolean;
-            inkerLocked?: boolean;
-            imprintLocked?: boolean;
-            lettererLocked?: boolean;
-            pencillerLocked?: boolean;
-            publisherLocked?: boolean;
-            translatorLocked?: boolean;
-            teamLocked?: boolean;
-            locationLocked?: boolean;
-            coverArtistLocked?: boolean;
-            releaseDateLocked?: boolean;
-            titleNameLocked?: boolean;
-            sortOrderLocked?: boolean;
-            hasCoverImage?: boolean;
+            totalCount: number;
+            languageLocked: boolean;
+            summaryLocked: boolean;
+            ageRatingLocked: boolean;
+            publicationStatusLocked: boolean;
+            genresLocked: boolean;
+            tagsLocked: boolean;
+            writerLocked: boolean;
+            characterLocked: boolean;
+            coloristLocked: boolean;
+            editorLocked: boolean;
+            inkerLocked: boolean;
+            imprintLocked: boolean;
+            lettererLocked: boolean;
+            pencillerLocked: boolean;
+            publisherLocked: boolean;
+            translatorLocked: boolean;
+            teamLocked: boolean;
+            locationLocked: boolean;
+            coverArtistLocked: boolean;
+            releaseDateLocked: boolean;
+            titleNameLocked: boolean;
+            sortOrderLocked: boolean;
+            hasCoverImage: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
             /** Format: int64 */
-            metronId?: number;
+            metronId: number;
             comicVineId?: string | null;
             /** Format: int32 */
-            mangaBakaId?: number;
+            mangaBakaId: number;
             /** Format: int32 */
-            cbrId?: number;
+            cbrId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            libraryId?: number;
-            libraryType?: components["schemas"]["LibraryType"];
-            volumeTitle?: string | null;
+            libraryId: number;
+            libraryType: components["schemas"]["LibraryType"];
+            volumeTitle: string;
         };
         StatBucketDto: {
             /** Format: int32 */
-            rangeStart?: number;
+            rangeStart: number;
             /** Format: int32 */
             rangeEnd?: number | null;
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: double */
-            percentage?: number;
+            percentage: number;
         };
         StringBreakDownDto: {
             data?: components["schemas"]["StringStatCount"][] | null;
             /** Format: int32 */
-            total?: number;
+            total: number;
             /** Format: int32 */
-            totalOptions?: number;
+            totalOptions: number;
             /** Format: int32 */
-            missing?: number;
+            missing: number;
         };
         StringStatCount: {
             value?: string | null;
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         TachiyomiChapterDto: {
             /** Format: int32 */
-            id?: number;
-            range?: string | null;
+            id: number;
+            range: string;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             /** Format: float */
-            sortOrder?: number;
+            sortOrder: number;
             /** Format: int32 */
-            pages?: number;
-            isSpecial?: boolean;
-            title?: string | null;
-            files?: components["schemas"]["MangaFileDto"][] | null;
+            pages: number;
+            isSpecial: boolean;
+            title: string;
+            files: components["schemas"]["MangaFileDto"][];
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: int32 */
-            totalReads?: number;
+            totalReads: number;
             /** Format: date-time */
-            lastReadingProgressUtc?: string;
+            lastReadingProgressUtc: string;
             /** Format: date-time */
-            lastReadingProgress?: string;
-            coverImageLocked?: boolean;
+            lastReadingProgress: string;
+            coverImageLocked: boolean;
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            releaseDate?: string;
-            titleName?: string | null;
-            summary?: string | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            releaseDate: string;
+            titleName: string;
+            summary: string;
+            ageRating: components["schemas"]["AgeRating"];
             /** Format: int64 */
-            wordCount?: number;
-            volumeTitle?: string | null;
+            wordCount: number;
+            volumeTitle: string;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
-            webLinks?: string | null;
-            isbn?: string | null;
-            writers?: components["schemas"]["PersonDto"][] | null;
-            coverArtists?: components["schemas"]["PersonDto"][] | null;
-            publishers?: components["schemas"]["PersonDto"][] | null;
-            characters?: components["schemas"]["PersonDto"][] | null;
-            pencillers?: components["schemas"]["PersonDto"][] | null;
-            inkers?: components["schemas"]["PersonDto"][] | null;
-            imprints?: components["schemas"]["PersonDto"][] | null;
-            colorists?: components["schemas"]["PersonDto"][] | null;
-            letterers?: components["schemas"]["PersonDto"][] | null;
-            editors?: components["schemas"]["PersonDto"][] | null;
-            translators?: components["schemas"]["PersonDto"][] | null;
-            teams?: components["schemas"]["PersonDto"][] | null;
-            locations?: components["schemas"]["PersonDto"][] | null;
-            genres?: components["schemas"]["GenreTagDto"][] | null;
-            tags?: components["schemas"]["TagDto"][] | null;
-            publicationStatus?: components["schemas"]["PublicationStatus"];
+            avgHoursToRead: number;
+            webLinks: string;
+            isbn: string;
+            writers: components["schemas"]["PersonDto"][];
+            coverArtists: components["schemas"]["PersonDto"][];
+            publishers: components["schemas"]["PersonDto"][];
+            characters: components["schemas"]["PersonDto"][];
+            pencillers: components["schemas"]["PersonDto"][];
+            inkers: components["schemas"]["PersonDto"][];
+            imprints: components["schemas"]["PersonDto"][];
+            colorists: components["schemas"]["PersonDto"][];
+            letterers: components["schemas"]["PersonDto"][];
+            editors: components["schemas"]["PersonDto"][];
+            translators: components["schemas"]["PersonDto"][];
+            teams: components["schemas"]["PersonDto"][];
+            locations: components["schemas"]["PersonDto"][];
+            genres: components["schemas"]["GenreTagDto"][];
+            tags: components["schemas"]["TagDto"][];
+            publicationStatus: components["schemas"]["PublicationStatus"];
             language?: string | null;
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: int32 */
-            totalCount?: number;
-            languageLocked?: boolean;
-            summaryLocked?: boolean;
-            ageRatingLocked?: boolean;
-            publicationStatusLocked?: boolean;
-            genresLocked?: boolean;
-            tagsLocked?: boolean;
-            writerLocked?: boolean;
-            characterLocked?: boolean;
-            coloristLocked?: boolean;
-            editorLocked?: boolean;
-            inkerLocked?: boolean;
-            imprintLocked?: boolean;
-            lettererLocked?: boolean;
-            pencillerLocked?: boolean;
-            publisherLocked?: boolean;
-            translatorLocked?: boolean;
-            teamLocked?: boolean;
-            locationLocked?: boolean;
-            coverArtistLocked?: boolean;
-            releaseDateLocked?: boolean;
-            titleNameLocked?: boolean;
-            sortOrderLocked?: boolean;
-            hasCoverImage?: boolean;
+            totalCount: number;
+            languageLocked: boolean;
+            summaryLocked: boolean;
+            ageRatingLocked: boolean;
+            publicationStatusLocked: boolean;
+            genresLocked: boolean;
+            tagsLocked: boolean;
+            writerLocked: boolean;
+            characterLocked: boolean;
+            coloristLocked: boolean;
+            editorLocked: boolean;
+            inkerLocked: boolean;
+            imprintLocked: boolean;
+            lettererLocked: boolean;
+            pencillerLocked: boolean;
+            publisherLocked: boolean;
+            translatorLocked: boolean;
+            teamLocked: boolean;
+            locationLocked: boolean;
+            coverArtistLocked: boolean;
+            releaseDateLocked: boolean;
+            titleNameLocked: boolean;
+            sortOrderLocked: boolean;
+            hasCoverImage: boolean;
             format?: components["schemas"]["MangaFormat"];
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
             /** Format: int64 */
-            metronId?: number;
+            metronId: number;
             comicVineId?: string | null;
             /** Format: int32 */
-            mangaBakaId?: number;
+            mangaBakaId: number;
             /** Format: int32 */
-            cbrId?: number;
-            number?: string | null;
+            cbrId: number;
+            number: string;
         };
         TagDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             title: string | null;
         };
         TagDtoStatCount: {
             value?: components["schemas"]["TagDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
         /**
          * Format: int32
@@ -27048,31 +27076,31 @@ export interface components {
             refreshToken?: string | null;
         };
         TokenValidityInfoDto: {
-            provider?: components["schemas"]["ScrobbleProvider"];
+            provider: components["schemas"]["ScrobbleProvider"];
             /** Format: date-time */
-            validUntilUtc?: string;
+            validUntilUtc: string;
         };
         TopReadDto: {
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             username?: string | null;
             /** Format: float */
-            comicsTime?: number;
+            comicsTime: number;
             /** Format: float */
-            booksTime?: number;
+            booksTime: number;
             /** Format: float */
-            mangaTime?: number;
+            mangaTime: number;
         };
         UndoKoboRemoveBookDto: {
             /** Format: int32 */
-            syncPointId?: number;
+            syncPointId: number;
             undoBookIds?: number[] | null;
         };
         UpcomingTaskDto: {
             taskId: string | null;
             cron: string | null;
             /** Format: date-time */
-            nextRunUtc?: string;
+            nextRunUtc: string;
         };
         UpdateAgeRestrictionDto: {
             ageRating: components["schemas"]["AgeRating"];
@@ -27080,54 +27108,54 @@ export interface components {
         };
         UpdateChapterDto: {
             /** Format: int32 */
-            id?: number;
-            summary?: string | null;
-            genres?: components["schemas"]["GenreTagDto"][] | null;
-            tags?: components["schemas"]["TagDto"][] | null;
-            writers?: components["schemas"]["PersonDto"][] | null;
-            coverArtists?: components["schemas"]["PersonDto"][] | null;
-            publishers?: components["schemas"]["PersonDto"][] | null;
-            characters?: components["schemas"]["PersonDto"][] | null;
-            pencillers?: components["schemas"]["PersonDto"][] | null;
-            inkers?: components["schemas"]["PersonDto"][] | null;
-            imprints?: components["schemas"]["PersonDto"][] | null;
-            colorists?: components["schemas"]["PersonDto"][] | null;
-            letterers?: components["schemas"]["PersonDto"][] | null;
-            editors?: components["schemas"]["PersonDto"][] | null;
-            translators?: components["schemas"]["PersonDto"][] | null;
-            teams?: components["schemas"]["PersonDto"][] | null;
-            locations?: components["schemas"]["PersonDto"][] | null;
-            ageRating?: components["schemas"]["AgeRating"];
+            id: number;
+            summary: string;
+            genres: components["schemas"]["GenreTagDto"][];
+            tags: components["schemas"]["TagDto"][];
+            writers: components["schemas"]["PersonDto"][];
+            coverArtists: components["schemas"]["PersonDto"][];
+            publishers: components["schemas"]["PersonDto"][];
+            characters: components["schemas"]["PersonDto"][];
+            pencillers: components["schemas"]["PersonDto"][];
+            inkers: components["schemas"]["PersonDto"][];
+            imprints: components["schemas"]["PersonDto"][];
+            colorists: components["schemas"]["PersonDto"][];
+            letterers: components["schemas"]["PersonDto"][];
+            editors: components["schemas"]["PersonDto"][];
+            translators: components["schemas"]["PersonDto"][];
+            teams: components["schemas"]["PersonDto"][];
+            locations: components["schemas"]["PersonDto"][];
+            ageRating: components["schemas"]["AgeRating"];
             language?: string | null;
-            ageRatingLocked?: boolean;
-            titleNameLocked?: boolean;
-            genresLocked?: boolean;
-            tagsLocked?: boolean;
-            writerLocked?: boolean;
-            characterLocked?: boolean;
-            coloristLocked?: boolean;
-            editorLocked?: boolean;
-            inkerLocked?: boolean;
-            imprintLocked?: boolean;
-            lettererLocked?: boolean;
-            pencillerLocked?: boolean;
-            publisherLocked?: boolean;
-            translatorLocked?: boolean;
-            teamLocked?: boolean;
-            locationLocked?: boolean;
-            coverArtistLocked?: boolean;
-            languageLocked?: boolean;
-            summaryLocked?: boolean;
-            isbnLocked?: boolean;
-            releaseDateLocked?: boolean;
+            ageRatingLocked: boolean;
+            titleNameLocked: boolean;
+            genresLocked: boolean;
+            tagsLocked: boolean;
+            writerLocked: boolean;
+            characterLocked: boolean;
+            coloristLocked: boolean;
+            editorLocked: boolean;
+            inkerLocked: boolean;
+            imprintLocked: boolean;
+            lettererLocked: boolean;
+            pencillerLocked: boolean;
+            publisherLocked: boolean;
+            translatorLocked: boolean;
+            teamLocked: boolean;
+            locationLocked: boolean;
+            coverArtistLocked: boolean;
+            languageLocked: boolean;
+            summaryLocked: boolean;
+            isbnLocked: boolean;
+            releaseDateLocked: boolean;
             /** Format: float */
-            sortOrder?: number;
-            sortOrderLocked?: boolean;
-            webLinks?: string | null;
-            isbn?: string | null;
+            sortOrder: number;
+            sortOrderLocked: boolean;
+            webLinks: string;
+            isbn: string;
             /** Format: date-time */
-            releaseDate?: string;
-            titleName?: string | null;
+            releaseDate: string;
+            titleName: string;
             /** Format: int32 */
             aniListId?: number | null;
             /** Format: int64 */
@@ -27149,7 +27177,7 @@ export interface components {
         };
         UpdateDefaultThemeDto: {
             /** Format: int32 */
-            themeId?: number;
+            themeId: number;
         };
         UpdateEmailDeviceDto: {
             /** Format: int32 */
@@ -27163,7 +27191,7 @@ export interface components {
             password?: string | null;
         };
         UpdateKepubifyDto: {
-            enabled?: boolean;
+            enabled: boolean;
         };
         UpdateLibraryDto: {
             /** Format: int32 */
@@ -27182,7 +27210,7 @@ export interface components {
             removePrefixForSortName: boolean;
             inheritWebLinksFromFirstChapter: boolean;
             defaultLanguage?: string | null;
-            metadataProvider?: components["schemas"]["MetadataProvider"];
+            metadataProvider: components["schemas"]["MetadataProvider"];
             fileGroupTypes: components["schemas"]["FileTypeGroup"][];
             excludePatterns: string[];
         };
@@ -27191,8 +27219,8 @@ export interface components {
             selectedLibraries: components["schemas"]["LibraryDto"][] | null;
         };
         UpdateLicenseDto: {
-            license: string | null;
-            email: string | null;
+            license: string;
+            email: string;
             discordId?: string | null;
         };
         UpdateNotificationDto: {
@@ -27201,12 +27229,12 @@ export interface components {
             updateBody: string | null;
             updateTitle: string | null;
             updateUrl: string | null;
-            isDocker?: boolean;
-            isPrerelease?: boolean;
+            isDocker: boolean;
+            isPrerelease: boolean;
             publishDate: string | null;
-            isOnNightlyInRelease?: boolean;
-            isReleaseNewer?: boolean;
-            isReleaseEqual?: boolean;
+            isOnNightlyInRelease: boolean;
+            isReleaseNewer: boolean;
+            isReleaseEqual: boolean;
             added?: string[] | null;
             removed?: string[] | null;
             changed?: string[] | null;
@@ -27223,7 +27251,7 @@ export interface components {
             id: number;
             coverImageLocked: boolean;
             name: string;
-            aliases?: string[] | null;
+            aliases: string[];
             description?: string | null;
             /** Format: int32 */
             aniListId?: number | null;
@@ -27234,62 +27262,62 @@ export interface components {
         };
         UpdateRatingDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             chapterId?: number | null;
             /** Format: float */
-            userRating?: number;
+            userRating: number;
         };
         UpdateReadingListByChapterDto: {
             /** Format: int32 */
-            chapterId?: number;
+            chapterId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
         };
         UpdateReadingListByMultipleDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
             volumeIds?: number[] | null;
             chapterIds?: number[] | null;
         };
         UpdateReadingListByMultipleSeriesDto: {
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
             seriesIds?: number[] | null;
         };
         UpdateReadingListBySeriesDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
         };
         UpdateReadingListByVolumeDto: {
             /** Format: int32 */
-            volumeId?: number;
+            volumeId: number;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
-            readingListId?: number;
+            readingListId: number;
         };
         UpdateReadingListDto: {
             /** Format: int32 */
             readingListId: number;
             title?: string | null;
             summary?: string | null;
-            promoted?: boolean;
-            coverImageLocked?: boolean;
+            promoted: boolean;
+            coverImageLocked: boolean;
             /** Format: int32 */
-            startingMonth?: number;
+            startingMonth: number;
             /** Format: int32 */
-            startingYear?: number;
+            startingYear: number;
             /** Format: int32 */
-            endingMonth?: number;
+            endingMonth: number;
             /** Format: int32 */
-            endingYear?: number;
+            endingYear: number;
             tags?: string[] | null;
         };
         UpdateReadingListPosition: {
@@ -27298,13 +27326,13 @@ export interface components {
             /** Format: int32 */
             readingListItemId: number;
             /** Format: int32 */
-            fromPosition?: number;
+            fromPosition: number;
             /** Format: int32 */
             toPosition: number;
         };
         UpdateRelatedSeriesDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             adaptations?: number[] | null;
             characters?: number[] | null;
             contains?: number[] | null;
@@ -27339,14 +27367,14 @@ export interface components {
         };
         UpdateSeriesDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             name?: string | null;
             localizedName?: string | null;
             sortName?: string | null;
-            coverImageLocked?: boolean;
-            nameLocked?: boolean;
-            sortNameLocked?: boolean;
-            localizedNameLocked?: boolean;
+            coverImageLocked: boolean;
+            nameLocked: boolean;
+            sortNameLocked: boolean;
+            localizedNameLocked: boolean;
             metadataProviderOverride?: components["schemas"]["MetadataProvider"];
             /** Format: int32 */
             aniListId?: number | null;
@@ -27372,36 +27400,36 @@ export interface components {
         UpdateStreamPositionDto: {
             streamName?: string | null;
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
-            fromPosition?: number;
+            fromPosition: number;
             /** Format: int32 */
-            toPosition?: number;
-            positionIncludesInvisible?: boolean;
+            toPosition: number;
+            positionIncludesInvisible: boolean;
         };
         UpdateUserDto: {
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             username?: string | null;
             roles?: string[] | null;
             libraries?: number[] | null;
             ageRestriction?: components["schemas"]["AgeRestrictionDto"];
             email?: string | null;
-            identityProvider?: components["schemas"]["IdentityProvider"];
+            identityProvider: components["schemas"]["IdentityProvider"];
         };
         UpdateUserReviewDto: {
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             chapterId?: number | null;
-            body?: string | null;
+            body: string;
         };
         UpdateUsernameRequestDto: {
             username: string | null;
         };
         UpdateVolumeDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
             aniListId?: number | null;
             /** Format: int64 */
@@ -27424,41 +27452,41 @@ export interface components {
             id: number;
             url?: string | null;
             fileName?: string | null;
-            lockCover?: boolean;
+            lockCover: boolean;
         };
         UploadUrlDto: {
             url: string;
         };
         UserDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             oidcId?: string | null;
-            username?: string | null;
-            email?: string | null;
-            roles?: string[] | null;
-            token?: string | null;
+            username: string;
+            email: string;
+            roles: string[];
+            token: string;
             refreshToken?: string | null;
             apiKey?: string | null;
             preferences?: components["schemas"]["UserPreferencesDto"];
             ageRestriction?: components["schemas"]["AgeRestrictionDto"];
-            kavitaVersion?: string | null;
-            identityProvider?: components["schemas"]["IdentityProvider"];
+            kavitaVersion: string;
+            identityProvider: components["schemas"]["IdentityProvider"];
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            createdUtc?: string;
-            authKeys?: components["schemas"]["AuthKeyDto"][] | null;
-            hasCoverImage?: boolean;
+            createdUtc: string;
+            authKeys: components["schemas"]["AuthKeyDto"][];
+            hasCoverImage: boolean;
         };
         UserParams: {
             /** Format: int32 */
-            pageNumber?: number;
+            pageNumber: number;
             /** Format: int32 */
-            pageSize?: number;
+            pageSize: number;
         };
         UserPreferencesDto: {
             theme: components["schemas"]["SiteThemeDto"];
-            globalPageLayoutMode?: components["schemas"]["PageLayoutMode"];
+            globalPageLayoutMode: components["schemas"]["PageLayoutMode"];
             blurUnreadSummaries: boolean;
             promptForDownloadSize: boolean;
             noTransitions: boolean;
@@ -27494,8 +27522,8 @@ export interface components {
                 NavigateHome?: components["schemas"]["KeyBind"][];
                 OpenEventWidget?: components["schemas"]["KeyBind"][];
             };
-            aniListScrobblingEnabled?: boolean;
-            wantToReadSync?: boolean;
+            aniListScrobblingEnabled: boolean;
+            wantToReadSync: boolean;
             bookReaderHighlightSlots: components["schemas"]["HighlightSlot"][];
             socialPreferences: components["schemas"]["AppUserSocialPreferences"];
             opdsPreferences: components["schemas"]["AppUserOpdsPreferences"];
@@ -27503,29 +27531,29 @@ export interface components {
         };
         UserRatingAndReviewDto: {
             /** Format: float */
-            rating?: number;
+            rating: number;
             review?: string | null;
-            hasBeenRated?: boolean;
+            hasBeenRated: boolean;
         };
         UserReadStatistics: {
             /** Format: int64 */
-            totalPagesRead?: number;
+            totalPagesRead: number;
             /** Format: int64 */
-            totalWordsRead?: number;
+            totalWordsRead: number;
             /** Format: int64 */
-            timeSpentReading?: number;
+            timeSpentReading: number;
             /** Format: date-time */
             lastActiveUtc?: string | null;
             /** Format: double */
-            avgHoursPerWeekSpentReading?: number;
+            avgHoursPerWeekSpentReading: number;
         };
         UserReadingProfileDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             name?: string | null;
-            kind?: components["schemas"]["ReadingProfileKind"];
+            kind: components["schemas"]["ReadingProfileKind"];
             deviceIds?: number[] | null;
             seriesIds?: number[] | null;
             libraryIds?: number[] | null;
@@ -27542,7 +27570,7 @@ export interface components {
             allowAutomaticWebtoonReaderDetection: boolean;
             /** Format: int32 */
             widthOverride?: number | null;
-            disableWidthOverride?: components["schemas"]["BreakPoint"];
+            disableWidthOverride: components["schemas"]["BreakPoint"];
             /** Format: int32 */
             bookReaderMargin: number;
             /** Format: int32 */
@@ -27563,105 +27591,105 @@ export interface components {
         };
         UserReviewDto: {
             tagline?: string | null;
-            body?: string | null;
+            body: string;
             bodyJustText?: string | null;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             chapterId?: number | null;
             /** Format: int32 */
-            libraryId?: number;
-            username?: string | null;
+            libraryId: number;
+            username: string;
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             /** Format: int32 */
-            totalVotes?: number;
+            totalVotes: number;
             /** Format: float */
-            rating?: number;
+            rating: number;
             rawBody?: string | null;
             /** Format: int32 */
-            score?: number;
+            score: number;
             siteUrl?: string | null;
-            isExternal?: boolean;
-            provider?: components["schemas"]["ScrobbleProvider"];
-            authority?: components["schemas"]["RatingAuthority"];
+            isExternal: boolean;
+            provider: components["schemas"]["ScrobbleProvider"];
+            authority: components["schemas"]["RatingAuthority"];
         };
         UserReviewExtendedDto: {
             /** Format: int32 */
-            id?: number;
-            body?: string | null;
+            id: number;
+            body: string;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             /** Format: int32 */
             chapterId?: number | null;
             /** Format: int32 */
-            libraryId?: number;
-            username?: string | null;
+            libraryId: number;
+            username: string;
             /** Format: float */
-            rating?: number;
-            series?: components["schemas"]["SeriesDto"];
+            rating: number;
+            series: components["schemas"]["SeriesDto"];
             chapter?: components["schemas"]["ChapterDto"];
             /** Format: date-time */
-            createdUtc?: string;
-            writers?: components["schemas"]["PersonDto"][] | null;
+            createdUtc: string;
+            writers: components["schemas"]["PersonDto"][];
         };
         UserTokenInfoDto: {
             /** Format: int32 */
-            userId?: number;
+            userId: number;
             username?: string | null;
             tokens?: components["schemas"]["TokenValidityInfoDto"][] | null;
         };
         VolumeDto: {
             /** Format: int32 */
-            id?: number;
+            id: number;
             /** Format: float */
-            minNumber?: number;
+            minNumber: number;
             /** Format: float */
-            maxNumber?: number;
+            maxNumber: number;
             name?: string | null;
             /**
              * Format: int32
              * @deprecated
              */
-            number?: number;
+            number: number;
             /** Format: int32 */
-            pages?: number;
+            pages: number;
             /** Format: int32 */
-            pagesRead?: number;
+            pagesRead: number;
             /** Format: date-time */
-            lastModifiedUtc?: string;
+            lastModifiedUtc: string;
             /** Format: date-time */
-            createdUtc?: string;
+            createdUtc: string;
             /** Format: date-time */
-            created?: string;
+            created: string;
             /** Format: date-time */
-            lastModified?: string;
+            lastModified: string;
             /** Format: int32 */
-            seriesId?: number;
+            seriesId: number;
             chapters?: components["schemas"]["ChapterDto"][] | null;
             /** Format: int32 */
-            minHoursToRead?: number;
+            minHoursToRead: number;
             /** Format: int32 */
-            maxHoursToRead?: number;
+            maxHoursToRead: number;
             /** Format: float */
-            avgHoursToRead?: number;
+            avgHoursToRead: number;
             /** Format: int64 */
-            wordCount?: number;
-            coverImageLocked?: boolean;
-            hasCoverImage?: boolean;
+            wordCount: number;
+            coverImageLocked: boolean;
+            hasCoverImage: boolean;
             /** Format: int32 */
-            aniListId?: number;
+            aniListId: number;
             /** Format: int64 */
-            malId?: number;
+            malId: number;
             /** Format: int32 */
-            hardcoverId?: number;
+            hardcoverId: number;
             /** Format: int64 */
-            metronId?: number;
+            metronId: number;
             comicVineId?: string | null;
             /** Format: int32 */
-            mangaBakaId?: number;
+            mangaBakaId: number;
             /** Format: int32 */
-            cbrId?: number;
+            cbrId: number;
         };
         /**
          * Format: int32
@@ -27673,14 +27701,14 @@ export interface components {
         WritingStyle: 0 | 1;
         YearMonthGroupingDto: {
             /** Format: int32 */
-            year?: number;
+            year: number;
             /** Format: int32 */
-            month?: number;
+            month: number;
         };
         YearMonthGroupingDtoStatCount: {
             value?: components["schemas"]["YearMonthGroupingDto"];
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
     };
     responses: never;
