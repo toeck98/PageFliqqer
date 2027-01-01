@@ -32,7 +32,7 @@ jobs:
       # Für den Release-Pull-Request deshalb Prüfungen per "Update branch" bzw. leeren Commit anstoßen oder
       # ein Token einer GitHub App als Secret RELEASE_PLEASE_TOKEN hinterlegen und hier als `token` übergeben.
       - id: rp
-        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           target-branch: main
           config-file: release-please-config.json
